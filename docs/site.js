@@ -37,6 +37,14 @@
     return "mac-arm";
   }
 
+  // Only HTTPS release downloads of this repository may become a link target.
+  function isReleaseUrl(value) {
+    const prefix = `https://github.com/${REPO}/releases/download/`;
+    if (typeof value !== "string" || !value.startsWith(prefix)) return false;
+    // Parsing resolves "..", so compare against the normalised form too.
+    return new URL(value).href === value && /^[^/?#]+\/[^/?#]+$/.test(value.slice(prefix.length));
+  }
+
   function formatSize(bytes) {
     if (!bytes) return "";
     return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
@@ -55,6 +63,7 @@
   async function hydrateDownloads() {
     const cards = document.querySelectorAll("a.download-card[data-platform]");
     const primary = document.getElementById("primary-download");
+    if (!primary && !cards.length) return;
     const primaryLabel = primary?.querySelector(".btn-label");
     const primarySub = document.getElementById("primary-download-sub");
     const tagEls = [
@@ -66,7 +75,9 @@
       const release = await latestPublishedRelease();
       if (!release) throw new Error("No published release");
 
-      const assets = Array.isArray(release.assets) ? release.assets : [];
+      const assets = (Array.isArray(release.assets) ? release.assets : []).filter((asset) =>
+        isReleaseUrl(asset?.browser_download_url)
+      );
       const tag = release.tag_name || "";
 
       tagEls.forEach((el) => { el.textContent = tag || "latest"; });
@@ -105,7 +116,7 @@
           primaryLabel.textContent = "Download for macOS";
         }
         if (primarySub) {
-          const size = formatSize(primaryAsset.size);
+          const size = formatSize(primaryAsset.size).replace(" ", "\u00a0");
           const arch = /aarch64|arm64/i.test(primaryAsset.name) ? "Apple Silicon" : "Intel";
           primarySub.textContent = [tag, arch, size]
             .filter(Boolean)
@@ -113,47 +124,88 @@
         }
       } else if (primary) {
         // No asset found for this platform — keep the button but make it clear
-        if (primaryLabel) primaryLabel.textContent = "Download for macOS";
+        if (primaryLabel) primaryLabel.textContent = "View release on GitHub";
         if (primarySub) primarySub.textContent = tag || "see GitHub";
-        // Don't redirect to GitHub releases page; just show the source link instead
-        primary.href = `https://github.com/${REPO}/releases/tag/${tag || "latest"}`;
+        primary.href = tag
+          ? `https://github.com/${REPO}/releases/tag/${encodeURIComponent(tag)}`
+          : `https://github.com/${REPO}/releases/latest`;
       }
 
     } catch (err) {
       console.warn("Could not hydrate GitHub release assets:", err);
-      tagEls.forEach((el) => { el.textContent = "latest"; });
+      // The markup already carries the last known release; leave it in place.
     }
-  }
-
-  // Fade sections in as they enter the viewport. Degrades to "always visible".
-  function initReveals() {
-    const targets = document.querySelectorAll(".reveal");
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (reduced || !("IntersectionObserver" in window)) {
-      document.body.classList.add("no-reveal");
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          entry.target.classList.add("in");
-          observer.unobserve(entry.target);
-        });
-      },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.08 }
-    );
-
-    targets.forEach((el) => observer.observe(el));
   }
 
   const year = document.getElementById("year");
   if (year) year.textContent = new Date().getFullYear();
 
+  // The home page header is transparent over the sky until the page moves.
+  function initTopbar() {
+    const topbar = document.querySelector(".home-page .topbar");
+    if (!topbar) return;
+    const update = () => topbar.classList.toggle("scrolled", window.scrollY > 16);
+    window.addEventListener("scroll", update, { passive: true });
+    update();
+  }
+
+  // Without JavaScript the full list of links remains available.
+  function initNavigation() {
+    const nav = document.querySelector(".topbar-nav");
+    if (!nav) return;
+    const header = nav.closest(".topbar");
+    const github = header.querySelector(".ghost-link");
+    if (github) {
+      const mobileLink = github.cloneNode(true);
+      mobileLink.className = "compact-source";
+      nav.append(mobileLink);
+    }
+    // Text enlargement can wrap the header. Keep anchors and the hero below it.
+    new ResizeObserver(([entry]) => {
+      document.documentElement.style.setProperty("--header-height", Math.ceil(entry.contentRect.height) + "px");
+    }).observe(header);
+    const compact = window.matchMedia("(max-width: 1000px)");
+    const toggle = document.createElement("button");
+    toggle.className = "menu-toggle";
+    toggle.type = "button";
+    toggle.textContent = "Menu";
+    nav.id = "primary-links";
+    toggle.setAttribute("aria-controls", nav.id);
+    nav.before(toggle);
+
+    function setOpen(open) {
+      toggle.hidden = !compact.matches;
+      nav.hidden = compact.matches && !open;
+      toggle.setAttribute("aria-expanded", String(open));
+      header.classList.toggle("menu-open", compact.matches && open);
+    }
+
+    toggle.addEventListener("click", () => setOpen(nav.hidden));
+    nav.addEventListener("click", (event) => {
+      if (event.target.closest("a")) setOpen(false);
+    });
+    header.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && compact.matches && !nav.hidden) {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+    for (const event of ["focusin", "pointerdown"]) {
+      document.addEventListener(event, (e) => {
+        if (!nav.hidden && !header.contains(e.target)) setOpen(false);
+      });
+    }
+    compact.addEventListener("change", () => {
+      const moveFocus = compact.matches && nav.contains(document.activeElement);
+      setOpen(false);
+      if (moveFocus) toggle.focus();
+    });
+    setOpen(false);
+  }
+
   function init() {
-    initReveals();
+    initNavigation();
+    initTopbar();
     hydrateDownloads();
   }
 
