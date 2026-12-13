@@ -13,7 +13,7 @@ explanation rather than a dismissal button.
 
 ## Where it comes from
 
-Zerm fetches a small JSON file from this site — `arcusis.github.io/Zerm` — a few
+Zerm fetches a small JSON file from this site — `zerem.arcusis.com` — a few
 seconds after launch and every four hours thereafter.
 
 The file lists announcements, each with a title, a short description, an optional link,
@@ -22,7 +22,7 @@ have not already dismissed.
 
 ## What is sent
 
-Nothing. It is an ordinary GET for a static file on GitHub Pages. No identifier, no
+Nothing. It is an ordinary GET for a static file on Cloudflare Workers. No identifier, no
 usage data, no transcript content, no account — Zerm has no account system at all.
 
 Serving the file means GitHub's servers see a request from your IP address, the same as

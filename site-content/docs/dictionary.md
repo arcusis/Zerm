@@ -43,7 +43,7 @@ Use it when you know exactly what comes out and exactly what you want instead:
 
 | You say | You get |
 | --- | --- |
-| "my website link" | `https://arcusis.github.io/Zerm/` |
+| "my website link" | `https://zerem.arcusis.com/` |
 | "Voicing" or "Voice ink" | `Zerm` |
 | "em dash" | `—` |
 

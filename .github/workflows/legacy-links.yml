@@ -1,0 +1,39 @@
+name: Legacy links and updater feeds
+on:
+  workflow_dispatch:
+  push:
+    branches: [Production]
+    paths:
+      - 'docs/**'
+      - 'scripts/legacy-links.mjs'
+      - '.github/workflows/legacy-links.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: legacy-links
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: node scripts/legacy-links.mjs legacy
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+        with:
+          path: legacy
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/Production'
+    runs-on: ubuntu-latest
+    environment: github-pages
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
