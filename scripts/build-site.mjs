@@ -320,7 +320,7 @@ ${inner}
 /**
  * The in-app announcements feed.
  *
- * `AnnouncementsService` fetches it from arcusis.github.io/Zerm/announcements.json
+ * `AnnouncementsService` fetches it from zerem.arcusis.com/announcements.json
  * a few seconds after launch, so the published copy has to exist — without it every
  * launch is a silent 404. The repo root holds the source; mirroring it here on each
  * build is what stops the served feed drifting from the file people actually edit.

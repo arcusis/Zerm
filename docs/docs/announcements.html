@@ -51,13 +51,13 @@ that is, because a notification appearing in a privacy-focused app deserves an<b
 explanation rather than a dismissal button.</p>
 <p><img src="img/announcements.png" alt="An announcement banner" style="max-width: 100%;"></p>
 <h2>Where it comes from</h2>
-<p>Zerm fetches a small JSON file from this site — <code class="notranslate">arcusis.github.io/Zerm</code> — a few<br>
+<p>Zerm fetches a small JSON file from this site — <code class="notranslate">zerem.arcusis.com</code> — a few<br>
 seconds after launch and every four hours thereafter.</p>
 <p>The file lists announcements, each with a title, a short description, an optional link,<br>
 and a start and end date. Zerm shows the first one that is currently active and that you<br>
 have not already dismissed.</p>
 <h2>What is sent</h2>
-<p>Nothing. It is an ordinary GET for a static file on GitHub Pages. No identifier, no<br>
+<p>Nothing. It is an ordinary GET for a static file on Cloudflare Workers. No identifier, no<br>
 usage data, no transcript content, no account — Zerm has no account system at all.</p>
 <p>Serving the file means GitHub's servers see a request from your IP address, the same as<br>
 any web page you load. That is the entire footprint.</p>

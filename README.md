@@ -12,7 +12,7 @@
   <a href="https://github.com/arcusis/Zerm/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/arcusis/Zerm/ci.yml?branch=Production&label=ci"></a>
   <a href="https://github.com/arcusis/Zerm/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/arcusis/Zerm?include_prereleases&label=release"></a>
   <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPLv3-blue"></a>
-  <a href="https://arcusis.github.io/Zerm/"><img alt="Website" src="https://img.shields.io/badge/website-arcusis.github.io%2FZerm-111111"></a>
+  <a href="https://zerem.arcusis.com/"><img alt="Website" src="https://img.shields.io/badge/website-zerem.arcusis.com-111111"></a>
 </p>
 
 Zerm is a native macOS application for turning speech into clean text quickly.
@@ -70,7 +70,7 @@ Zerm is built around **three on-device AI models** the app downloads and manages
 - **English and Hebrew** throughout the interface.
 - **Explicit macOS permissions flow** for microphone, Accessibility, and screen context.
 
-User documentation lives on the [website](https://arcusis.github.io/Zerm/docs/).
+User documentation lives on the [website](https://zerem.arcusis.com/docs/).
 
 See the [project wiki](https://github.com/arcusis/Zerm/wiki) for architecture and subsystem docs.
 
@@ -78,7 +78,7 @@ See the [project wiki](https://github.com/arcusis/Zerm/wiki) for architecture an
 
 Download the latest macOS build from the
 [Releases](https://github.com/arcusis/Zerm/releases) page or the
-[project website](https://arcusis.github.io/Zerm/).
+[project website](https://zerem.arcusis.com/).
 
 Zerm is currently focused on macOS.
 
@@ -131,7 +131,7 @@ For detailed local build notes, see [BUILDING.md](./BUILDING.md).
 | `Zerm/Views/` | SwiftUI application interface |
 | `Zerm/Services/` | App services, settings, dictionaries, model management, and integrations |
 | `Makefile` | Local build + ad-hoc install helpers |
-| `docs/` | GitHub Pages website (generated docs pages included) |
+| `docs/` | Cloudflare Workers website (generated docs pages included) |
 | `site-content/docs/` | Markdown sources for the website documentation (`make site` regenerates) |
 | `NOTICE` | Upstream attribution and derivative-work notes |
 | `LICENSE` | GPLv3 license text |
@@ -170,3 +170,12 @@ the GPLv3 license and upstream attribution are part of the public project
 identity. See [NOTICE](./NOTICE) for source attribution and modification notes.
 
 Built by [Arcusis](https://arcusis.com), based on VoiceInk by Beingpax.
+
+### Publish the website
+
+Cloudflare Workers serves [zerem.arcusis.com](https://zerem.arcusis.com/) from `docs/`.
+After regenerating pages, run `node --test scripts/build-site.test.mjs` and
+`wrangler deploy --dry-run`. From an authenticated Arcusis deployment environment,
+run `wrangler deploy` and verify the homepage, `/appcast.xml` and `/announcements.json`.
+Publish the Worker whenever release feeds change. Older installations use the
+compatibility feeds published by the Legacy links and updater feeds workflow.
