@@ -8,11 +8,11 @@
       name="description"
       content="What Zerm records, what stays on your Mac, what leaves it and only when you ask, and which macOS permissions are needed for what."
     />
-    <meta name="theme-color" content="#0b0b0c" />
+    <meta name="theme-color" content="#071a12" />
     <meta property="og:title" content="Privacy — Zerm" />
     <meta
       property="og:description"
-      content="Zerm is a voice app with microphone and Accessibility access. That deserves specifics rather than a slogan."
+      content="How Zerm handles your audio, your text, and macOS permissions."
     />
     <meta property="og:image" content="./icon.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -46,13 +46,12 @@
 
     <main id="main" class="page">
       <section class="page-hero">
-        <p class="eyebrow">Privacy model</p>
-        <h1>What leaves your Mac, and when.</h1>
+        <p class="eyebrow">Privacy</p>
+        <h1>What leaves your Mac, and when</h1>
         <p class="lede">
-          Zerm listens to your microphone and can type into any application. Two
-          capabilities worth being specific about. This page says exactly what
-          happens to your audio, your text, and your permissions — and none of it
-          requires taking our word for it, because the source is public.
+          Zerm listens to your microphone and can type into other apps. This page
+          explains what happens to your audio and text, and what each macOS
+          permission is used for. The source code is public if you want to check.
         </p>
       </section>
 
@@ -60,11 +59,10 @@
         <div class="prose">
           <h2>The short version</h2>
           <p>
-            On the default configuration, nothing leaves your Mac. Speech-to-text,
-            text-to-speech, and the enhancement model all run locally. There is no
-            account, no telemetry service, and no server belonging to us in the
-            path. Cloud providers exist as an option, and they stay dormant until
-            you add a key and select one.
+            With local models, your audio and text stay on your Mac. Choosing a
+            cloud provider sends it the content needed for that task. Zerm also
+            connects to the internet for model downloads, announcements and
+            update checks. Those requests do not include your recordings or transcripts.
           </p>
 
           <h2>Audio</h2>
@@ -99,7 +97,7 @@
           <ul>
             <li>
               Transcripts are stored locally in History so you can search, copy, or
-              retry them. Deleting an entry deletes it.
+              retry them. Deleting a transcript also removes its recording.
             </li>
             <li>
               AI enhancement runs only when your Output setting uses it. The

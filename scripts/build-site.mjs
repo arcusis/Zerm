@@ -16,7 +16,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DOCS = join(ROOT, "docs");
@@ -31,8 +31,17 @@ const gh = (args, input) =>
     maxBuffer: 32 * 1024 * 1024,
   });
 
-const esc = (s) =>
-  String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/**
+ * Escape a value for HTML text or a quoted attribute. Quotes are included so one
+ * helper is safe in both places.
+ */
+export const esc = (s) =>
+  String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 
 /**
  * Render GitHub-flavoured markdown to HTML via the GitHub API.
@@ -75,7 +84,7 @@ const NAV = [
   ["changelog.html", "Changelog"],
 ];
 
-function shell({ title, description, current, hero, body, wide = false, base = "./" }) {
+export function shell({ title, description, current, hero, body, wide = false, base = "./" }) {
   const nav = NAV.map(
     ([href, label]) =>
       `<a href="${base}${href}"${current === label ? ' aria-current="page"' : ""}>${label}</a>`
@@ -88,7 +97,7 @@ function shell({ title, description, current, hero, body, wide = false, base = "
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>${esc(title)}</title>
     <meta name="description" content="${esc(description)}" />
-    <meta name="theme-color" content="#0b0b0c" />
+    <meta name="theme-color" content="#071a12" />
     <meta property="og:title" content="${esc(title)}" />
     <meta property="og:description" content="${esc(description)}" />
     <meta property="og:image" content="${base}icon.png" />
@@ -148,11 +157,12 @@ ${body}
 `;
 }
 
-function pageHero({ eyebrow, title, sub }) {
+/** Every field is plain text; the hero does the escaping. */
+export function pageHero({ eyebrow, title, sub }) {
   return `      <section class="page-hero">
         <p class="eyebrow">${esc(eyebrow)}</p>
         <h1>${esc(title)}</h1>
-        ${sub ? `<p class="lede">${sub}</p>` : ""}
+        ${sub ? `<p class="lede">${esc(sub)}</p>` : ""}
       </section>`;
 }
 
@@ -184,6 +194,61 @@ function compareVersions(a, b) {
   return String(kb[4]).localeCompare(String(ka[4]));
 }
 
+const RELEASE_PATH = /^\/arcusis\/Zerm\/releases\/download\/[^/]+\/[^/]+$/;
+
+/** The URL itself when it is a release download of arcusis/Zerm over HTTPS, else null. */
+export function releaseAssetUrl(value) {
+  if (!URL.canParse(value)) return null;
+  const url = new URL(value);
+  const trusted =
+    url.href === value &&
+    url.protocol === "https:" &&
+    url.host === "github.com" &&
+    !url.username &&
+    !url.password &&
+    !url.search &&
+    !url.hash &&
+    RELEASE_PATH.test(url.pathname);
+  return trusted ? value : null;
+}
+
+/** One changelog article. `notes` is already-rendered HTML; the rest is escaped. */
+export function releaseEntry(r, latestTag, notes) {
+  // created_at is when the release was cut; published_at is when the draft
+  // was flipped public, which for backfilled releases is meaninglessly late.
+  const stamp = r.created || r.published;
+  const when = stamp ? DATE.format(new Date(stamp)) : "";
+  const dmg = r.assets.find((a) => /\.dmg$/i.test(a.name));
+  const heading = (r.name || r.tag).replace(/^Zerm\s*/i, "").trim() || r.tag;
+
+  const badges = [
+    r.prerelease ? '<span class="rel-badge pre">Pre-release</span>' : "",
+    r.tag === latestTag ? '<span class="rel-badge now">Latest</span>' : "",
+  ]
+    .filter(Boolean)
+    .join("");
+  const badgesLine = badges ? `            ${badges}\n` : "";
+
+  const dmgUrl = dmg && releaseAssetUrl(dmg.url);
+  const download = dmgUrl
+    ? `<a class="rel-dl" href="${esc(dmgUrl)}">Download .dmg <span>${(dmg.size / 1048576).toFixed(1)} MB</span></a>`
+    : `<span class="rel-dl rel-dl-none">No build attached</span>`;
+
+  return `        <article class="rel" id="${esc(r.tag)}">
+          <div class="rel-meta">
+            <a class="rel-tag" href="#${esc(r.tag)}">${esc(r.tag)}</a>
+            <time>${esc(when)}</time>
+${badgesLine}            ${download}
+          </div>
+          <div class="rel-body">
+            <h2>${esc(heading)}</h2>
+            <div class="prose">
+${notes}
+            </div>
+          </div>
+        </article>`;
+}
+
 function buildChangelog() {
   const releases = JSON.parse(
     gh([
@@ -209,51 +274,18 @@ function buildChangelog() {
   if (!latestTag) latestTag = published[0].tag;
 
   const entries = published
-    .map((r) => {
-      // created_at is when the release was cut; published_at is when the draft
-      // was flipped public, which for backfilled releases is meaninglessly late.
-      const stamp = r.created || r.published;
-      const when = stamp ? DATE.format(new Date(stamp)) : "";
-      const dmg = r.assets.find((a) => /\.dmg$/i.test(a.name));
-      const heading = (r.name || r.tag).replace(/^Zerm\s*/i, "").trim() || r.tag;
-
-      const badges = [
-        r.prerelease ? '<span class="rel-badge pre">Pre-release</span>' : "",
-        r.tag === latestTag ? '<span class="rel-badge now">Latest</span>' : "",
-      ]
-        .filter(Boolean)
-        .join("");
-      const badgesLine = badges ? `            ${badges}\n` : "";
-
-      const download = dmg
-        ? `<a class="rel-dl" href="${dmg.url}">Download .dmg <span>${(dmg.size / 1048576).toFixed(1)} MB</span></a>`
-        : `<span class="rel-dl rel-dl-none">No build attached</span>`;
-
-      return `        <article class="rel" id="${esc(r.tag)}">
-          <div class="rel-meta">
-            <a class="rel-tag" href="#${esc(r.tag)}">${esc(r.tag)}</a>
-            <time>${esc(when)}</time>
-${badgesLine}            ${download}
-          </div>
-          <div class="rel-body">
-            <h2>${esc(heading)}</h2>
-            <div class="prose">
-${tidy(renderMarkdown(r.body))}
-            </div>
-          </div>
-        </article>`;
-    })
+    .map((r) => releaseEntry(r, latestTag, tidy(renderMarkdown(r.body))))
     .join("\n");
 
   const html = shell({
     title: "Changelog — Zerm",
     description:
-      "Every published Zerm release, with the full notes: what changed, what was fixed, and how much faster it got.",
+      "Release notes for every published version of Zerm.",
     current: "Changelog",
     hero: pageHero({
       eyebrow: `${published.length} releases`,
       title: "Changelog",
-      sub: "Every published release, in full. Newest first.",
+      sub: "What changed in each version of Zerm, newest first.",
     }),
     body: `      <section class="rel-list">
 ${entries}
@@ -268,11 +300,12 @@ function buildDoc({ file, out, title, pageTitle, eyebrow, sub, plain = false }) 
   const raw = readFileSync(join(ROOT, file), "utf8");
   const inner = plain
     ? `<pre class="plain">${esc(raw)}</pre>`
-    : tidy(renderMarkdown(raw));
+    // The page hero already supplies the document title.
+    : tidy(renderMarkdown(raw.replace(/^# [^\n]+\n/, "")));
 
   const html = shell({
     title,
-    description: sub.replace(/<[^>]+>/g, ""),
+    description: sub,
     current: null,
     hero: pageHero({ eyebrow, title: pageTitle, sub }),
     body: `      <section class="doc"><div class="prose">
@@ -371,7 +404,7 @@ function buildDocsPages() {
       description: page.summary,
       current: "Docs",
       base: "../",
-      hero: pageHero({ eyebrow: page.eyebrow, title: page.title, sub: esc(page.summary) }),
+      hero: pageHero({ eyebrow: page.eyebrow, title: page.title, sub: page.summary }),
       body: `      <section class="doc"><div class="prose">
 ${tidy(renderMarkdown(page.body, { context: null }))}
         </div>
@@ -386,7 +419,7 @@ ${tidy(renderMarkdown(page.body, { context: null }))}
     const cards = group.slugs
       .map((slug) => {
         const page = pages.get(slug);
-        return `          <a class="card doc-card reveal" href="./${slug}.html">
+        return `          <a class="card doc-card" href="./${slug}.html">
             <h3>${esc(page.title)}</h3>
             <p>${esc(page.summary)}</p>
           </a>`;
@@ -404,13 +437,13 @@ ${cards}
   const index = shell({
     title: "Documentation — Zerm",
     description:
-      "How Zerm dictates, enhances, transcribes files, and reads text aloud on your Mac — every setting explained, including the ones the interface does not spell out.",
+      "Guides to dictation, file transcription, read-aloud, and settings in Zerm for Mac.",
     current: "Docs",
     base: "../",
     hero: pageHero({
       eyebrow: `${pages.size} pages`,
       title: "Documentation",
-      sub: "What each setting does, and what it costs you. Written against what the app actually does.",
+      sub: "How to set up Zerm and what each setting does.",
     }),
     body: sections,
   });
@@ -420,46 +453,48 @@ ${cards}
   for (const slug of pages.keys()) console.log(`docs/${slug}.html — from site-content/docs/${slug}.md`);
 }
 
-buildAnnouncements();
+function main() {
+  buildAnnouncements();
+  buildChangelog();
+  buildDocsPages();
 
-buildChangelog();
+  buildDoc({
+    file: "NOTICE",
+    out: "notice.html",
+    title: "Attribution — Zerm",
+    pageTitle: "Attribution",
+    eyebrow: "Origin",
+    sub: "Zerm is based on VoiceInk by Beingpax. The full notice file is below.",
+    plain: true,
+  });
 
-buildDocsPages();
+  buildDoc({
+    file: "BUILDING.md",
+    out: "building.html",
+    title: "Build from source — Zerm",
+    pageTitle: "Build from source",
+    eyebrow: "For developers",
+    sub: "Requirements, build commands, and release tooling for the native macOS app.",
+  });
 
-buildDoc({
-  file: "NOTICE",
-  out: "notice.html",
-  title: "Attribution — Zerm",
-  pageTitle: "Attribution",
-  eyebrow: "Origin",
-  sub: "Zerm is a modified GPLv3 derivative of VoiceInk by Beingpax. This is the NOTICE file, verbatim.",
-  plain: true,
-});
+  buildDoc({
+    file: "Notebook/Zerm Native Writing Layer Verification.md",
+    out: "verification.html",
+    title: "Native writing layer verification — Zerm",
+    pageTitle: "Native writing layer verification",
+    eyebrow: "Engineering",
+    sub: "How the macOS insertion, permission, and paste behaviours are verified.",
+  });
 
-buildDoc({
-  file: "BUILDING.md",
-  out: "building.html",
-  title: "Build from source — Zerm",
-  pageTitle: "Build from source",
-  eyebrow: "For developers",
-  sub: "Requirements, build commands, and release tooling for the native macOS app.",
-});
+  buildDoc({
+    file: "LICENSE",
+    out: "license.html",
+    title: "License — Zerm",
+    pageTitle: "GNU General Public License v3",
+    eyebrow: "License",
+    sub: "Zerm is free software. The full license text follows.",
+    plain: true,
+  });
+}
 
-buildDoc({
-  file: "Notebook/Zerm Native Writing Layer Verification.md",
-  out: "verification.html",
-  title: "Native writing layer verification — Zerm",
-  pageTitle: "Native writing layer verification",
-  eyebrow: "Engineering",
-  sub: "How the macOS insertion, permission, and paste behaviours are verified.",
-});
-
-buildDoc({
-  file: "LICENSE",
-  out: "license.html",
-  title: "License — Zerm",
-  pageTitle: "GNU General Public License v3",
-  eyebrow: "License",
-  sub: "Zerm is free software. The full license text follows.",
-  plain: true,
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
