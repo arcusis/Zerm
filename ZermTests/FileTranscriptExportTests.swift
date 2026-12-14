@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import Zerm
 
 /// Speaker attribution, paragraphs and every export format, with Hebrew and mixed-direction text.
@@ -17,7 +18,7 @@ struct FileTranscriptExportTests {
             segments: [
                 TranscriptSegment(start: 0, end: 2, text: "one two three", speakerIndex: 7),
                 TranscriptSegment(start: 2, end: 4, text: "four five six", speakerIndex: 3),
-                TranscriptSegment(start: 4, end: 6, text: "seven", speakerIndex: 7)
+                TranscriptSegment(start: 4, end: 6, text: "seven", speakerIndex: 7),
             ]
         )
 
@@ -53,7 +54,7 @@ struct FileTranscriptExportTests {
                 TranscriptSegment(start: 70, end: 100, text: "third", speakerIndex: 0),
                 TranscriptSegment(start: 100, end: 130, text: "   ", speakerIndex: 0),
                 TranscriptSegment(start: 130, end: 165, text: "fourth", speakerIndex: 0),
-                TranscriptSegment(start: 165, end: 195, text: "fifth", speakerIndex: 0)
+                TranscriptSegment(start: 165, end: 195, text: "fifth", speakerIndex: 0),
             ]
         )
 
@@ -88,104 +89,110 @@ struct FileTranscriptExportTests {
     // MARK: - Formats
 
     @Test func plainTextLabelsEachParagraph() {
-        #expect(Self.interview.plainText == """
-        Dana: Hello and welcome to the show.
+        #expect(
+            Self.interview.plainText == """
+                Dana: Hello and welcome to the show.
 
-        דוד: שלום, תודה שהזמנת אותי. It is great to be here.
-        """)
+                דוד: שלום, תודה שהזמנת אותי. It is great to be here.
+                """)
     }
 
     @Test func textExport() {
-        #expect(FileTranscriptExporter.export(Self.interview, as: .text) == """
-        [0:00] Dana: Hello and welcome to the show.
+        #expect(
+            FileTranscriptExporter.export(Self.interview, as: .text) == """
+                [0:00] Dana: Hello and welcome to the show.
 
-        [0:04] דוד: שלום, תודה שהזמנת אותי. It is great to be here.
+                [0:04] דוד: שלום, תודה שהזמנת אותי. It is great to be here.
 
-        """)
+                """)
     }
 
     @Test func markdownExport() {
-        #expect(FileTranscriptExporter.export(Self.interview, as: .markdown) == """
-        # interview.m4a
+        #expect(
+            FileTranscriptExporter.export(Self.interview, as: .markdown) == """
+                # interview.m4a
 
-        **Dana** · 0:00
+                **Dana** · 0:00
 
-        Hello and welcome to the show.
+                Hello and welcome to the show.
 
-        **דוד** · 0:04
+                **דוד** · 0:04
 
-        שלום, תודה שהזמנת אותי. It is great to be here.
+                שלום, תודה שהזמנת אותי. It is great to be here.
 
-        """)
+                """)
     }
 
     @Test func srtExport() {
-        #expect(FileTranscriptExporter.export(Self.interview, as: .srt) == """
-        1
-        00:00:00,000 --> 00:00:04,000
-        Dana: Hello and welcome to the show.
+        #expect(
+            FileTranscriptExporter.export(Self.interview, as: .srt) == """
+                1
+                00:00:00,000 --> 00:00:04,000
+                Dana: Hello and welcome to the show.
 
-        2
-        00:00:04,000 --> 00:00:09,500
-        דוד: שלום, תודה שהזמנת אותי.
+                2
+                00:00:04,000 --> 00:00:09,500
+                דוד: שלום, תודה שהזמנת אותי.
 
-        3
-        00:00:09,500 --> 00:00:12,000
-        דוד: \u{2068}It is great to be here.\u{2069}
+                3
+                00:00:09,500 --> 00:00:12,000
+                דוד: \u{2068}It is great to be here.\u{2069}
 
-        """)
+                """)
     }
 
     @Test func vttExport() {
-        #expect(FileTranscriptExporter.export(Self.interview, as: .vtt) == """
-        WEBVTT
+        #expect(
+            FileTranscriptExporter.export(Self.interview, as: .vtt) == """
+                WEBVTT
 
-        00:00:00.000 --> 00:00:04.000
-        Dana: Hello and welcome to the show.
+                00:00:00.000 --> 00:00:04.000
+                Dana: Hello and welcome to the show.
 
-        00:00:04.000 --> 00:00:09.500
-        דוד: שלום, תודה שהזמנת אותי.
+                00:00:04.000 --> 00:00:09.500
+                דוד: שלום, תודה שהזמנת אותי.
 
-        00:00:09.500 --> 00:00:12.000
-        דוד: \u{2068}It is great to be here.\u{2069}
+                00:00:09.500 --> 00:00:12.000
+                דוד: \u{2068}It is great to be here.\u{2069}
 
-        """)
+                """)
     }
 
     @Test func jsonExport() {
-        #expect(FileTranscriptExporter.export(Self.interview, as: .json) == """
-        {
-          "duration" : 12,
-          "language" : "he",
-          "model" : "Whisper Large v3 Turbo",
-          "segments" : [
-            {
-              "end" : 4,
-              "speaker" : "Dana",
-              "start" : 0,
-              "text" : "Hello and welcome to the show."
-            },
-            {
-              "end" : 9.5,
-              "speaker" : "דוד",
-              "start" : 4,
-              "text" : "שלום, תודה שהזמנת אותי."
-            },
-            {
-              "end" : 12,
-              "speaker" : "דוד",
-              "start" : 9.5,
-              "text" : "It is great to be here."
-            }
-          ],
-          "source" : "interview.m4a",
-          "speakers" : [
-            "Dana",
-            "דוד"
-          ]
-        }
+        #expect(
+            FileTranscriptExporter.export(Self.interview, as: .json) == """
+                {
+                  "duration" : 12,
+                  "language" : "he",
+                  "model" : "Whisper Large v3 Turbo",
+                  "segments" : [
+                    {
+                      "end" : 4,
+                      "speaker" : "Dana",
+                      "start" : 0,
+                      "text" : "Hello and welcome to the show."
+                    },
+                    {
+                      "end" : 9.5,
+                      "speaker" : "דוד",
+                      "start" : 4,
+                      "text" : "שלום, תודה שהזמנת אותי."
+                    },
+                    {
+                      "end" : 12,
+                      "speaker" : "דוד",
+                      "start" : 9.5,
+                      "text" : "It is great to be here."
+                    }
+                  ],
+                  "source" : "interview.m4a",
+                  "speakers" : [
+                    "Dana",
+                    "דוד"
+                  ]
+                }
 
-        """)
+                """)
     }
 
     @Test func exportsWithoutSpeakersCarryNoLabels() {
@@ -199,7 +206,8 @@ struct FileTranscriptExportTests {
         )
 
         #expect(FileTranscriptExporter.export(transcript, as: .text) == "[0:00] שלום לכולם.\n")
-        #expect(FileTranscriptExporter.export(transcript, as: .srt) == "1\n00:00:00,250 --> 00:00:03,000\nשלום לכולם.\n")
+        #expect(
+            FileTranscriptExporter.export(transcript, as: .srt) == "1\n00:00:00,250 --> 00:00:03,000\nשלום לכולם.\n")
         #expect(!FileTranscriptExporter.export(transcript, as: .json).contains("\"speaker\""))
     }
 
@@ -208,7 +216,11 @@ struct FileTranscriptExportTests {
     @Test func sameDirectionLinesGetNoInvisibleCharacters() {
         for format in [FileTranscriptExporter.Format.text, .markdown, .json] {
             let output = FileTranscriptExporter.export(Self.interview, as: format)
-            #expect(!output.unicodeScalars.contains { (0x200E...0x200F).contains($0.value) || (0x202A...0x202E).contains($0.value) || (0x2066...0x2069).contains($0.value) })
+            #expect(
+                !output.unicodeScalars.contains {
+                    (0x200E...0x200F).contains($0.value) || (0x202A...0x202E).contains($0.value)
+                        || (0x2066...0x2069).contains($0.value)
+                })
         }
     }
 
@@ -304,7 +316,7 @@ struct FileTranscriptExportTests {
             segments: [
                 TranscriptSegment(start: 0, end: 4, text: "Hello and welcome to the show.", speakerIndex: 0),
                 TranscriptSegment(start: 4, end: 9.5, text: "שלום, תודה שהזמנת אותי.", speakerIndex: 1),
-                TranscriptSegment(start: 9.5, end: 12, text: "It is great to be here.", speakerIndex: 1)
+                TranscriptSegment(start: 9.5, end: 12, text: "It is great to be here.", speakerIndex: 1),
             ]
         )
         transcript.rename(speaker: 0, to: "Dana")

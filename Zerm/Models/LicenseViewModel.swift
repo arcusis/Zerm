@@ -1,5 +1,5 @@
-import Foundation
 import AppKit
+import Foundation
 import os
 
 @MainActor
@@ -73,37 +73,37 @@ class LicenseViewModel: ObservableObject {
             startTrial()
         }
     }
-    
+
     var canUseApp: Bool {
         true
     }
-    
+
     func openPurchaseLink() {
         if let url = Optional(Links.site) {
             NSWorkspace.shared.open(url)
         }
     }
-    
+
     func validateLicense() async {
         guard !licenseKey.isEmpty else {
             validationSuccess = false
             validationMessage = "Please enter a license key"
             return
         }
-        
+
         isValidating = true
-        
+
         do {
             // First, check if the license is valid and if it requires activation
             let licenseCheck = try await polarService.checkLicenseRequiresActivation(licenseKey)
-            
+
             if !licenseCheck.isValid {
                 validationSuccess = false
                 validationMessage = "This license has been revoked or disabled. Please contact support."
                 isValidating = false
                 return
             }
-            
+
             // Store the license key
             licenseManager.licenseKey = licenseKey
 
@@ -111,7 +111,9 @@ class LicenseViewModel: ObservableObject {
             if licenseCheck.requiresActivation {
                 // If we already have an activation ID, try to validate with it first
                 if let existingActivationId = licenseManager.activationId {
-                    let isValid = (try? await polarService.validateLicenseKeyWithActivation(licenseKey, activationId: existingActivationId)) ?? false
+                    let isValid =
+                        (try? await polarService.validateLicenseKeyWithActivation(
+                            licenseKey, activationId: existingActivationId)) ?? false
                     if isValid {
                         licenseState = .licensed
                         validationSuccess = true
@@ -148,7 +150,7 @@ class LicenseViewModel: ObservableObject {
                 isValidating = false
                 return
             }
-            
+
             // Update the license state for activated license
             licenseState = .licensed
             validationSuccess = true
@@ -160,7 +162,8 @@ class LicenseViewModel: ObservableObject {
             validationMessage = "License key not found. Please double-check your key and try again."
         } catch LicenseError.activationLimitReached {
             validationSuccess = false
-            validationMessage = "This license has reached its device limit. Visit the License Management Portal to deactivate other devices."
+            validationMessage =
+                "This license has reached its device limit. Visit the License Management Portal to deactivate other devices."
         } catch LicenseError.serverError(let code) {
             validationSuccess = false
             validationMessage = "Server error (\(code)). Please try again later or contact support."
@@ -171,12 +174,13 @@ class LicenseViewModel: ObservableObject {
         } catch {
             validationSuccess = false
             logger.error("🔑 Unexpected license error: \(error, privacy: .public)")
-            validationMessage = "An unexpected error occurred. Please try again or contact support at prakashjoshipax@gmail.com"
+            validationMessage =
+                "An unexpected error occurred. Please try again or contact support at prakashjoshipax@gmail.com"
         }
-        
+
         isValidating = false
     }
-    
+
     func removeLicense() {
         // Remove all license data from Keychain
         licenseManager.removeAll()
@@ -194,7 +198,6 @@ class LicenseViewModel: ObservableObject {
         loadLicenseState()
     }
 }
-
 
 // UserDefaults extension for non-sensitive license settings
 extension UserDefaults {

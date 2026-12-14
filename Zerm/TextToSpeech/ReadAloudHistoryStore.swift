@@ -72,7 +72,8 @@ final class ReadAloudHistoryStore: ObservableObject {
 
     private func load() {
         guard let data = try? Data(contentsOf: fileURL),
-              let decoded = try? JSONDecoder().decode([ReadAloudHistoryItem].self, from: data) else {
+            let decoded = try? JSONDecoder().decode([ReadAloudHistoryItem].self, from: data)
+        else {
             items = []
             return
         }

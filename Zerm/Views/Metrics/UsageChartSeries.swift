@@ -89,8 +89,7 @@ struct UsageChartSeries: Equatable {
         var high = buckets.count
         while low < high {
             let mid = (low + high) / 2
-            if buckets[mid].start <= date { low = mid + 1 }
-            else { high = mid }
+            if buckets[mid].start <= date { low = mid + 1 } else { high = mid }
         }
         return buckets[max(0, low - 1)].start
     }
@@ -121,12 +120,13 @@ struct UsageChartSeries: Equatable {
         var points: [RatePoint] = []
         for (index, run) in runs.enumerated() where !run.isEmpty {
             for bucket in run {
-                points.append(RatePoint(
-                    start: bucket.start,
-                    wordsPerMinute: bucket.totals.wordsPerMinute,
-                    run: index,
-                    isIsolated: run.count == 1
-                ))
+                points.append(
+                    RatePoint(
+                        start: bucket.start,
+                        wordsPerMinute: bucket.totals.wordsPerMinute,
+                        run: index,
+                        isIsolated: run.count == 1
+                    ))
             }
         }
         if !points.isEmpty {

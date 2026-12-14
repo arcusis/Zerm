@@ -1,16 +1,16 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 struct DictionarySettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @State private var selectedSection: DictionarySection = .replacements
     @State private var isShowingSettings = false
     let whisperPrompt: WhisperPrompt
-    
+
     enum DictionarySection: String, CaseIterable {
         case replacements = "Word Replacements"
         case spellings = "Vocabulary"
-        
+
         var description: LocalizedStringKey {
             switch self {
             case .spellings:
@@ -19,7 +19,7 @@ struct DictionarySettingsView: View {
                 return "Automatically replace specific words/phrases with custom formatted text"
             }
         }
-        
+
         var icon: String {
             switch self {
             case .spellings:
@@ -29,7 +29,7 @@ struct DictionarySettingsView: View {
             }
         }
     }
-    
+
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
@@ -47,7 +47,7 @@ struct DictionarySettingsView: View {
             }
         }
     }
-    
+
     private var heroSection: some View {
         CompactHeroSection(
             icon: "brain.filled.head.profile",
@@ -56,7 +56,7 @@ struct DictionarySettingsView: View {
             maxDescriptionWidth: 500
         )
     }
-    
+
     private var mainContent: some View {
         VStack(spacing: 40) {
             sectionSelector
@@ -65,7 +65,7 @@ struct DictionarySettingsView: View {
         .padding(.horizontal, 32)
         .padding(.vertical, 40)
     }
-    
+
     private var sectionSelector: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack {
@@ -75,7 +75,10 @@ struct DictionarySettingsView: View {
                         .fontWeight(.semibold)
 
                     InfoTip(
-                        String(localized: "Two different tools. Word Replacements rewrite text after transcription — always exact, always applied, no AI needed. Vocabulary instead tells the model which unusual names and terms to expect, so it is more likely to hear them correctly in the first place."),
+                        String(
+                            localized:
+                                "Two different tools. Word Replacements rewrite text after transcription — always exact, always applied, no AI needed. Vocabulary instead tells the model which unusual names and terms to expect, so it is more likely to hear them correctly in the first place."
+                        ),
                         doc: .dictionary
                     )
                 }
@@ -111,7 +114,7 @@ struct DictionarySettingsView: View {
             }
         }
     }
-    
+
     private var selectedSectionContent: some View {
         VStack(alignment: .leading, spacing: 20) {
             switch selectedSection {
@@ -130,7 +133,7 @@ struct SectionCard: View {
     let section: DictionarySettingsView.DictionarySection
     let isSelected: Bool
     let action: () -> Void
-    
+
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 12) {
@@ -138,11 +141,11 @@ struct SectionCard: View {
                     .font(.system(size: 28))
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(isSelected ? Color.accentColor : .secondary)
-                
+
                 VStack(alignment: .leading, spacing: 4) {
                     Text(LocalizedStringKey(section.rawValue))
                         .font(.headline)
-                    
+
                     Text(section.description)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -155,4 +158,4 @@ struct SectionCard: View {
         }
         .buttonStyle(.plain)
     }
-} 
+}

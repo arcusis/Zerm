@@ -1,5 +1,5 @@
-import Foundation
 import AppKit
+import Foundation
 import KeyboardShortcuts
 
 @MainActor
@@ -25,7 +25,9 @@ final class ClipboardHistoryRuntime {
         return abs(previousBootTime - currentBootTime) > 3
     }
 
-    nonisolated static func shouldClearDaily(now: Date, lastClear: Date?, time: Int, calendar: Calendar = .current) -> Bool {
+    nonisolated static func shouldClearDaily(now: Date, lastClear: Date?, time: Int, calendar: Calendar = .current)
+        -> Bool
+    {
         let components = calendar.dateComponents([.hour, .minute], from: now)
         let currentMinutes = (components.hour ?? 0) * 60 + (components.minute ?? 0)
         guard currentMinutes >= min(1_439, max(0, time / 60)) else { return false }
@@ -97,11 +99,12 @@ final class ClipboardHistoryRuntime {
         let currentTime = now()
         try? await store.cleanupExpired(now: currentTime)
         guard bool(ClipboardHistorySettings.Keys.clearDaily),
-              Self.shouldClearDaily(
+            Self.shouldClearDaily(
                 now: currentTime,
                 lastClear: defaults.object(forKey: ClipboardHistorySettings.Keys.lastDailyClear) as? Date,
                 time: defaults.object(forKey: ClipboardHistorySettings.Keys.clearDailyTime) as? Int ?? 32_400
-              ) else { return }
+            )
+        else { return }
         await clearHistory(store: store)
         defaults.set(currentTime, forKey: ClipboardHistorySettings.Keys.lastDailyClear)
     }
@@ -195,8 +198,9 @@ final class ClipboardHistoryRuntime {
     @discardableResult
     func clearAfterRestartIfNeeded(previousBootTime: TimeInterval?, currentBootTime: TimeInterval) async -> Bool {
         guard Self.didSystemRestart(previousBootTime: previousBootTime, currentBootTime: currentBootTime),
-              bool(ClipboardHistorySettings.Keys.clearOnRestart),
-              let store else { return false }
+            bool(ClipboardHistorySettings.Keys.clearOnRestart),
+            let store
+        else { return false }
         await clearHistory(store: store)
         return true
     }
@@ -225,28 +229,31 @@ final class ClipboardHistoryRuntime {
     func installLifecycleHooks() {
         guard !didInstallLifecycleHooks else { return }
         didInstallLifecycleHooks = true
-        notificationTokens.append(notificationCenter.addObserver(
-            forName: NSApplication.willTerminateNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            // NotificationCenter delivers this observer on the main queue.
-            MainActor.assumeIsolated { self?.flushBeforeTermination() }
-        })
-        notificationTokens.append(lockNotificationCenter.addObserver(
-            forName: Notification.Name("com.apple.screenIsLocked"),
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in await self?.clearForScreenLock() }
-        })
-        notificationTokens.append(workspaceNotificationCenter.addObserver(
-            forName: NSWorkspace.screensDidSleepNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in await self?.clearForSleep() }
-        })
+        notificationTokens.append(
+            notificationCenter.addObserver(
+                forName: NSApplication.willTerminateNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                // NotificationCenter delivers this observer on the main queue.
+                MainActor.assumeIsolated { self?.flushBeforeTermination() }
+            })
+        notificationTokens.append(
+            lockNotificationCenter.addObserver(
+                forName: Notification.Name("com.apple.screenIsLocked"),
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in await self?.clearForScreenLock() }
+            })
+        notificationTokens.append(
+            workspaceNotificationCenter.addObserver(
+                forName: NSWorkspace.screensDidSleepNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in await self?.clearForSleep() }
+            })
     }
 
     private func installShortcutHandlers() {

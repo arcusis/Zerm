@@ -1,5 +1,5 @@
-import Foundation
 import AppKit
+import Foundation
 import SelectedTextKit
 import os
 
@@ -25,12 +25,14 @@ class SelectedTextService {
         // our own focused control rather than a document, and a focused shortcut recorder
         // reads it as the user binding ⌘C — which raises a "used by Edit ▸ Copy" modal sheet.
         // AX still reads selections in our own windows, so nothing useful is lost.
-        let strategies: [TextStrategy] = isSelfFrontmost
+        let strategies: [TextStrategy] =
+            isSelfFrontmost
             ? [.accessibility, .menuAction]
             : [.accessibility, .menuAction, .shortcut]
         do {
             if let selectedText = try await SelectedTextManager.shared.getSelectedText(strategies: strategies),
-               !selectedText.isEmpty {
+                !selectedText.isEmpty
+            {
                 return selectedText
             }
         } catch {
@@ -115,7 +117,8 @@ class SelectedTextService {
     private static func postCopyKeystroke() {
         let source = CGEventSource(stateID: .privateState)
         guard let cDown = CGEvent(keyboardEventSource: source, virtualKey: 0x08, keyDown: true),
-              let cUp   = CGEvent(keyboardEventSource: source, virtualKey: 0x08, keyDown: false) else {
+            let cUp = CGEvent(keyboardEventSource: source, virtualKey: 0x08, keyDown: false)
+        else {
             logger.error("Failed to create Cmd+C keyboard events")
             return
         }

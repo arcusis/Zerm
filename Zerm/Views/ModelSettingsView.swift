@@ -11,7 +11,9 @@ struct ModelSettingsVisibility: Equatable {
 
     init(model: (any TranscriptionModel)?, defaults: UserDefaults = .standard) {
         guard let model else {
-            self.init(outputFormat: false, voiceActivityDetection: false, prewarm: false, liveTextPreview: false, cloudTimeout: false)
+            self.init(
+                outputFormat: false, voiceActivityDetection: false, prewarm: false, liveTextPreview: false,
+                cloudTimeout: false)
             return
         }
         let capabilities = model.activeCapabilities(defaults: defaults)
@@ -50,7 +52,9 @@ struct ModelSettingsVisibility: Equatable {
         return (global.map { [$0] } ?? []) + overrides
     }
 
-    private init(outputFormat: Bool, voiceActivityDetection: Bool, prewarm: Bool, liveTextPreview: Bool, cloudTimeout: Bool) {
+    private init(
+        outputFormat: Bool, voiceActivityDetection: Bool, prewarm: Bool, liveTextPreview: Bool, cloudTimeout: Bool
+    ) {
         showsOutputFormat = outputFormat
         showsVoiceActivityDetection = voiceActivityDetection
         showsPrewarm = prewarm
@@ -69,16 +73,18 @@ struct ModelSettingsView: View {
     @AppStorage("AppendTrailingSpace") private var appendTrailingSpace = true
     @AppStorage("PrewarmModelOnWake") private var prewarmModelOnWake = true
     @AppStorage("showLiveTextPreview") private var showLiveTextPreview = true
-    @AppStorage(CloudTranscriptionSettings.timeoutKey) private var cloudTimeout = Int(CloudTranscriptionSettings.defaultTimeout)
+    @AppStorage(CloudTranscriptionSettings.timeoutKey) private var cloudTimeout = Int(
+        CloudTranscriptionSettings.defaultTimeout)
     @State private var customPrompt: String = ""
     @State private var isEditing: Bool = false
 
     private var visibility: ModelSettingsVisibility {
-        ModelSettingsVisibility(models: ModelSettingsVisibility.modelsInUse(
-            global: transcriptionModelManager.currentTranscriptionModel,
-            powerModes: powerModeManager.configurations,
-            availableModels: transcriptionModelManager.allAvailableModels
-        ))
+        ModelSettingsVisibility(
+            models: ModelSettingsVisibility.modelsInUse(
+                global: transcriptionModelManager.currentTranscriptionModel,
+                powerModes: powerModeManager.configurations,
+                availableModels: transcriptionModelManager.allAvailableModels
+            ))
     }
 
     var body: some View {
@@ -91,7 +97,11 @@ struct ModelSettingsView: View {
                 Toggle(isOn: $appendTrailingSpace) {
                     HStack(spacing: 4) {
                         Text("Add Space After Paste")
-                        InfoTip(String(localized: "Puts a single space at the end of every pasted transcript, so you can dictate one sentence after another without the words running together. Turn it off when you dictate into fields where a trailing space matters, such as a search box or a file name."))
+                        InfoTip(
+                            String(
+                                localized:
+                                    "Puts a single space at the end of every pasted transcript, so you can dictate one sentence after another without the words running together. Turn it off when you dictate into fields where a trailing space matters, such as a search box or a file name."
+                            ))
                     }
                 }
                 .toggleStyle(.switch)
@@ -99,7 +109,10 @@ struct ModelSettingsView: View {
                 Toggle(isOn: $isTextFormattingEnabled) {
                     HStack(spacing: 4) {
                         Text("Automatic text formatting")
-                        InfoTip(String(localized: "Apply intelligent text formatting to break large block of text into paragraphs."))
+                        InfoTip(
+                            String(
+                                localized:
+                                    "Apply intelligent text formatting to break large block of text into paragraphs."))
                     }
                 }
                 .toggleStyle(.switch)
@@ -108,7 +121,11 @@ struct ModelSettingsView: View {
                     Toggle(isOn: $isVADEnabled) {
                         HStack(spacing: 4) {
                             Text("Voice Activity Detection (VAD)")
-                            InfoTip(String(localized: "Detect speech segments and filter out silence to improve accuracy of local models."))
+                            InfoTip(
+                                String(
+                                    localized:
+                                        "Detect speech segments and filter out silence to improve accuracy of local models."
+                                ))
                         }
                     }
                     .toggleStyle(.switch)
@@ -118,7 +135,11 @@ struct ModelSettingsView: View {
                     Toggle(isOn: $prewarmModelOnWake) {
                         HStack(spacing: 4) {
                             Text("Prewarm model (Experimental)")
-                            InfoTip(String(localized: "Turn this on if transcriptions with local models are taking longer than expected. Runs silent background transcription on app launch and wake to trigger optimization."))
+                            InfoTip(
+                                String(
+                                    localized:
+                                        "Turn this on if transcriptions with local models are taking longer than expected. Runs silent background transcription on app launch and wake to trigger optimization."
+                                ))
                         }
                     }
                     .toggleStyle(.switch)
@@ -128,7 +149,11 @@ struct ModelSettingsView: View {
                     Toggle(isOn: $showLiveTextPreview) {
                         HStack(spacing: 4) {
                             Text("Show Live Text Preview")
-                            InfoTip(String(localized: "Displays the live transcript preview in the recorder while speaking. Only applies when using real-time streaming models."))
+                            InfoTip(
+                                String(
+                                    localized:
+                                        "Displays the live transcript preview in the recorder while speaking. Only applies when using real-time streaming models."
+                                ))
                         }
                     }
                     .toggleStyle(.switch)
@@ -137,13 +162,20 @@ struct ModelSettingsView: View {
                 if visibility.showsCloudTimeout {
                     Picker(selection: $cloudTimeout) {
                         ForEach(CloudTranscriptionSettings.timeoutOptions, id: \.self) { seconds in
-                            Text(verbatim: Duration.seconds(seconds).formatted(.units(allowed: [.minutes, .seconds], width: .wide)))
-                                .tag(seconds)
+                            Text(
+                                verbatim: Duration.seconds(seconds).formatted(
+                                    .units(allowed: [.minutes, .seconds], width: .wide))
+                            )
+                            .tag(seconds)
                         }
                     } label: {
                         HStack(spacing: 4) {
                             Text("Cloud timeout")
-                            InfoTip(String(localized: "How long to wait for a cloud model to return a transcript before giving up. Long recordings and files automatically get more time. Does not affect local models or live streaming."))
+                            InfoTip(
+                                String(
+                                    localized:
+                                        "How long to wait for a cloud model to return a transcript before giving up. Long recordings and files automatically get more time. Does not affect local models or live streaming."
+                                ))
                         }
                     }
                     .pickerStyle(.menu)
@@ -195,8 +227,12 @@ struct ModelSettingsView: View {
             HStack(spacing: 4) {
                 Text("Output Format")
                 InfoTip(
-                    String(localized: "Example text that shows the spelling, punctuation and style you want. The selected model receives it with every transcription in the current language, and each language keeps its own text. Models imitate examples and ignore instructions, so write sample output, not commands. Rewriting and cleanup belong in Enhancement."),
-                    learnMoreURL: "https://cookbook.openai.com/examples/whisper_prompting_guide#comparison-with-gpt-prompting"
+                    String(
+                        localized:
+                            "Example text that shows the spelling, punctuation and style you want. The selected model receives it with every transcription in the current language, and each language keeps its own text. Models imitate examples and ignore instructions, so write sample output, not commands. Rewriting and cleanup belong in Enhancement."
+                    ),
+                    learnMoreURL:
+                        "https://cookbook.openai.com/examples/whisper_prompting_guide#comparison-with-gpt-prompting"
                 )
             }
         }

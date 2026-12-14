@@ -46,13 +46,15 @@ enum CoreMLEncoderArchive {
         let items = try items(in: archive, root: rootName(forModelNamed: modelName), limits: limits)
 
         let staging = modelsDirectory.appendingPathComponent(".coreml-staging-\(UUID().uuidString)", isDirectory: true)
-        try fileManager.createDirectory(at: staging, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        try fileManager.createDirectory(
+            at: staging, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
         defer { try? fileManager.removeItem(at: staging) }
 
         let directoryName = "\(modelName)-encoder.mlmodelc"
         let staged = staging.appendingPathComponent(directoryName, isDirectory: true)
         try extract(items, of: archive, into: staged)
-        guard requiredFiles.allSatisfy({ fileManager.fileExists(atPath: staged.appendingPathComponent($0).path) }) else {
+        guard requiredFiles.allSatisfy({ fileManager.fileExists(atPath: staged.appendingPathComponent($0).path) })
+        else {
             throw Failure.incomplete
         }
 
@@ -84,7 +86,8 @@ enum CoreMLEncoderArchive {
 
             let path = components.dropFirst().joined(separator: "/")
             guard !path.isEmpty || entry.type == .directory,
-                  seenPaths.insert(path.lowercased()).inserted else { throw Failure.unexpectedEntry }
+                seenPaths.insert(path.lowercased()).inserted
+            else { throw Failure.unexpectedEntry }
 
             let (total, overflow) = byteCount.addingReportingOverflow(entry.uncompressedSize)
             guard !overflow, total <= limits.byteCount else { throw Failure.tooLarge }
@@ -98,9 +101,10 @@ enum CoreMLEncoderArchive {
         var components = entryPath.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
         if entryPath.hasSuffix("/") { components.removeLast() }
         guard !components.isEmpty,
-              !entryPath.contains("\\"),
-              !entryPath.contains("\0"),
-              components.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else {
+            !entryPath.contains("\\"),
+            !entryPath.contains("\0"),
+            components.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." })
+        else {
             throw Failure.unexpectedEntry
         }
         return components

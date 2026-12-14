@@ -15,33 +15,41 @@ struct GladiaProvider: CloudProvider {
 
     private static let base = "https://api.gladia.io/v2"
 
-    var models: [CloudModel] {[
-        CloudModel(
-            name: "solaria-3",
-            displayName: "Solaria 3 (Gladia)",
-            description: String(localized: "Automatic language switching across 29 languages"),
-            provider: .gladia,
-            speed: 0,
-            accuracy: 0,
-            isMultilingual: true,
-            supportedLanguages: LanguageDictionary.all.filter {
-                ["auto","ar","zh","cs","da","nl","en","tl","fi","fr","de","el","hi","hu","id","it","ja","ko","mk","ms","fa","pl","pt","ro","ru","es","sv","th","tr","vi","en"].contains($0.key)
-            },
-            capabilities: [.languageHint, .diarization]
-        ),
-        CloudModel(
-            name: "solaria-1",
-            displayName: "Solaria 1 (Gladia)",
-            description: String(localized: "Gladia's Solaria model for about 100 languages, including Hebrew, with automatic language switching"),
-            provider: .gladia,
-            speed: 0.85,
-            accuracy: 0.95,
-            isMultilingual: true,
-            supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .gladia),
-            capabilities: [.languageHint, .diarization],
-            isRecommended: true
-        )
-    ]}
+    var models: [CloudModel] {
+        [
+            CloudModel(
+                name: "solaria-3",
+                displayName: "Solaria 3 (Gladia)",
+                description: String(localized: "Automatic language switching across 29 languages"),
+                provider: .gladia,
+                speed: 0,
+                accuracy: 0,
+                isMultilingual: true,
+                supportedLanguages: LanguageDictionary.all.filter {
+                    [
+                        "auto", "ar", "zh", "cs", "da", "nl", "en", "tl", "fi", "fr", "de", "el", "hi", "hu", "id",
+                        "it", "ja", "ko", "mk", "ms", "fa", "pl", "pt", "ro", "ru", "es", "sv", "th", "tr", "vi", "en",
+                    ].contains($0.key)
+                },
+                capabilities: [.languageHint, .diarization]
+            ),
+            CloudModel(
+                name: "solaria-1",
+                displayName: "Solaria 1 (Gladia)",
+                description: String(
+                    localized:
+                        "Gladia's Solaria model for about 100 languages, including Hebrew, with automatic language switching"
+                ),
+                provider: .gladia,
+                speed: 0.85,
+                accuracy: 0.95,
+                isMultilingual: true,
+                supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .gladia),
+                capabilities: [.languageHint, .diarization],
+                isRecommended: true
+            ),
+        ]
+    }
 
     func transcribe(_ request: CloudTranscriptionRequest) async throws -> String {
         var form = MultipartForm()
@@ -54,7 +62,8 @@ struct GladiaProvider: CloudProvider {
         struct Uploaded: Decodable { let audio_url: String }
         let audioURL = try CloudHTTP.decode(Uploaded.self, from: uploaded).audio_url
 
-        let (created, _) = try await CloudHTTP.send(Self.makeCreateRequest(request, audioURL: audioURL), timeout: request.timeout)
+        let (created, _) = try await CloudHTTP.send(
+            Self.makeCreateRequest(request, audioURL: audioURL), timeout: request.timeout)
         struct Created: Decodable { let id: String }
         let id = try CloudHTTP.decode(Created.self, from: created).id
         defer { Task { await deleteJob(id, apiKey: request.apiKey) } }
@@ -75,7 +84,8 @@ struct GladiaProvider: CloudProvider {
             case "done":
                 return job.result?.transcription?.full_transcript ?? ""
             case "error":
-                throw CloudTranscriptionError.apiRequestFailed(statusCode: 200, message: String(localized: "Gladia transcription failed"))
+                throw CloudTranscriptionError.apiRequestFailed(
+                    statusCode: 200, message: String(localized: "Gladia transcription failed"))
             default:
                 return nil
             }
@@ -83,12 +93,13 @@ struct GladiaProvider: CloudProvider {
     }
 
     static func makeCreateRequest(_ request: CloudTranscriptionRequest, audioURL: String) throws -> URLRequest {
-        let languageConfig: [String: Any] = request.language.map { ["languages": [$0], "code_switching": false] }
+        let languageConfig: [String: Any] =
+            request.language.map { ["languages": [$0], "code_switching": false] }
             ?? ["languages": [String](), "code_switching": true]
         let body: [String: Any] = [
             "audio_url": audioURL,
             "model": request.model,
-            "language_config": languageConfig
+            "language_config": languageConfig,
         ]
         var urlRequest = authorized("\(base)/pre-recorded", apiKey: request.apiKey)
         urlRequest.httpMethod = "POST"

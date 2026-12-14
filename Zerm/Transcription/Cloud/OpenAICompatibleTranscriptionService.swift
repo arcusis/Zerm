@@ -17,19 +17,31 @@ enum CustomEndpointError: LocalizedError, Equatable {
         case .invalidURL:
             return String(localized: "The endpoint URL is not valid.")
         case .unauthorized:
-            return String(localized: "The endpoint rejected the API key (HTTP 401/403). Check the key and that it has access to transcription.")
+            return String(
+                localized:
+                    "The endpoint rejected the API key (HTTP 401/403). Check the key and that it has access to transcription."
+            )
         case .notFound:
-            return String(localized: "Nothing answered at this URL (HTTP 404/405). Zerm posts audio directly to it, so use the full transcription endpoint, usually ending in /v1/audio/transcriptions.")
+            return String(
+                localized:
+                    "Nothing answered at this URL (HTTP 404/405). Zerm posts audio directly to it, so use the full transcription endpoint, usually ending in /v1/audio/transcriptions."
+            )
         case .unsupportedMediaType:
-            return String(localized: "The endpoint does not accept multipart audio uploads (HTTP 415). It may not be OpenAI-compatible.")
+            return String(
+                localized:
+                    "The endpoint does not accept multipart audio uploads (HTTP 415). It may not be OpenAI-compatible.")
         case .rejected(let message):
-            return String(localized: "The endpoint rejected the request. Check the model name and language. Details: \(message)")
+            return String(
+                localized: "The endpoint rejected the request. Check the model name and language. Details: \(message)")
         case .rateLimited:
             return String(localized: "The endpoint is rate limiting requests (HTTP 429). Try again shortly.")
         case .serverError(let statusCode):
             return String(localized: "The endpoint had a server error (HTTP \(statusCode)). Try again later.")
         case .unexpectedResponse:
-            return String(localized: "The endpoint answered, but not with a transcription. Expected JSON with a \"text\" field or plain text.")
+            return String(
+                localized:
+                    "The endpoint answered, but not with a transcription. Expected JSON with a \"text\" field or plain text."
+            )
         case .unreachable(let message):
             return String(localized: "Could not reach the endpoint: \(message)")
         }
@@ -74,7 +86,9 @@ class OpenAICompatibleTranscriptionService {
 
     /// Sends a one-second generated tone the way a real dictation would be sent. An endpoint that
     /// answers with a parseable transcription (even an empty one) is verified.
-    func verify(endpoint: String, apiKey: String, modelName: String, isMultilingual: Bool, language: String?) async throws {
+    func verify(endpoint: String, apiKey: String, modelName: String, isMultilingual: Bool, language: String?)
+        async throws
+    {
         guard let url = Self.endpointURL(endpoint) else {
             throw CustomEndpointError.invalidURL
         }
@@ -87,7 +101,8 @@ class OpenAICompatibleTranscriptionService {
             timeout: 30
         )
         do {
-            let (data, response) = try await CloudHTTP.send(Self.makeURLRequest(endpoint: url, request: request), timeout: request.timeout, maxRetries: 0)
+            let (data, response) = try await CloudHTTP.send(
+                Self.makeURLRequest(endpoint: url, request: request), timeout: request.timeout, maxRetries: 0)
             _ = try Self.transcript(from: data, response: response, allowEmpty: true)
         } catch {
             throw CustomEndpointError.from(error)
@@ -96,8 +111,9 @@ class OpenAICompatibleTranscriptionService {
 
     static func endpointURL(_ string: String) -> URL? {
         guard let url = URL(string: string.trimmingCharacters(in: .whitespacesAndNewlines)),
-              let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
-              url.host != nil else {
+            let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
+            url.host != nil
+        else {
             return nil
         }
         return url
@@ -160,13 +176,13 @@ class OpenAICompatibleTranscriptionService {
         data.append(Data("RIFF".utf8))
         append(UInt32(36 + byteCount))
         data.append(Data("WAVEfmt ".utf8))
-        append(UInt32(16))              // fmt chunk size
-        append(UInt16(1))               // PCM
-        append(UInt16(1))               // mono
+        append(UInt32(16))  // fmt chunk size
+        append(UInt16(1))  // PCM
+        append(UInt16(1))  // mono
         append(UInt32(sampleRate))
         append(UInt32(sampleRate * 2))  // byte rate
-        append(UInt16(2))               // block align
-        append(UInt16(16))              // bits per sample
+        append(UInt16(2))  // block align
+        append(UInt16(16))  // bits per sample
         data.append(Data("data".utf8))
         append(UInt32(byteCount))
         samples.forEach { append($0) }

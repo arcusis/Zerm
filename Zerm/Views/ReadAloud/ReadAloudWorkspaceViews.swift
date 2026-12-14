@@ -16,8 +16,10 @@ struct ReadAloudSpeakView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Speak Selected Content")
                         .font(.largeTitle.bold())
-                    Text("Select text in any application. Zerm analyzes the complete selection, prepares the version you requested, and then reads it aloud.")
-                        .foregroundStyle(.secondary)
+                    Text(
+                        "Select text in any application. Zerm analyzes the complete selection, prepares the version you requested, and then reads it aloud."
+                    )
+                    .foregroundStyle(.secondary)
                 }
 
                 GroupBox {
@@ -183,12 +185,14 @@ struct ReadAloudHistoryView: View {
                         .foregroundStyle(.secondary)
                     Text(hasActiveHistoryFilters ? "No Results" : "No Read Aloud History")
                         .font(.headline)
-                    Text(hasActiveHistoryFilters
-                        ? "Try another search term."
-                        : "Completed readings will appear here with the original and prepared text.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
+                    Text(
+                        hasActiveHistoryFilters
+                            ? "Try another search term."
+                            : "Completed readings will appear here with the original and prepared text."
+                    )
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
                     if hasActiveHistoryFilters {
                         Button("Clear Filters") {
                             searchText = ""
@@ -240,7 +244,9 @@ struct ReadAloudHistoryView: View {
                                     NSPasteboard.general.clearContents()
                                     NSPasteboard.general.setString(item.spokenText, forType: .string)
                                 }
-                                Button(role: .destructive) { itemToDelete = item } label: {
+                                Button(role: .destructive) {
+                                    itemToDelete = item
+                                } label: {
                                     Image(systemName: "trash")
                                 }
                                 .accessibilityLabel("Delete history item")

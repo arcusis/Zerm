@@ -36,7 +36,9 @@ struct ClipboardPreviewTests {
     }
 
     @Test func parsesOEmbedJSON() throws {
-        let json = Data(#"{"title":"Song title","author_name":"Artist","provider_name":"Spotify","thumbnail_url":"https://img.example.test/art.jpg"}"#.utf8)
+        let json = Data(
+            #"{"title":"Song title","author_name":"Artist","provider_name":"Spotify","thumbnail_url":"https://img.example.test/art.jpg"}"#
+                .utf8)
         let response = try JSONDecoder().decode(ClipboardOEmbed.self, from: json)
         #expect(response.title == "Song title")
         #expect(response.authorName == "Artist")
@@ -46,9 +48,11 @@ struct ClipboardPreviewTests {
     }
 
     @Test func encryptedCacheHitsMissesAndEvictsOldest() async throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("clipboard-preview-cache-\(UUID().uuidString)")
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "clipboard-preview-cache-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
-        let cache = try ClipboardLinkPreviewCache(directory: directory, keyData: Data(repeating: 9, count: 32), maximumBytes: 140)
+        let cache = try ClipboardLinkPreviewCache(
+            directory: directory, keyData: Data(repeating: 9, count: 32), maximumBytes: 140)
         let firstURL = try #require(URL(string: "https://first.example.test"))
         let secondURL = try #require(URL(string: "https://second.example.test"))
         #expect(await cache.metadata(for: firstURL) == nil)
@@ -60,11 +64,14 @@ struct ClipboardPreviewTests {
     }
 
     @Test func encryptedCacheExpiresFailureMetadataForRetry() async throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("clipboard-preview-expiry-\(UUID().uuidString)")
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "clipboard-preview-expiry-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
         let cache = try ClipboardLinkPreviewCache(directory: directory, keyData: Data(repeating: 8, count: 32))
         let url = try #require(URL(string: "https://partial.example.test"))
-        await cache.store(ClipboardLinkMetadata(siteName: "partial.example.test"), for: url, storedAt: Date().addingTimeInterval(-6 * 60))
+        await cache.store(
+            ClipboardLinkMetadata(siteName: "partial.example.test"), for: url,
+            storedAt: Date().addingTimeInterval(-6 * 60))
         #expect(await cache.metadata(for: url) == nil)
     }
 
@@ -96,11 +103,15 @@ struct ClipboardPreviewTests {
         let key = "clipboardHistoryLinkPreviewsEnabled"
         let previous = UserDefaults.standard.object(forKey: key)
         defer {
-            if let previous { UserDefaults.standard.set(previous, forKey: key) }
-            else { UserDefaults.standard.removeObject(forKey: key) }
+            if let previous {
+                UserDefaults.standard.set(previous, forKey: key)
+            } else {
+                UserDefaults.standard.removeObject(forKey: key)
+            }
         }
         UserDefaults.standard.set(true, forKey: key)
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("clipboard-preview-service-\(UUID().uuidString)")
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "clipboard-preview-service-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
         let url = try #require(URL(string: "https://cache.example.test"))
         let fetcher = PreviewFixtureFetcher(metadata: ClipboardLinkMetadata(title: "Cached title"))
@@ -115,8 +126,11 @@ struct ClipboardPreviewTests {
         let key = "clipboardHistoryLinkPreviewsEnabled"
         let previous = UserDefaults.standard.object(forKey: key)
         defer {
-            if let previous { UserDefaults.standard.set(previous, forKey: key) }
-            else { UserDefaults.standard.removeObject(forKey: key) }
+            if let previous {
+                UserDefaults.standard.set(previous, forKey: key)
+            } else {
+                UserDefaults.standard.removeObject(forKey: key)
+            }
         }
         let url = try #require(URL(string: "https://offline.example.test/path"))
         let disabledFetcher = PreviewFixtureFetcher(metadata: ClipboardLinkMetadata(title: "Should not fetch"))
@@ -158,19 +172,45 @@ struct ClipboardPreviewTests {
     @Test(.enabled(if: RenderSnapshots.isEnabled)) func rendersEachPreviewKindToPNG() async throws {
         let directory = URL(fileURLWithPath: "/tmp/zerm-work/414-shots/previews", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let folderURL = FileManager.default.temporaryDirectory.appendingPathComponent("clipboard-preview-folder-\(UUID().uuidString)", isDirectory: true)
+        let folderURL = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "clipboard-preview-folder-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folderURL, withIntermediateDirectories: true)
         try Data("sample".utf8).write(to: folderURL.appendingPathComponent("inside.txt"))
         defer { try? FileManager.default.removeItem(at: folderURL) }
-        let fixture = PreviewFixtureFetcher(metadata: ClipboardLinkMetadata(title: "Preview title", siteName: "Fixture", author: "Creator"))
+        let fixture = PreviewFixtureFetcher(
+            metadata: ClipboardLinkMetadata(title: "Preview title", siteName: "Fixture", author: "Creator"))
         let service = LinkPreviewService(fetcher: fixture, cache: nil)
         let items: [(String, ClipboardItem)] = [
             ("text", item(.plainText, "Clipboard notes", representations: [representation("Clipboard notes")])),
-            ("rich-text", item(.richText, "Rich preview", representations: [representation("Rich preview", type: "public.rtf")])),
+            (
+                "rich-text",
+                item(.richText, "Rich preview", representations: [representation("Rich preview", type: "public.rtf")])
+            ),
             ("image", item(.image, "Image", representations: [try pngRepresentation()])),
-            ("files", item(.fileURLs, "missing-file.txt", representations: [ClipboardRepresentation(type: "public.file-url", data: URL(fileURLWithPath: "/tmp/zerm-work/no-such-file.txt").dataRepresentation)])),
-            ("folder", item(.fileURLs, folderURL.lastPathComponent, representations: [ClipboardRepresentation(type: "public.file-url", data: folderURL.dataRepresentation)])),
-            ("link", item(.url, "https://example.test", representations: [representation("https://example.test", type: "public.url")])),
+            (
+                "files",
+                item(
+                    .fileURLs, "missing-file.txt",
+                    representations: [
+                        ClipboardRepresentation(
+                            type: "public.file-url",
+                            data: URL(fileURLWithPath: "/tmp/zerm-work/no-such-file.txt").dataRepresentation)
+                    ])
+            ),
+            (
+                "folder",
+                item(
+                    .fileURLs, folderURL.lastPathComponent,
+                    representations: [
+                        ClipboardRepresentation(type: "public.file-url", data: folderURL.dataRepresentation)
+                    ])
+            ),
+            (
+                "link",
+                item(
+                    .url, "https://example.test",
+                    representations: [representation("https://example.test", type: "public.url")])
+            ),
             ("email", item(.email, "person@example.test", representations: [representation("person@example.test")])),
             ("color", item(.color, "#336699", representations: [representation("#336699")])),
             ("other", item(.other, "Other clipboard data", representations: [])),
@@ -185,11 +225,17 @@ struct ClipboardPreviewTests {
         }
     }
 
-    private func item(_ kind: ClipboardItemKind, _ preview: String, representations: [ClipboardRepresentation]) -> ClipboardItem {
-        ClipboardItem(contentHash: UUID().uuidString, kind: kind, representations: representations, preview: preview, sourceApp: ClipboardSourceApp(bundleIdentifier: "test.preview", name: "Preview Test"))
+    private func item(_ kind: ClipboardItemKind, _ preview: String, representations: [ClipboardRepresentation])
+        -> ClipboardItem
+    {
+        ClipboardItem(
+            contentHash: UUID().uuidString, kind: kind, representations: representations, preview: preview,
+            sourceApp: ClipboardSourceApp(bundleIdentifier: "test.preview", name: "Preview Test"))
     }
 
-    private func representation(_ value: String, type: String = NSPasteboard.PasteboardType.string.rawValue) -> ClipboardRepresentation {
+    private func representation(_ value: String, type: String = NSPasteboard.PasteboardType.string.rawValue)
+        -> ClipboardRepresentation
+    {
         ClipboardRepresentation(type: type, data: Data(value.utf8))
     }
 
@@ -200,7 +246,8 @@ struct ClipboardPreviewTests {
         NSBezierPath(rect: NSRect(x: 0, y: 0, width: 80, height: 48)).fill()
         image.unlockFocus()
         let bitmap = try #require(image.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:)))
-        return ClipboardRepresentation(type: "public.png", data: try #require(bitmap.representation(using: .png, properties: [:])))
+        return ClipboardRepresentation(
+            type: "public.png", data: try #require(bitmap.representation(using: .png, properties: [:])))
     }
 }
 
@@ -209,7 +256,10 @@ private actor PreviewFixtureFetcher: ClipboardLinkMetadataFetching {
     let metadata: ClipboardLinkMetadata
     let fails: Bool
 
-    init(metadata: ClipboardLinkMetadata = ClipboardLinkMetadata(), fails: Bool = false) { self.metadata = metadata; self.fails = fails }
+    init(metadata: ClipboardLinkMetadata = ClipboardLinkMetadata(), fails: Bool = false) {
+        self.metadata = metadata
+        self.fails = fails
+    }
 
     func fetch(_ url: URL, kind: ClipboardPreviewLinkKind) async throws -> ClipboardLinkMetadata {
         calls += 1

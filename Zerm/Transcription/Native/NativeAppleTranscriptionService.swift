@@ -1,9 +1,9 @@
-import Foundation
 import AVFoundation
+import Foundation
 import os
 
 #if canImport(Speech)
-import Speech
+    import Speech
 #endif
 
 /// Transcription service that leverages the new SpeechAnalyzer / SpeechTranscriber API available on macOS 26 (Tahoe).
@@ -51,12 +51,16 @@ class NativeAppleTranscriptionService: TranscriptionService {
         supportedIdentifiers: [String]
     ) throws -> String {
         if localeIdentifier == LanguagePreference.autoCode {
-            return SpeechLocaleResolver.localeCode(requestedCode: localeIdentifier, supportedIdentifiers: supportedIdentifiers)
+            return SpeechLocaleResolver.localeCode(
+                requestedCode: localeIdentifier, supportedIdentifiers: supportedIdentifiers)
         }
         let isFullLocale = localeIdentifier.contains("-") || localeIdentifier.contains("_")
-        let resolved = isFullLocale
-            ? SpeechLocaleResolver.exactLocaleCode(requestedCode: localeIdentifier, supportedIdentifiers: supportedIdentifiers)
-            : SpeechLocaleResolver.sameLanguageLocaleCode(requestedCode: localeIdentifier, supportedIdentifiers: supportedIdentifiers)
+        let resolved =
+            isFullLocale
+            ? SpeechLocaleResolver.exactLocaleCode(
+                requestedCode: localeIdentifier, supportedIdentifiers: supportedIdentifiers)
+            : SpeechLocaleResolver.sameLanguageLocaleCode(
+                requestedCode: localeIdentifier, supportedIdentifiers: supportedIdentifiers)
         guard let resolved else { throw ServiceError.localeNotSupported }
         return resolved
     }
@@ -74,116 +78,126 @@ class NativeAppleTranscriptionService: TranscriptionService {
         // Feature gated: SpeechAnalyzer/SpeechTranscriber are future APIs.
         // Enable by defining ENABLE_NATIVE_SPEECH_ANALYZER in build settings once building against macOS 26+ SDKs.
         #if canImport(Speech) && ENABLE_NATIVE_SPEECH_ANALYZER
-        let audioFile = try AVAudioFile(forReading: audioURL)
-        let audioDuration = Double(audioFile.length) / audioFile.processingFormat.sampleRate
+            let audioFile = try AVAudioFile(forReading: audioURL)
+            let audioDuration = Double(audioFile.length) / audioFile.processingFormat.sampleRate
 
-        let supportedLocales = await SpeechTranscriber.supportedLocales
-        let installedLocales = await SpeechTranscriber.installedLocales
-        let supportedIdentifiers = Set(supportedLocales.map { $0.identifier(.bcp47) })
-        let installedIdentifiers = Set(installedLocales.map { $0.identifier(.bcp47) })
+            let supportedLocales = await SpeechTranscriber.supportedLocales
+            let installedLocales = await SpeechTranscriber.installedLocales
+            let supportedIdentifiers = Set(supportedLocales.map { $0.identifier(.bcp47) })
+            let installedIdentifiers = Set(installedLocales.map { $0.identifier(.bcp47) })
 
-        // `auto` is Zerm's provider-neutral sentinel, not a locale identifier. An operation
-        // override is already one concrete locale; ordinary Dictation resolves the sentinel once
-        // for this operation using a deterministic policy.
-        let selectedLanguage = LanguagePreference.selectedCode()
-        let selectedLocaleIdentifier: String
-        if LanguagePreference.operationOverrideCode != nil {
-            selectedLocaleIdentifier = try Self.overrideLocale(
-                selectedLanguage,
-                supportedIdentifiers: supportedLocales.map { $0.identifier(.bcp47) }
-            )
-        } else {
-            selectedLocaleIdentifier = SpeechLocaleResolver.localeCode(
-                requestedCode: selectedLanguage,
-                supportedIdentifiers: supportedLocales.map { $0.identifier(.bcp47) }
-            )
-        }
-        let locale = supportedLocales.first {
-            $0.identifier(.bcp47).caseInsensitiveCompare(selectedLocaleIdentifier) == .orderedSame
-        } ?? Locale(identifier: selectedLocaleIdentifier)
-        let isLocaleSupported = supportedIdentifiers.contains(selectedLocaleIdentifier)
-        let isLocaleInstalled = installedIdentifiers.contains(selectedLocaleIdentifier)
-
-        guard isLocaleSupported else {
-            logger.error("Transcription failed: Locale '\(selectedLocaleIdentifier, privacy: .public)' is not supported by SpeechTranscriber.")
-            throw ServiceError.localeNotSupported
-        }
-
-        let transcriber = SpeechTranscriber(
-            locale: locale,
-            transcriptionOptions: [],
-            reportingOptions: [],
-            attributeOptions: []
-        )
-
-        // A supported-but-not-yet-downloaded locale used to be a dead end: the error named the
-        // missing language and nothing in the app could ever fetch it, so picking Apple's model
-        // with a fresh locale simply never worked. Ask the system to install it instead, and
-        // only give up if that fails. (Upstream VoiceInk #837.)
-        if !isLocaleInstalled {
-            logger.notice("Assets for '\(selectedLocaleIdentifier, privacy: .public)' are not installed; requesting download.")
-            do {
-                try await downloadAssets(for: transcriber)
-            } catch {
-                logger.error("Asset download for '\(selectedLocaleIdentifier, privacy: .public)' failed: \(error.localizedDescription, privacy: .public)")
-                throw ServiceError.assetDownloadRequired(languageDisplayName(for: selectedLocaleIdentifier))
-            }
-
-            let nowInstalled = await SpeechTranscriber.installedLocales
-                .contains { $0.identifier(.bcp47) == selectedLocaleIdentifier }
-            guard nowInstalled else {
-                throw ServiceError.assetDownloadRequired(languageDisplayName(for: selectedLocaleIdentifier))
-            }
-            logger.notice("Assets for '\(selectedLocaleIdentifier, privacy: .public)' installed.")
-        }
-
-        await ensureModelIsReserved(for: locale, transcriber: transcriber)
-
-        let modules: [any SpeechModule] = [transcriber]
-        let analyzer = SpeechAnalyzer(modules: modules)
-        let resultTask = Task<String, Error> {
-            var transcript = ""
-            for try await result in transcriber.results {
-                transcript += String(result.text.characters)
-            }
-            return transcript
-        }
-
-        do {
-            let lastSampleTime = try await analyzer.analyzeSequence(from: audioFile)
-            if let lastSampleTime {
-                try await analyzer.finalizeAndFinish(through: lastSampleTime)
+            // `auto` is Zerm's provider-neutral sentinel, not a locale identifier. An operation
+            // override is already one concrete locale; ordinary Dictation resolves the sentinel once
+            // for this operation using a deterministic policy.
+            let selectedLanguage = LanguagePreference.selectedCode()
+            let selectedLocaleIdentifier: String
+            if LanguagePreference.operationOverrideCode != nil {
+                selectedLocaleIdentifier = try Self.overrideLocale(
+                    selectedLanguage,
+                    supportedIdentifiers: supportedLocales.map { $0.identifier(.bcp47) }
+                )
             } else {
+                selectedLocaleIdentifier = SpeechLocaleResolver.localeCode(
+                    requestedCode: selectedLanguage,
+                    supportedIdentifiers: supportedLocales.map { $0.identifier(.bcp47) }
+                )
+            }
+            let locale =
+                supportedLocales.first {
+                    $0.identifier(.bcp47).caseInsensitiveCompare(selectedLocaleIdentifier) == .orderedSame
+                } ?? Locale(identifier: selectedLocaleIdentifier)
+            let isLocaleSupported = supportedIdentifiers.contains(selectedLocaleIdentifier)
+            let isLocaleInstalled = installedIdentifiers.contains(selectedLocaleIdentifier)
+
+            guard isLocaleSupported else {
+                logger.error(
+                    "Transcription failed: Locale '\(selectedLocaleIdentifier, privacy: .public)' is not supported by SpeechTranscriber."
+                )
+                throw ServiceError.localeNotSupported
+            }
+
+            let transcriber = SpeechTranscriber(
+                locale: locale,
+                transcriptionOptions: [],
+                reportingOptions: [],
+                attributeOptions: []
+            )
+
+            // A supported-but-not-yet-downloaded locale used to be a dead end: the error named the
+            // missing language and nothing in the app could ever fetch it, so picking Apple's model
+            // with a fresh locale simply never worked. Ask the system to install it instead, and
+            // only give up if that fails. (Upstream VoiceInk #837.)
+            if !isLocaleInstalled {
+                logger.notice(
+                    "Assets for '\(selectedLocaleIdentifier, privacy: .public)' are not installed; requesting download."
+                )
+                do {
+                    try await downloadAssets(for: transcriber)
+                } catch {
+                    logger.error(
+                        "Asset download for '\(selectedLocaleIdentifier, privacy: .public)' failed: \(error.localizedDescription, privacy: .public)"
+                    )
+                    throw ServiceError.assetDownloadRequired(languageDisplayName(for: selectedLocaleIdentifier))
+                }
+
+                let nowInstalled = await SpeechTranscriber.installedLocales
+                    .contains { $0.identifier(.bcp47) == selectedLocaleIdentifier }
+                guard nowInstalled else {
+                    throw ServiceError.assetDownloadRequired(languageDisplayName(for: selectedLocaleIdentifier))
+                }
+                logger.notice("Assets for '\(selectedLocaleIdentifier, privacy: .public)' installed.")
+            }
+
+            await ensureModelIsReserved(for: locale, transcriber: transcriber)
+
+            let modules: [any SpeechModule] = [transcriber]
+            let analyzer = SpeechAnalyzer(modules: modules)
+            let resultTask = Task<String, Error> {
+                var transcript = ""
+                for try await result in transcriber.results {
+                    transcript += String(result.text.characters)
+                }
+                return transcript
+            }
+
+            do {
+                let lastSampleTime = try await analyzer.analyzeSequence(from: audioFile)
+                if let lastSampleTime {
+                    try await analyzer.finalizeAndFinish(through: lastSampleTime)
+                } else {
+                    resultTask.cancel()
+                    await analyzer.cancelAndFinishNow()
+                    logger.error(
+                        "Transcription failed: Apple Speech received no audio samples for '\(selectedLocaleIdentifier, privacy: .public)'."
+                    )
+                    throw ServiceError.transcriptionFailed
+                }
+            } catch {
                 resultTask.cancel()
                 await analyzer.cancelAndFinishNow()
-                logger.error("Transcription failed: Apple Speech received no audio samples for '\(selectedLocaleIdentifier, privacy: .public)'.")
-                throw ServiceError.transcriptionFailed
+                throw error
             }
-        } catch {
-            resultTask.cancel()
-            await analyzer.cancelAndFinishNow()
-            throw error
-        }
 
-        let resultTimeout = max(20.0, audioDuration * 4.0 + 10.0)
-        let finalTranscription: String
-        do {
-            finalTranscription = try await Self.awaitResult(
-                resultTask,
-                timeoutNanoseconds: UInt64(resultTimeout * 1_000_000_000)
-            )
+            let resultTimeout = max(20.0, audioDuration * 4.0 + 10.0)
+            let finalTranscription: String
+            do {
+                finalTranscription = try await Self.awaitResult(
+                    resultTask,
+                    timeoutNanoseconds: UInt64(resultTimeout * 1_000_000_000)
+                )
                 .trimmingCharacters(in: .whitespacesAndNewlines)
-        } catch {
-            resultTask.cancel()
-            await analyzer.cancelAndFinishNow()
-            throw error
-        }
+            } catch {
+                resultTask.cancel()
+                await analyzer.cancelAndFinishNow()
+                throw error
+            }
 
-        logger.notice("Native transcription successful. Length: \(finalTranscription.count, privacy: .public) characters.")
-        return finalTranscription
+            logger.notice(
+                "Native transcription successful. Length: \(finalTranscription.count, privacy: .public) characters.")
+            return finalTranscription
         #else
-        logger.notice("Native Apple transcription is disabled in this build (Speech APIs not enabled).")
-        throw ServiceError.unsupportedOS
+            logger.notice("Native Apple transcription is disabled in this build (Speech APIs not enabled).")
+            throw ServiceError.unsupportedOS
         #endif
     }
 
@@ -191,37 +205,41 @@ class NativeAppleTranscriptionService: TranscriptionService {
     @available(macOS 26, *)
     private func downloadAssets(for transcriber: SpeechTranscriber) async throws {
         #if canImport(Speech) && ENABLE_NATIVE_SPEECH_ANALYZER
-        guard let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) else {
-            // Nothing to fetch: the system already considers the modules satisfied.
-            return
-        }
-        try await request.downloadAndInstall()
+            guard let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) else {
+                // Nothing to fetch: the system already considers the modules satisfied.
+                return
+            }
+            try await request.downloadAndInstall()
         #endif
     }
 
     @available(macOS 26, *)
     private func ensureModelIsReserved(for locale: Locale, transcriber: SpeechTranscriber) async {
         #if canImport(Speech) && ENABLE_NATIVE_SPEECH_ANALYZER
-        let localeIdentifier = locale.identifier(.bcp47)
-        let reservedLocales = await AssetInventory.reservedLocales
-        guard !reservedLocales.contains(where: { $0.identifier(.bcp47) == localeIdentifier }) else {
-            return
-        }
-
-        for reservedLocale in reservedLocales {
-            await AssetInventory.release(reservedLocale: reservedLocale)
-        }
-
-        do {
-            let reserved = try await AssetInventory.reserve(locale: locale)
-            if !reserved {
-                let finalStatus = await AssetInventory.status(forModules: [transcriber])
-                logger.warning("Apple Speech asset reservation returned false for '\(localeIdentifier, privacy: .public)'. Continuing — locale is already downloaded. Status: \(String(describing: finalStatus), privacy: .public).")
+            let localeIdentifier = locale.identifier(.bcp47)
+            let reservedLocales = await AssetInventory.reservedLocales
+            guard !reservedLocales.contains(where: { $0.identifier(.bcp47) == localeIdentifier }) else {
+                return
             }
-        } catch {
-            let finalStatus = await AssetInventory.status(forModules: [transcriber])
-            logger.warning("Apple Speech asset reservation failed for '\(localeIdentifier, privacy: .public)': \(error.localizedDescription, privacy: .public). Continuing — locale is already downloaded. Status: \(String(describing: finalStatus), privacy: .public).")
-        }
+
+            for reservedLocale in reservedLocales {
+                await AssetInventory.release(reservedLocale: reservedLocale)
+            }
+
+            do {
+                let reserved = try await AssetInventory.reserve(locale: locale)
+                if !reserved {
+                    let finalStatus = await AssetInventory.status(forModules: [transcriber])
+                    logger.warning(
+                        "Apple Speech asset reservation returned false for '\(localeIdentifier, privacy: .public)'. Continuing — locale is already downloaded. Status: \(String(describing: finalStatus), privacy: .public)."
+                    )
+                }
+            } catch {
+                let finalStatus = await AssetInventory.status(forModules: [transcriber])
+                logger.warning(
+                    "Apple Speech asset reservation failed for '\(localeIdentifier, privacy: .public)': \(error.localizedDescription, privacy: .public). Continuing — locale is already downloaded. Status: \(String(describing: finalStatus), privacy: .public)."
+                )
+            }
         #endif
     }
 

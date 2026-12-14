@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import Zerm
 
 /// Wire-level checks for every provider request builder: model id, language presence, and where
@@ -27,7 +28,10 @@ struct CloudRequestBuilderTests {
     // MARK: - OpenAI
 
     @Test func openAIUsesLanguagesArrayKeywordsAndPrompt() {
-        let urlRequest = OpenAIProvider.makeURLRequest(request(model: "gpt-transcribe", language: "he", prompt: "שלום, מה שלומך?", vocabulary: ["Zerm", "Arcusis", "bad<term>"]))
+        let urlRequest = OpenAIProvider.makeURLRequest(
+            request(
+                model: "gpt-transcribe", language: "he", prompt: "שלום, מה שלומך?",
+                vocabulary: ["Zerm", "Arcusis", "bad<term>"]))
         let fields = MultipartFields(urlRequest)
 
         #expect(urlRequest.url?.absoluteString == "https://api.openai.com/v1/audio/transcriptions")
@@ -41,7 +45,8 @@ struct CloudRequestBuilderTests {
     }
 
     @Test func openAIOmitsLanguageAndPromptForAutoDetect() {
-        let fields = MultipartFields(OpenAIProvider.makeURLRequest(request(model: "gpt-transcribe", language: "auto", prompt: "  ")))
+        let fields = MultipartFields(
+            OpenAIProvider.makeURLRequest(request(model: "gpt-transcribe", language: "auto", prompt: "  ")))
         #expect(fields.values("languages[]").isEmpty)
         #expect(fields.values("prompt").isEmpty)
         #expect(fields.values("keywords[]").isEmpty)
@@ -52,7 +57,8 @@ struct CloudRequestBuilderTests {
     @Test func groqPutsOutputFormatAndVocabularyInWhisperPrompt() {
         let urlRequest = OpenAICompatibleTranscriptionService.makeURLRequest(
             endpoint: GroqProvider.endpoint,
-            request: request(model: "whisper-large-v3", language: "en", prompt: "Hello there.", vocabulary: ["Zerm", "SwiftUI"])
+            request: request(
+                model: "whisper-large-v3", language: "en", prompt: "Hello there.", vocabulary: ["Zerm", "SwiftUI"])
         )
         let fields = MultipartFields(urlRequest)
         #expect(urlRequest.url == GroqProvider.endpoint)
@@ -73,7 +79,8 @@ struct CloudRequestBuilderTests {
     // MARK: - Deepgram
 
     @Test func deepgramSendsKeytermsAndMultiForAutoDetect() throws {
-        let urlRequest = DeepgramProvider.makeURLRequest(request(model: "nova-3", vocabulary: ["Zerm", "zerm", "Arcusis"]))
+        let urlRequest = DeepgramProvider.makeURLRequest(
+            request(model: "nova-3", vocabulary: ["Zerm", "zerm", "Arcusis"]))
         let url = try #require(urlRequest.url)
         let items = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
         #expect(items.first { $0.name == "model" }?.value == "nova-3")
@@ -105,7 +112,10 @@ struct CloudRequestBuilderTests {
             #expect(codes.contains(code))
         }
         #expect(!codes.contains("en-CA"))
-        #expect(DeepgramProvider.nova3MedicalLanguageCodes == ["en", "en-US", "en-AU", "en-CA", "en-GB", "en-IE", "en-IN", "en-NZ"])
+        #expect(
+            DeepgramProvider.nova3MedicalLanguageCodes == [
+                "en", "en-US", "en-AU", "en-CA", "en-GB", "en-IE", "en-IN", "en-NZ",
+            ])
 
         let nova3 = try #require(DeepgramProvider().models.first { $0.name == "nova-3" })
         #expect(nova3.supportedLanguages.count == codes.count + 1)
@@ -116,7 +126,10 @@ struct CloudRequestBuilderTests {
     // MARK: - ElevenLabs
 
     @Test func elevenLabsSendsModelLanguageAndKeyterms() {
-        let urlRequest = ElevenLabsProvider.makeURLRequest(request(model: "scribe_v3", language: "he", prompt: "ignored", vocabulary: ["Zerm", "a very long phrase with too many words", "{braces}"]))
+        let urlRequest = ElevenLabsProvider.makeURLRequest(
+            request(
+                model: "scribe_v3", language: "he", prompt: "ignored",
+                vocabulary: ["Zerm", "a very long phrase with too many words", "{braces}"]))
         let fields = MultipartFields(urlRequest)
         #expect(urlRequest.value(forHTTPHeaderField: "xi-api-key") == "test-key")
         #expect(fields.values("model_id") == ["scribe_v3"])
@@ -133,7 +146,8 @@ struct CloudRequestBuilderTests {
     // MARK: - Mistral
 
     @Test func mistralSendsLanguageAndContextBias() {
-        let urlRequest = MistralProvider.makeURLRequest(request(model: MistralProvider.transcribeModelName, language: "fr", vocabulary: ["Zerm"]))
+        let urlRequest = MistralProvider.makeURLRequest(
+            request(model: MistralProvider.transcribeModelName, language: "fr", vocabulary: ["Zerm"]))
         let fields = MultipartFields(urlRequest)
         #expect(urlRequest.value(forHTTPHeaderField: "Authorization") == "Bearer test-key")
         #expect(fields.values("model") == ["voxtral-mini-transcribe-3-0"])
@@ -169,7 +183,8 @@ struct CloudRequestBuilderTests {
     // MARK: - Soniox
 
     @Test func sonioxPutsOutputFormatInContextText() throws {
-        let urlRequest = try SonioxProvider.makeCreateRequest(request(model: "stt-async-v6", language: "he", prompt: "שלום.", vocabulary: ["Zerm"]), fileID: "file-1")
+        let urlRequest = try SonioxProvider.makeCreateRequest(
+            request(model: "stt-async-v6", language: "he", prompt: "שלום.", vocabulary: ["Zerm"]), fileID: "file-1")
         let body = try jsonObject(urlRequest)
         #expect(body["model"] as? String == "stt-async-v6")
         #expect(body["file_id"] as? String == "file-1")
@@ -181,7 +196,8 @@ struct CloudRequestBuilderTests {
     }
 
     @Test func sonioxOmitsEmptyContextAndHints() throws {
-        let body = try jsonObject(try SonioxProvider.makeCreateRequest(request(model: "stt-async-v6"), fileID: "file-1"))
+        let body = try jsonObject(
+            try SonioxProvider.makeCreateRequest(request(model: "stt-async-v6"), fileID: "file-1"))
         #expect(body["context"] == nil)
         #expect(body["language_hints"] == nil)
     }
@@ -189,7 +205,9 @@ struct CloudRequestBuilderTests {
     // MARK: - AssemblyAI
 
     @Test func assemblyAIFallsBackToUniversal2AndSendsKeyterms() throws {
-        let urlRequest = try AssemblyAIProvider.makeSubmitRequest(request(model: "assemblyai-stt-3-7", language: "he", prompt: "ignored", vocabulary: ["Zerm"]), audioURL: "https://cdn/upload")
+        let urlRequest = try AssemblyAIProvider.makeSubmitRequest(
+            request(model: "assemblyai-stt-3-7", language: "he", prompt: "ignored", vocabulary: ["Zerm"]),
+            audioURL: "https://cdn/upload")
         let body = try jsonObject(urlRequest)
         #expect(urlRequest.value(forHTTPHeaderField: "authorization") == "test-key")
         #expect(body["disfluencies"] as? Bool == false)
@@ -201,7 +219,8 @@ struct CloudRequestBuilderTests {
     }
 
     @Test func assemblyAIDetectsLanguageWhenAuto() throws {
-        let body = try jsonObject(try AssemblyAIProvider.makeSubmitRequest(request(model: "universal-2"), audioURL: "https://cdn/upload"))
+        let body = try jsonObject(
+            try AssemblyAIProvider.makeSubmitRequest(request(model: "universal-2"), audioURL: "https://cdn/upload"))
         #expect(body["speech_models"] as? [String] == ["universal-2"])
         #expect(body["language_detection"] as? Bool == true)
         #expect(body["language_code"] == nil)
@@ -211,13 +230,16 @@ struct CloudRequestBuilderTests {
     // MARK: - Gladia
 
     @Test func gladiaForcesSelectedLanguageOrCodeSwitches() throws {
-        let pinned = try jsonObject(try GladiaProvider.makeCreateRequest(request(model: "solaria-1", language: "he"), audioURL: "https://api.gladia.io/file/1"))
+        let pinned = try jsonObject(
+            try GladiaProvider.makeCreateRequest(
+                request(model: "solaria-1", language: "he"), audioURL: "https://api.gladia.io/file/1"))
         #expect(pinned["model"] as? String == "solaria-1")
         let pinnedConfig = try #require(pinned["language_config"] as? [String: Any])
         #expect(pinnedConfig["languages"] as? [String] == ["he"])
         #expect(pinnedConfig["code_switching"] as? Bool == false)
 
-        let auto = try jsonObject(try GladiaProvider.makeCreateRequest(request(model: "solaria-1"), audioURL: "https://api.gladia.io/file/1"))
+        let auto = try jsonObject(
+            try GladiaProvider.makeCreateRequest(request(model: "solaria-1"), audioURL: "https://api.gladia.io/file/1"))
         let autoConfig = try #require(auto["language_config"] as? [String: Any])
         #expect(autoConfig["languages"] as? [String] == [])
         #expect(autoConfig["code_switching"] as? Bool == true)
@@ -237,12 +259,14 @@ struct MultipartFields {
         let body = String(decoding: request.httpBody ?? Data(), as: UTF8.self)
         fields = body.components(separatedBy: "--\(boundary)").compactMap { part in
             guard let nameRange = part.range(of: "name=\""),
-                  let nameEnd = part[nameRange.upperBound...].firstIndex(of: "\""),
-                  let valueStart = part.range(of: "\r\n\r\n") else {
+                let nameEnd = part[nameRange.upperBound...].firstIndex(of: "\""),
+                let valueStart = part.range(of: "\r\n\r\n")
+            else {
                 return nil
             }
             let name = String(part[nameRange.upperBound..<nameEnd])
-            let value = String(part[valueStart.upperBound...]).replacingOccurrences(of: "\r\n", with: "", options: .anchored.union(.backwards))
+            let value = String(part[valueStart.upperBound...]).replacingOccurrences(
+                of: "\r\n", with: "", options: .anchored.union(.backwards))
             return (name, value)
         }
     }

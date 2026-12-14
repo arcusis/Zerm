@@ -23,7 +23,8 @@ enum FileTranscriptionError: Error, Equatable, Sendable {
         case .noModelSelected:
             return String(localized: "Choose a transcription model first.")
         case .modelUnavailable(let model):
-            return String(localized: "\(model) is not downloaded or could not be loaded. Download it in Dictation Models.")
+            return String(
+                localized: "\(model) is not downloaded or could not be loaded. Download it in Dictation Models.")
         case .cloudKeyMissing(let model):
             return String(localized: "\(model) needs a valid API key. Add one in Dictation Models.")
         case .network:
@@ -68,6 +69,6 @@ enum FileTranscriptionError: Error, Equatable, Sendable {
 
     private static let networkCodes: Set<URLError.Code> = [
         .notConnectedToInternet, .timedOut, .networkConnectionLost, .cannotFindHost,
-        .cannotConnectToHost, .dnsLookupFailed, .internationalRoamingOff, .dataNotAllowed
+        .cannotConnectToHost, .dnsLookupFailed, .internationalRoamingOff, .dataNotAllowed,
     ]
 }

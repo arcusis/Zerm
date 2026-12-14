@@ -1,5 +1,5 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 struct TranscriptionHistoryView: View {
     @Environment(\.modelContext) private var modelContext
@@ -20,8 +20,9 @@ struct TranscriptionHistoryView: View {
 
     private let exportService = ZermCSVExportService()
     private let pageSize = 20
-    
-    @Query(Self.createLatestTranscriptionIndicatorDescriptor()) private var latestTranscriptionIndicator: [Transcription]
+
+    @Query(Self.createLatestTranscriptionIndicatorDescriptor()) private var latestTranscriptionIndicator:
+        [Transcription]
 
     private static func createLatestTranscriptionIndicatorDescriptor() -> FetchDescriptor<Transcription> {
         var descriptor = FetchDescriptor<Transcription>(
@@ -39,9 +40,9 @@ struct TranscriptionHistoryView: View {
         if let timestamp = timestamp {
             if !searchText.isEmpty {
                 descriptor.predicate = #Predicate<Transcription> { transcription in
-                    (transcription.text.localizedStandardContains(searchText) ||
-                    (transcription.enhancedText?.localizedStandardContains(searchText) ?? false)) &&
-                    transcription.timestamp < timestamp
+                    (transcription.text.localizedStandardContains(searchText)
+                        || (transcription.enhancedText?.localizedStandardContains(searchText) ?? false))
+                        && transcription.timestamp < timestamp
                 }
             } else {
                 descriptor.predicate = #Predicate<Transcription> { transcription in
@@ -50,15 +51,15 @@ struct TranscriptionHistoryView: View {
             }
         } else if !searchText.isEmpty {
             descriptor.predicate = #Predicate<Transcription> { transcription in
-                transcription.text.localizedStandardContains(searchText) ||
-                (transcription.enhancedText?.localizedStandardContains(searchText) ?? false)
+                transcription.text.localizedStandardContains(searchText)
+                    || (transcription.enhancedText?.localizedStandardContains(searchText) ?? false)
             }
         }
-        
+
         descriptor.fetchLimit = pageSize
         return descriptor
     }
-    
+
     var body: some View {
         HStack(spacing: 0) {
             if isLeftSidebarVisible {
@@ -238,10 +239,13 @@ struct TranscriptionHistoryView: View {
     private var centerPaneView: some View {
         Group {
             if let transcription = selectedTranscription {
-                TranscriptionDetailView(transcription: transcription, onInfoTap: {
-                    withAnimation { isRightSidebarVisible.toggle() }
-                })
-                    .id(transcription.id)
+                TranscriptionDetailView(
+                    transcription: transcription,
+                    onInfoTap: {
+                        withAnimation { isRightSidebarVisible.toggle() }
+                    }
+                )
+                .id(transcription.id)
             } else {
                 ScrollView {
                     VStack(spacing: 32) {
@@ -368,7 +372,7 @@ struct TranscriptionHistoryView: View {
                 .shadow(color: Color.black.opacity(0.15), radius: 3, y: -2)
         )
     }
-    
+
     @MainActor
     private func loadInitialContent() async {
         isLoading = true
@@ -401,7 +405,7 @@ struct TranscriptionHistoryView: View {
             print("Error loading more transcriptions: \(error)")
         }
     }
-    
+
     @MainActor
     private func resetPagination() {
         displayedTranscriptions = []
@@ -443,8 +447,8 @@ struct TranscriptionHistoryView: View {
 
             if !searchText.isEmpty {
                 allDescriptor.predicate = #Predicate<Transcription> { transcription in
-                    transcription.text.localizedStandardContains(searchText) ||
-                    (transcription.enhancedText?.localizedStandardContains(searchText) ?? false)
+                    transcription.text.localizedStandardContains(searchText)
+                        || (transcription.enhancedText?.localizedStandardContains(searchText) ?? false)
                 }
             }
 

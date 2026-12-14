@@ -67,24 +67,30 @@ struct PowerModeAgent {
     }
 
     static func decode(_ data: Data) throws -> Request {
-        let keys: Set<String> = ["action", "id", "name", "enabled", "output", "tokenEfficiency", "apps", "localModel",
-                                 "addApps", "removeApps", "addWebsites", "removeWebsites"]
+        let keys: Set<String> = [
+            "action", "id", "name", "enabled", "output", "tokenEfficiency", "apps", "localModel",
+            "addApps", "removeApps", "addWebsites", "removeWebsites",
+        ]
         guard data.count <= 8192,
-              let fields = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              Set(fields.keys).isSubset(of: keys), !fields.values.contains(where: { $0 is NSNull }),
-              let request = try? JSONDecoder().decode(Request.self, from: data),
-              (request.action == .update) == (request.id != nil),
-              request.action != .list || fields.count == 1,
-              request.action != .update || fields.count > 2 else { throw Failure.invalidRequest }
+            let fields = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            Set(fields.keys).isSubset(of: keys), !fields.values.contains(where: { $0 is NSNull }),
+            let request = try? JSONDecoder().decode(Request.self, from: data),
+            (request.action == .update) == (request.id != nil),
+            request.action != .list || fields.count == 1,
+            request.action != .update || fields.count > 2
+        else { throw Failure.invalidRequest }
         return request
     }
 
-    private static func changedTriggers(current: [String], replace: [String]?, add: [String]?,
-                                        remove: [String]?, normalize: (String) throws -> String) throws -> [String] {
+    private static func changedTriggers(
+        current: [String], replace: [String]?, add: [String]?,
+        remove: [String]?, normalize: (String) throws -> String
+    ) throws -> [String] {
         let additions = try (replace ?? add ?? []).map(normalize)
         let removals = try (remove ?? []).map(normalize)
         guard Set(additions).count == additions.count, Set(removals).count == removals.count,
-              Set(additions).isDisjoint(with: removals) else { throw Failure.conflictingTriggers }
+            Set(additions).isDisjoint(with: removals)
+        else { throw Failure.conflictingTriggers }
         guard Set(removals).isSubset(of: current) else { throw Failure.triggerNotFound }
         let kept = replace == nil ? current.filter { !removals.contains($0) } : []
         guard Set(kept).isDisjoint(with: additions) else { throw Failure.conflictingTriggers }
@@ -92,20 +98,27 @@ struct PowerModeAgent {
         return kept + additions
     }
 
-    static func proposal(_ request: Request, existing: PowerModeConfig?, installed: [String]) throws -> PowerModeConfig {
+    static func proposal(_ request: Request, existing: PowerModeConfig?, installed: [String]) throws -> PowerModeConfig
+    {
         guard request.action == .create || (request.action == .update && existing != nil && existing?.id == request.id)
         else { throw Failure.unknownMode }
-        var mode = existing ?? PowerModeConfig(name: "", emoji: "⌘", selectedAIProvider: AIProvider.localLLM.rawValue, contextAwareness: false)
+        var mode =
+            existing
+            ?? PowerModeConfig(
+                name: "", emoji: "⌘", selectedAIProvider: AIProvider.localLLM.rawValue, contextAwareness: false)
         if let name = request.name { mode.name = name.trimmingCharacters(in: .whitespacesAndNewlines) }
-        guard (1...80).contains(mode.name.count), !mode.name.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains)
+        guard (1...80).contains(mode.name.count),
+            !mode.name.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains)
         else { throw Failure.invalidName }
         if request.apps != nil && (request.addApps != nil || request.removeApps != nil) {
             throw Failure.conflictingTriggers
         }
         if request.apps != nil || request.addApps != nil || request.removeApps != nil {
             let existingApps = mode.appConfigs ?? []
-            let ids = try changedTriggers(current: existingApps.map(\.bundleIdentifier),
-                replace: request.apps, add: request.addApps, remove: request.removeApps) { id in
+            let ids = try changedTriggers(
+                current: existingApps.map(\.bundleIdentifier),
+                replace: request.apps, add: request.addApps, remove: request.removeApps
+            ) { id in
                 guard id.count <= 180, id.wholeMatch(of: #/[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/#) != nil
                 else { throw Failure.invalidApp }
                 return id
@@ -117,15 +130,18 @@ struct PowerModeAgent {
         if request.addWebsites != nil || request.removeWebsites != nil {
             let existingSites = mode.urlConfigs ?? []
             let current = existingSites.compactMap { URLConfig.website($0.url) }
-            let sites = try changedTriggers(current: current, replace: nil,
-                add: request.addWebsites, remove: request.removeWebsites) { input in
+            let sites = try changedTriggers(
+                current: current, replace: nil,
+                add: request.addWebsites, remove: request.removeWebsites
+            ) { input in
                 guard let site = URLConfig.website(input) else { throw Failure.invalidWebsite }
                 return site
             }
             // Leave legacy patterns outside the API unchanged, in their original order.
-            mode.urlConfigs = existingSites.filter { entry in
-                URLConfig.website(entry.url).map(sites.contains) ?? true
-            } + sites.filter { !current.contains($0) }.map { URLConfig(url: $0) }
+            mode.urlConfigs =
+                existingSites.filter { entry in
+                    URLConfig.website(entry.url).map(sites.contains) ?? true
+                } + sites.filter { !current.contains($0) }.map { URLConfig(url: $0) }
         }
         if let model = request.localModel {
             guard installed.contains(model) else { throw Failure.missingModel }
@@ -151,11 +167,15 @@ final class PowerModeAgentPort {
         port = nil
         guard enabled, let identifier = Bundle.main.bundleIdentifier else { return }
         let name = identifier + ".power-modes.v1"
-        guard let listener = CFMessagePortCreateLocal(nil, name as CFString, { _, _, payload, _ in
-            guard let payload else { return nil }
-            let reply = MainActor.assumeIsolated { PowerModeAgentPort.shared.respond(payload as Data) }
-            return Unmanaged.passRetained(reply as CFData)
-        }, nil, nil) else {
+        guard
+            let listener = CFMessagePortCreateLocal(
+                nil, name as CFString,
+                { _, _, payload, _ in
+                    guard let payload else { return nil }
+                    let reply = MainActor.assumeIsolated { PowerModeAgentPort.shared.respond(payload as Data) }
+                    return Unmanaged.passRetained(reply as CFData)
+                }, nil, nil)
+        else {
             UserDefaults.standard.set(false, forKey: Self.key)
             return
         }
@@ -172,9 +192,10 @@ final class PowerModeAgentPort {
             let installed = LocalLLMModelManager.packages(for: .enhancement)
                 .filter { LocalLLMModelManager.isDownloaded($0) }.map(\.displayName)
             if request.action == .list {
-                return try JSONEncoder().encode(PowerModeAgent.Snapshot(
-                    globalOutput: DictationOutputMode.current.rawValue, installedModels: installed,
-                    modes: manager.configurations.map(PowerModeAgent.Summary.init)))
+                return try JSONEncoder().encode(
+                    PowerModeAgent.Snapshot(
+                        globalOutput: DictationOutputMode.current.rawValue, installedModels: installed,
+                        modes: manager.configurations.map(PowerModeAgent.Summary.init)))
             }
             let original = request.id.flatMap { manager.getConfiguration(with: $0) }
             let mode = try PowerModeAgent.proposal(request, existing: original, installed: installed)
@@ -189,11 +210,15 @@ final class PowerModeAgentPort {
             let before = try encoder.encode(manager.configurations)
             let reply = try encoder.encode(PowerModeAgent.Summary(mode))
             let alert = NSAlert()
-            alert.messageText = original == nil ? String(localized: "Allow local agent to create Power Mode?") : String(localized: "Allow local agent to update Power Mode?")
+            alert.messageText =
+                original == nil
+                ? String(localized: "Allow local agent to create Power Mode?")
+                : String(localized: "Allow local agent to update Power Mode?")
             // Show the requested delta alongside the resulting settings. A removal
             // must be visible even though it no longer appears in the final list.
-            let details = try encoder.encode(PowerModeAgent.Review(
-                previous: original.map(PowerModeAgent.Summary.init), proposed: PowerModeAgent.Summary(mode)))
+            let details = try encoder.encode(
+                PowerModeAgent.Review(
+                    previous: original.map(PowerModeAgent.Summary.init), proposed: PowerModeAgent.Summary(mode)))
             let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 420, height: 280))
             scroll.hasVerticalScroller = true
             scroll.borderType = .bezelBorder
@@ -211,8 +236,7 @@ final class PowerModeAgentPort {
             guard alert.runModal() == .alertSecondButtonReturn else { throw PowerModeAgent.Failure.cancelled }
             guard UserDefaults.standard.bool(forKey: Self.key), try encoder.encode(manager.configurations) == before
             else { throw PowerModeAgent.Failure.settingsChanged }
-            if original == nil { manager.addConfiguration(mode) }
-            else { manager.updateConfiguration(mode) }
+            if original == nil { manager.addConfiguration(mode) } else { manager.updateConfiguration(mode) }
             return reply
         } catch {
             let reason = (error as? PowerModeAgent.Failure) ?? .invalidRequest

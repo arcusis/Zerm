@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import Zerm
 
 struct RecordingFailureTests {
@@ -16,9 +17,11 @@ struct RecordingFailureTests {
     }
 
     @Test @MainActor func cocoaFileMissingIsNotAGenericOperationFailed() {
-        let error = NSError(domain: NSCocoaErrorDomain, code: 260, userInfo: [
-            NSLocalizedDescriptionKey: "The operation could not be completed."
-        ])
+        let error = NSError(
+            domain: NSCocoaErrorDomain, code: 260,
+            userInfo: [
+                NSLocalizedDescriptionKey: "The operation could not be completed."
+            ])
         let message = TranscriptionPipeline.describeTranscriptionFailure(error)
         #expect(message.contains("could not be opened") || message.contains("retry"))
         #expect(!message.hasPrefix("The operation could not be completed"))
@@ -70,11 +73,12 @@ struct RecordingFailureTests {
         try Self.writePCMWav(frames: 1600, to: url)
 
         #expect(RecordingAudioStore.isWithinOrphanGrace(url, grace: 24 * 60 * 60))
-        #expect(!RecordingAudioStore.isWithinOrphanGrace(
-            url,
-            grace: 24 * 60 * 60,
-            now: Date().addingTimeInterval(25 * 60 * 60)
-        ))
+        #expect(
+            !RecordingAudioStore.isWithinOrphanGrace(
+                url,
+                grace: 24 * 60 * 60,
+                now: Date().addingTimeInterval(25 * 60 * 60)
+            ))
     }
 
     private static func writePCMWav(frames: Int, to url: URL) throws {

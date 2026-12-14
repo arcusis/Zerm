@@ -26,7 +26,8 @@ struct CustomSoundSettingsView: View {
 
     @ViewBuilder
     private func soundControls(for type: CustomSoundManager.SoundType) -> some View {
-        let isCustom = type == .start ? customSoundManager.isUsingCustomStartSound : customSoundManager.isUsingCustomStopSound
+        let isCustom =
+            type == .start ? customSoundManager.isUsingCustomStartSound : customSoundManager.isUsingCustomStopSound
         let fileName = customSoundManager.getSoundDisplayName(for: type)
 
         HStack(spacing: 8) {
@@ -83,7 +84,7 @@ struct CustomSoundSettingsView: View {
             UTType.audio,
             UTType.mp3,
             UTType.wav,
-            UTType.aiff
+            UTType.aiff,
         ]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false

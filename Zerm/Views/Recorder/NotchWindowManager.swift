@@ -1,5 +1,5 @@
-import SwiftUI
 import AppKit
+import SwiftUI
 import os
 
 @MainActor
@@ -53,7 +53,9 @@ class NotchWindowManager: ObservableObject {
         if isVisible { return }
         if panel == nil { initializeWindow() }
         guard let panel else {
-            logger.error("Recorder panel could not be shown: no screen available (screens=\(NSScreen.screens.count, privacy: .public))")
+            logger.error(
+                "Recorder panel could not be shown: no screen available (screens=\(NSScreen.screens.count, privacy: .public))"
+            )
             return
         }
         isVisible = true

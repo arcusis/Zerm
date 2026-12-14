@@ -66,7 +66,8 @@ struct TextCleanupPreferences: Equatable, Sendable {
     /// Applied to the text that is pasted, and again to an enhancement, so a model that restores
     /// capitals or punctuation cannot undo the user's choice.
     func applyPreferences(to text: String) -> String {
-        TranscriptionOutputFilter.applyCleanupPreferences(text, punctuationMode: punctuation, shouldLowercase: lowercases)
+        TranscriptionOutputFilter.applyCleanupPreferences(
+            text, punctuationMode: punctuation, shouldLowercase: lowercases)
     }
 }
 
@@ -130,7 +131,8 @@ struct DictationSessionConfiguration {
         usableModels: [any TranscriptionModel]
     ) -> (any TranscriptionModel)? {
         if let name = powerMode?.selectedTranscriptionModelName,
-           let override = usableModels.first(where: { $0.name == name }) {
+            let override = usableModels.first(where: { $0.name == name })
+        {
             return override
         }
         guard let globalModel else { return nil }

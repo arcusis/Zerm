@@ -1,4 +1,5 @@
 import Testing
+
 @testable import Zerm
 
 /// The capture path's float-to-PCM conversion (#354 moved it out of CoreAudioRecorder).
@@ -8,7 +9,8 @@ struct AudioSampleConversionTests {
         let frames = interleaved.count / channels
         var output = [Float](repeating: 0, count: frames)
         interleaved.withUnsafeBufferPointer { input in
-            AudioSampleConversion.mixToMono(inputSamples: input.baseAddress!, frameCount: frames, channels: channels, output: &output)
+            AudioSampleConversion.mixToMono(
+                inputSamples: input.baseAddress!, frameCount: frames, channels: channels, output: &output)
         }
         return output
     }

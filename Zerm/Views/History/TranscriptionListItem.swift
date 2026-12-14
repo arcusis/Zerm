@@ -11,10 +11,13 @@ struct TranscriptionListItem: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Toggle("Select transcription", isOn: Binding(
-                get: { isChecked },
-                set: { _ in onToggleCheck() }
-            ))
+            Toggle(
+                "Select transcription",
+                isOn: Binding(
+                    get: { isChecked },
+                    set: { _ in onToggleCheck() }
+                )
+            )
             .toggleStyle(CircularCheckboxStyle())
             .labelsHidden()
 
@@ -53,8 +56,14 @@ struct TranscriptionListItem: View {
         .contentShape(Rectangle())
         .onTapGesture { onSelect() }
         .focusable()
-        .onKeyPress(.return) { onSelect(); return .handled }
-        .onKeyPress(.space) { onSelect(); return .handled }
+        .onKeyPress(.return) {
+            onSelect()
+            return .handled
+        }
+        .onKeyPress(.space) {
+            onSelect()
+            return .handled
+        }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityAction { onSelect() }

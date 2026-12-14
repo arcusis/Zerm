@@ -1,11 +1,11 @@
-import SwiftUI
-import SwiftData
-import Sparkle
-import AppKit
-import OSLog
 import AppIntents
+import AppKit
 import FluidAudio
+import OSLog
 import Security
+import Sparkle
+import SwiftData
+import SwiftUI
 
 @main
 struct ZermApp: App {
@@ -59,7 +59,8 @@ struct ZermApp: App {
         }
 
         if !uiTestConfiguration.isEnabled,
-           UserDefaults.standard.object(forKey: "powerModeUIFlag") == nil {
+            UserDefaults.standard.object(forKey: "powerModeUIFlag") == nil
+        {
             let hasEnabledPowerModes = PowerModeManager.shared.configurations.contains { $0.isEnabled }
             UserDefaults.standard.set(hasEnabledPowerModes, forKey: "powerModeUIFlag")
         }
@@ -69,13 +70,14 @@ struct ZermApp: App {
             Transcription.self,
             VocabularyWord.self,
             WordReplacement.self,
-            UsageDay.self
+            UsageDay.self,
         ])
         var initializationFailed = false
         var persistentHistory = false
 
         if uiTestConfiguration.isEnabled,
-           let memoryContainer = Self.createInMemoryContainer(schema: schema, logger: logger) {
+            let memoryContainer = Self.createInMemoryContainer(schema: schema, logger: logger)
+        {
             container = memoryContainer
         }
         // Attempt 1: Try persistent storage
@@ -93,7 +95,10 @@ struct ZermApp: App {
             DispatchQueue.main.async {
                 let alert = NSAlert()
                 alert.messageText = String(localized: "Storage Warning")
-                alert.informativeText = String(localized: "Zerm couldn't access its storage location. Your transcriptions will not be saved between sessions.")
+                alert.informativeText = String(
+                    localized:
+                        "Zerm couldn't access its storage location. Your transcriptions will not be saved between sessions."
+                )
                 alert.alertStyle = .warning
                 alert.addButton(withTitle: String(localized: "OK"))
                 alert.runModal()
@@ -106,9 +111,11 @@ struct ZermApp: App {
 
             // Create minimal in-memory container to satisfy initialization
             let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
-            container = (try? ModelContainer(for: schema, configurations: [config])) ?? {
-                preconditionFailure("Unable to create ModelContainer. SwiftData is unavailable.")
-            }()
+            container =
+                (try? ModelContainer(for: schema, configurations: [config]))
+                ?? {
+                    preconditionFailure("Unable to create ModelContainer. SwiftData is unavailable.")
+                }()
         }
 
         containerInitializationFailed = initializationFailed
@@ -127,7 +134,8 @@ struct ZermApp: App {
         self.enhancementService = enhancementService
 
         // 1. Create modelsDirectory URL
-        let appSupportDirectory = uiTestConfiguration.storageRoot
+        let appSupportDirectory =
+            uiTestConfiguration.storageRoot
             ?? AppStoragePaths.root
         let modelsDirectory = appSupportDirectory.appendingPathComponent("WhisperModels")
 
@@ -172,7 +180,8 @@ struct ZermApp: App {
         whisperModelManager.loadAvailableModels()
         transcriptionModelManager.refreshAllAvailableModels()
         if uiTestConfiguration.scenario == .nativeApple,
-           let nativeModel = transcriptionModelManager.allAvailableModels.first(where: { $0.provider == .nativeApple }) {
+            let nativeModel = transcriptionModelManager.allAvailableModels.first(where: { $0.provider == .nativeApple })
+        {
             transcriptionModelManager.currentTranscriptionModel = nativeModel
         } else if !uiTestConfiguration.isEnabled {
             transcriptionModelManager.loadCurrentTranscriptionModel()
@@ -210,8 +219,8 @@ struct ZermApp: App {
         recorderUIManager.onCancelSpeaking = { [weak ttsController] in ttsController?.stop() }
         self.ttsController = ttsController
 
-
-        prewarmService = uiTestConfiguration.isEnabled
+        prewarmService =
+            uiTestConfiguration.isEnabled
             ? nil
             : ModelPrewarmService(
                 transcriptionModelManager: transcriptionModelManager,
@@ -258,8 +267,9 @@ struct ZermApp: App {
             // Start cleanup service for the app's lifetime, not tied to window lifecycle
             if persistentHistory {
                 let history = FileTranscriptionHistory(modelContext: transcriptContext, store: .recordings)
-                do { try history.recoverInterruptedImports() }
-                catch { logger.error("Could not scan recordings for interrupted imports.") }
+                do { try history.recoverInterruptedImports() } catch {
+                    logger.error("Could not scan recordings for interrupted imports.")
+                }
                 TranscriptionAutoCleanupService.shared.startMonitoring(modelContext: transcriptContext)
             }
         }
@@ -321,7 +331,8 @@ struct ZermApp: App {
                 configurations: transcriptConfig, dictionaryConfig, usageConfig
             )
         } catch {
-            logger.error("❌ Failed to create persistent ModelContainer: \(error.localizedDescription, privacy: .public)")
+            logger.error(
+                "❌ Failed to create persistent ModelContainer: \(error.localizedDescription, privacy: .public)")
             return nil
         }
     }
@@ -339,12 +350,12 @@ struct ZermApp: App {
     /// while a properly signed Release still gets iCloud.
     private static func hasCloudKitEntitlement(for container: String) -> Bool {
         guard let task = SecTaskCreateFromSelf(nil),
-              let value = SecTaskCopyValueForEntitlement(
+            let value = SecTaskCopyValueForEntitlement(
                 task,
                 "com.apple.developer.icloud-container-identifiers" as CFString,
                 nil
-              ),
-              let identifiers = value as? [String]
+            ),
+            let identifiers = value as? [String]
         else {
             return false
         }
@@ -408,7 +419,10 @@ struct ZermApp: App {
                         if containerInitializationFailed {
                             let alert = NSAlert()
                             alert.messageText = String(localized: "Critical Storage Error")
-                            alert.informativeText = String(localized: "Zerm cannot initialize its storage system. The app cannot continue.\n\nPlease try reinstalling the app or contact support if the issue persists.")
+                            alert.informativeText = String(
+                                localized:
+                                    "Zerm cannot initialize its storage system. The app cannot continue.\n\nPlease try reinstalling the app or contact support if the issue persists."
+                            )
                             alert.alertStyle = .critical
                             alert.addButton(withTitle: String(localized: "Quit"))
                             alert.runModal()
@@ -429,9 +443,11 @@ struct ZermApp: App {
                             }
                         }
                     }
-                    .background(WindowAccessor { window in
-                        WindowManager.shared.configureWindow(window)
-                    })
+                    .background(
+                        WindowAccessor { window in
+                            WindowManager.shared.configureWindow(window)
+                        }
+                    )
                     .onDisappear {
                         AnnouncementsService.shared.stop()
                         // Deliberately NOT unloading Whisper here. For a menu-bar dictation
@@ -455,20 +471,24 @@ struct ZermApp: App {
                     .environmentObject(aiService)
                     .environmentObject(enhancementService)
                     .frame(minWidth: 880, minHeight: 780)
-                    .background(WindowAccessor { window in
-                        if window.identifier == nil || window.identifier != NSUserInterfaceItemIdentifier("com.arcusis.zerm.onboardingWindow") {
-                            WindowManager.shared.configureOnboardingPanel(window)
-                        }
-                    })
+                    .background(
+                        WindowAccessor { window in
+                            if window.identifier == nil
+                                || window.identifier
+                                    != NSUserInterfaceItemIdentifier("com.arcusis.zerm.onboardingWindow")
+                            {
+                                WindowManager.shared.configureOnboardingPanel(window)
+                            }
+                        })
             }
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 950, height: 730)
         .commands {
             #if DEBUG
-            UITestOpenMainWindowCommands(configuration: uiTestConfiguration)
+                UITestOpenMainWindowCommands(configuration: uiTestConfiguration)
             #else
-            CommandGroup(replacing: .newItem) { }
+                CommandGroup(replacing: .newItem) {}
             #endif
 
             SidebarCommands()

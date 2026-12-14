@@ -1,6 +1,7 @@
-import Foundation
 import FluidAudio
+import Foundation
 import Testing
+
 @testable import Zerm
 
 struct SpeechPackageTests {
@@ -16,7 +17,8 @@ struct SpeechPackageTests {
             for _ in 0..<6 {
                 for (file, language, word) in [("jfk.wav", "en", "country"), ("he.aiff", "he", "שלום")] {
                     let samples = try await AudioProcessor().processAudioToSamples(root.appendingPathComponent(file))
-                    let success = await engine.fullTranscribe(samples: samples, forceDisableVAD: true, languageCode: language)
+                    let success = await engine.fullTranscribe(
+                        samples: samples, forceDisableVAD: true, languageCode: language)
                     let text = await engine.getTranscription()
                     #expect(success)
                     #expect(text.lowercased().contains(word))
@@ -87,8 +89,9 @@ struct SpeechPackageTests {
     }
 
     // Opt in with fixtures/<package name>, jfk.wav and he.aiff under ZERM_SPEECH_FIXTURES.
-    @Test(.serialized, .enabled(if: ProcessInfo.processInfo.environment["ZERM_SPEECH_FIXTURES"] != nil),
-          arguments: SpeechModelPackage.packages.keys.sorted())
+    @Test(
+        .serialized, .enabled(if: ProcessInfo.processInfo.environment["ZERM_SPEECH_FIXTURES"] != nil),
+        arguments: SpeechModelPackage.packages.keys.sorted())
     @MainActor func inference(name: String) async throws {
         let root = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment["ZERM_SPEECH_FIXTURES"]))
         let directory = root.appendingPathComponent("fixtures").appendingPathComponent(name)

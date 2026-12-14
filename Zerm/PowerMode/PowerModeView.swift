@@ -1,11 +1,12 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 extension View {
     func placeholder<Content: View>(
         when shouldShow: Bool,
         alignment: Alignment = .center,
-        @ViewBuilder placeholder: () -> Content) -> some View {
+        @ViewBuilder placeholder: () -> Content
+    ) -> some View {
 
         ZStack(alignment: alignment) {
             placeholder().opacity(shouldShow ? 1 : 0)
@@ -17,19 +18,19 @@ extension View {
 enum ConfigurationMode: Hashable {
     case add
     case edit(PowerModeConfig)
-    
+
     var isAdding: Bool {
         if case .add = self { return true }
         return false
     }
-    
+
     var title: LocalizedStringKey {
         switch self {
         case .add: return "Add Power Mode"
         case .edit: return "Edit Power Mode"
         }
     }
-    
+
     func hash(into hasher: inout Hasher) {
         switch self {
         case .add:
@@ -39,7 +40,7 @@ enum ConfigurationMode: Hashable {
             hasher.combine(config.id)
         }
     }
-    
+
     static func == (lhs: ConfigurationMode, rhs: ConfigurationMode) -> Bool {
         switch (lhs, rhs) {
         case (.add, .add):
@@ -69,148 +70,161 @@ struct PowerModeView: View {
     @State private var isReorderPanelOpen = false
     @AppStorage(PowerModeAgentPort.key) private var agentsEnabled = false
     @State private var confirmAgentAccess = false
-    
+
     var body: some View {
-            VStack(spacing: 0) {
-                // Header Section
-                VStack(spacing: 12) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(spacing: 8) {
-                                Text("Power Modes")
-                                    .font(.system(size: 28, weight: .bold, design: .default))
-                                    .foregroundColor(.primary)
-                                
-                                InfoTip(
-                                    String(localized: "A Power Mode is a set of dictation settings — model, language, enhancement prompt, auto-send key — that switches itself on when you are in a particular app or on a particular website. Zerm checks the frontmost app first, then the browser's current address, and applies the first mode that matches. If none does, the mode marked as default is used."),
-                                    doc: .powerMode
-                                )
-                            }
-
-                            Text("Different settings for different apps, applied automatically as you move between them.")
-                                .font(.system(size: 14))
-                                .foregroundColor(.secondary)
-                        }
-                        
-                        Spacer()
-                        
+        VStack(spacing: 0) {
+            // Header Section
+            VStack(spacing: 12) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 8) {
-                            Button(action: {
-                                openPanel(mode: .add)
-                            }) {
-                                HStack(spacing: 6) {
-                                    Image(systemName: "plus")
-                                        .font(.system(size: 12, weight: .medium))
-                                    Text("Add Power Mode")
-                                        .font(.system(size: 13, weight: .medium))
-                                }
-                                .foregroundColor(.white)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
-                                .background(Color.accentColor)
-                                .cornerRadius(6)
-                            }
-                            .buttonStyle(PlainButtonStyle())
-
-                            Menu {
-                                Menu("From Template") {
-                                    templateActions
-                                }
-                                Button("Reorder") { openReorderPanel() }
-                                Divider()
-                                Toggle("Local agent access", isOn: Binding(
-                                    get: { agentsEnabled },
-                                    set: { value in
-                                        if value { confirmAgentAccess = true }
-                                        else { agentsEnabled = false }
-                                    }
-                                ))
-                            } label: {
-                                Image(systemName: "ellipsis")
-                                    .frame(width: 30, height: 28)
-                                    .contentShape(Rectangle())
-                            }
-                            .menuStyle(.borderlessButton)
-                            .menuIndicator(.hidden)
-                            .help("More Power Mode actions")
+                            Text("Power Modes")
+                                .font(.system(size: 28, weight: .bold, design: .default))
+                                .foregroundColor(.primary)
 
                             InfoTip(
-                                String(localized: "Order decides which mode wins when more than one could match — the topmost match is applied. Put your most specific modes above the broader ones."),
+                                String(
+                                    localized:
+                                        "A Power Mode is a set of dictation settings — model, language, enhancement prompt, auto-send key — that switches itself on when you are in a particular app or on a particular website. Zerm checks the frontmost app first, then the browser's current address, and applies the first mode that matches. If none does, the mode marked as default is used."
+                                ),
                                 doc: .powerMode
                             )
                         }
+
+                        Text("Different settings for different apps, applied automatically as you move between them.")
+                            .font(.system(size: 14))
+                            .foregroundColor(.secondary)
+                    }
+
+                    Spacer()
+
+                    HStack(spacing: 8) {
+                        Button(action: {
+                            openPanel(mode: .add)
+                        }) {
+                            HStack(spacing: 6) {
+                                Image(systemName: "plus")
+                                    .font(.system(size: 12, weight: .medium))
+                                Text("Add Power Mode")
+                                    .font(.system(size: 13, weight: .medium))
+                            }
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Color.accentColor)
+                            .cornerRadius(6)
+                        }
+                        .buttonStyle(PlainButtonStyle())
+
+                        Menu {
+                            Menu("From Template") {
+                                templateActions
+                            }
+                            Button("Reorder") { openReorderPanel() }
+                            Divider()
+                            Toggle(
+                                "Local agent access",
+                                isOn: Binding(
+                                    get: { agentsEnabled },
+                                    set: { value in
+                                        if value { confirmAgentAccess = true } else { agentsEnabled = false }
+                                    }
+                                ))
+                        } label: {
+                            Image(systemName: "ellipsis")
+                                .frame(width: 30, height: 28)
+                                .contentShape(Rectangle())
+                        }
+                        .menuStyle(.borderlessButton)
+                        .menuIndicator(.hidden)
+                        .help("More Power Mode actions")
+
+                        InfoTip(
+                            String(
+                                localized:
+                                    "Order decides which mode wins when more than one could match — the topmost match is applied. Put your most specific modes above the broader ones."
+                            ),
+                            doc: .powerMode
+                        )
                     }
                 }
-                .padding(.horizontal, 24)
-                .padding(.top, 20)
-                .padding(.bottom, 16)
-                .frame(maxWidth: .infinity)
-                .background(Color(NSColor.windowBackgroundColor))
-                
-                // Content Section
-                Group {
-                        GeometryReader { geometry in
-                            ScrollView {
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 20)
+            .padding(.bottom, 16)
+            .frame(maxWidth: .infinity)
+            .background(Color(NSColor.windowBackgroundColor))
+
+            // Content Section
+            Group {
+                GeometryReader { geometry in
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            if powerModeManager.configurations.isEmpty {
+                                VStack(spacing: 24) {
+                                    Spacer()
+                                        .frame(height: geometry.size.height * 0.2)
+
+                                    PowerModeEmptyStateView(
+                                        templates: PowerModeTemplate.all,
+                                        onSelectTemplate: addConfiguration(from:)
+                                    )
+
+                                    Spacer()
+                                }
+                                .frame(maxWidth: .infinity)
+                                .frame(minHeight: geometry.size.height)
+                            } else {
                                 VStack(spacing: 0) {
-                                    if powerModeManager.configurations.isEmpty {
-                                        VStack(spacing: 24) {
-                                            Spacer()
-                                                .frame(height: geometry.size.height * 0.2)
-                                            
-                                            PowerModeEmptyStateView(
-                                                templates: PowerModeTemplate.all,
-                                                onSelectTemplate: addConfiguration(from:)
-                                            )
-                                            
-                                            Spacer()
+                                    PowerModeConfigurationsGrid(
+                                        powerModeManager: powerModeManager,
+                                        onEditConfig: { config in
+                                            openPanel(mode: .edit(config))
                                         }
-                                        .frame(maxWidth: .infinity)
-                                        .frame(minHeight: geometry.size.height)
-                                    } else {
-                                        VStack(spacing: 0) {
-                                            PowerModeConfigurationsGrid(
-                                                powerModeManager: powerModeManager,
-                                                onEditConfig: { config in
-                                                    openPanel(mode: .edit(config))
-                                                }
-                                            )
-                                            .padding(.horizontal, 24)
-                                            .padding(.vertical, 20)
-                                            
-                                            Spacer()
-                                                .frame(height: 40)
-                                        }
-                                    }
+                                    )
+                                    .padding(.horizontal, 24)
+                                    .padding(.vertical, 20)
+
+                                    Spacer()
+                                        .frame(height: 40)
                                 }
                             }
                         }
+                    }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(NSColor.controlBackgroundColor))
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(NSColor.controlBackgroundColor))
-            .onChange(of: agentsEnabled) { _, enabled in PowerModeAgentPort.shared.configure(enabled: enabled) }
-            .alert("Allow local agent access?", isPresented: $confirmAgentAccess) {
-                Button("Cancel", role: .cancel) {}
-                Button("Allow") { agentsEnabled = true }
-            } message: {
-                Text("Apps running as your Mac user can read Power Mode names, app and website assignments, and model settings. Zerm asks before applying each change.")
-            }
-            .slidingPanel(isPresented: .init(
+        }
+        .background(Color(NSColor.controlBackgroundColor))
+        .onChange(of: agentsEnabled) { _, enabled in PowerModeAgentPort.shared.configure(enabled: enabled) }
+        .alert("Allow local agent access?", isPresented: $confirmAgentAccess) {
+            Button("Cancel", role: .cancel) {}
+            Button("Allow") { agentsEnabled = true }
+        } message: {
+            Text(
+                "Apps running as your Mac user can read Power Mode names, app and website assignments, and model settings. Zerm asks before applying each change."
+            )
+        }
+        .slidingPanel(
+            isPresented: .init(
                 get: { isPanelOpen },
                 set: { if !$0 { closePanel() } }
-            ), width: 400) {
-                if let mode = configurationMode {
-                    ConfigurationView(mode: mode, powerModeManager: powerModeManager, onDismiss: closePanel)
-                        .id(panelID)
-                }
+            ), width: 400
+        ) {
+            if let mode = configurationMode {
+                ConfigurationView(mode: mode, powerModeManager: powerModeManager, onDismiss: closePanel)
+                    .id(panelID)
             }
-            .slidingPanel(isPresented: .init(
+        }
+        .slidingPanel(
+            isPresented: .init(
                 get: { isReorderPanelOpen },
                 set: { if !$0 { closeReorderPanel() } }
-            ), width: 400) {
-                ReorderPanelView(powerModeManager: powerModeManager, onDismiss: closeReorderPanel)
-            }
+            ), width: 400
+        ) {
+            ReorderPanelView(powerModeManager: powerModeManager, onDismiss: closeReorderPanel)
+        }
     }
 
     private func openPanel(mode: ConfigurationMode) {
@@ -351,7 +365,6 @@ struct ReorderPanelView: View {
         .background(Color(NSColor.windowBackgroundColor))
     }
 }
-
 
 struct SectionHeader: View {
     let title: LocalizedStringKey

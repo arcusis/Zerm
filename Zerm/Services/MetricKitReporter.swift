@@ -25,7 +25,8 @@ final class MetricKitReporter: NSObject, MXMetricManagerSubscriber {
 
     func didReceive(_ payloads: [MXMetricPayload]) {
         for payload in payloads {
-            logger.notice("MetricKit payload received: \(payload.dictionaryRepresentation().description, privacy: .public)")
+            logger.notice(
+                "MetricKit payload received: \(payload.dictionaryRepresentation().description, privacy: .public)")
             DebugLogger.shared.log("MetricKit", "metric payload bytes=\(payload.jsonRepresentation().count)")
         }
     }

@@ -1,5 +1,5 @@
-import ApplicationServices
 import AppKit
+import ApplicationServices
 import Carbon
 
 enum HotkeyStateProbe: Equatable {
@@ -19,9 +19,12 @@ final class HotkeyReleaseWatchdog {
 
     private(set) var isActive = false
 
-    init(clock: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }, sleep: @escaping Sleep = { interval in
-        try await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
-    }) {
+    init(
+        clock: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+        sleep: @escaping Sleep = { interval in
+            try await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
+        }
+    ) {
         self.clock = clock
         self.sleep = sleep
     }

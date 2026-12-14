@@ -1,6 +1,6 @@
 import Foundation
-import SwiftData
 import LLMkit
+import SwiftData
 
 /// Speechmatics batch transcription through LLMkit (enhanced model). Dictionary terms go in
 /// `additional_vocab`; Speechmatics has no prompt field.
@@ -14,27 +14,32 @@ struct SpeechmaticsProvider: CloudProvider {
         "hu", "id", "it", "ja", "ko", "lv", "lt", "ms", "mt", "mr",
         "mn", "no", "fa", "pl", "pt", "ro", "ru", "sk", "sl", "es",
         "sw", "sv", "tl", "ta", "th", "tr", "uk", "ur", "vi", "cy",
-        "zh"
+        "zh",
     ]
     let includesAutoDetect: Bool = true
     let documentationURL = URL(string: "https://docs.speechmatics.com/speech-to-text/models")!
     let streamingCapabilities: TranscriptionCapabilities = [.vocabulary, .languageHint]
 
-    var models: [CloudModel] {[
-        CloudModel(
-            name: "speechmatics-enhanced",
-            displayName: "Speechmatics",
-            description: String(localized: "Speechmatics enhanced accuracy transcription with real-time streaming and 50+ language support"),
-            provider: .speechmatics,
-            speed: 0.99,
-            accuracy: 0.98,
-            isMultilingual: true,
-            supportsStreaming: true,
-            supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .speechmatics),
-            capabilities: [.vocabulary, .languageHint, .diarization],
-            isRecommended: true
-        )
-    ]}
+    var models: [CloudModel] {
+        [
+            CloudModel(
+                name: "speechmatics-enhanced",
+                displayName: "Speechmatics",
+                description: String(
+                    localized:
+                        "Speechmatics enhanced accuracy transcription with real-time streaming and 50+ language support"
+                ),
+                provider: .speechmatics,
+                speed: 0.99,
+                accuracy: 0.98,
+                isMultilingual: true,
+                supportsStreaming: true,
+                supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .speechmatics),
+                capabilities: [.vocabulary, .languageHint, .diarization],
+                isRecommended: true
+            )
+        ]
+    }
 
     func transcribe(_ request: CloudTranscriptionRequest) async throws -> String {
         try await SpeechmaticsClient.transcribe(

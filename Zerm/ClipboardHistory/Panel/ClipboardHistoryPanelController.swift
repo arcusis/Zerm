@@ -36,8 +36,8 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
     func show() {
         let currentStore = ClipboardHistoryRuntime.shared.store
         if let currentStore,
-           let storeFeedStoreID,
-           currentStore.feedStoreID != storeFeedStoreID
+            let storeFeedStoreID,
+            currentStore.feedStoreID != storeFeedStoreID
         {
             discardPresentation()
             self.storeFeedStoreID = nil
@@ -68,7 +68,9 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
         if panel == nil, let model {
             let newPanel = ClipboardHistoryPanel(contentRect: NSRect(x: 0, y: 0, width: 820, height: 444))
             newPanel.delegate = self
-            newPanel.contentView = NSHostingView(rootView: ClipboardHistoryPanelView(model: model, controller: self, tracksSystemClipboard: present).defaultAppStorage(defaults))
+            newPanel.contentView = NSHostingView(
+                rootView: ClipboardHistoryPanelView(model: model, controller: self, tracksSystemClipboard: present)
+                    .defaultAppStorage(defaults))
             panel = newPanel
         }
         guard let panel, let model else { return }
@@ -143,10 +145,13 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
                     throw ClipboardHistoryError.targetUnavailable
                 }
                 if joinedSelection {
-                    let text = loaded.map { ClipboardPanelText.plainText(from: $0.representations, fallback: $0.preview) }
-                        .joined(separator: "\n")
+                    let text = loaded.map {
+                        ClipboardPanelText.plainText(from: $0.representations, fallback: $0.preview)
+                    }
+                    .joined(separator: "\n")
                     try await CursorPaster.pasteClipboardHistoryItem([
-                        ClipboardRepresentation(type: NSPasteboard.PasteboardType.string.rawValue, data: Data(text.utf8))
+                        ClipboardRepresentation(
+                            type: NSPasteboard.PasteboardType.string.rawValue, data: Data(text.utf8))
                     ])
                 } else {
                     try await store.paste(item, asPlainText: asPlainText)
@@ -224,9 +229,13 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
         guard !screens.isEmpty else { return }
         let foregroundWindow = visibleWindowFrame(for: previousApplication)
         let screenFrames = screens.map(\.frame)
-        let activeIndex = Self.preferredScreenIndex(foregroundWindow: foregroundWindow, pointer: point, screens: screenFrames)
+        let activeIndex = Self.preferredScreenIndex(
+            foregroundWindow: foregroundWindow, pointer: point, screens: screenFrames)
         let pointerScreen = screens.first(where: { $0.frame.contains(point) })
-        let option = ClipboardPanelPosition(rawValue: defaults.string(forKey: ClipboardHistorySettings.Keys.windowPosition) ?? "lastLocation") ?? .lastLocation
+        let option =
+            ClipboardPanelPosition(
+                rawValue: defaults.string(forKey: ClipboardHistorySettings.Keys.windowPosition) ?? "lastLocation")
+            ?? .lastLocation
         let fallbackScreen = NSScreen.main ?? pointerScreen ?? screens[0]
         let screen: NSScreen
         if option == .pointer {
@@ -266,13 +275,14 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
 
     private func visibleWindowFrame(for application: NSRunningApplication?) -> CGRect? {
         guard let application,
-              let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]
+            let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+                as? [[String: Any]]
         else { return nil }
         let windowCandidates = windows.compactMap { entry -> ForegroundWindowCandidate? in
             guard (entry[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == application.processIdentifier,
-                  let layer = (entry[kCGWindowLayer as String] as? NSNumber)?.intValue,
-                  let bounds = entry[kCGWindowBounds as String] as? [String: Any],
-                  let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary), rect.width > 0, rect.height > 0
+                let layer = (entry[kCGWindowLayer as String] as? NSNumber)?.intValue,
+                let bounds = entry[kCGWindowBounds as String] as? [String: Any],
+                let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary), rect.width > 0, rect.height > 0
             else { return nil }
             return ForegroundWindowCandidate(
                 ownerProcessID: application.processIdentifier,
@@ -281,11 +291,12 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
                 quartzFrame: rect
             )
         }
-        guard let quartzFrame = Self.foregroundWindowFrame(
+        guard
+            let quartzFrame = Self.foregroundWindowFrame(
                 fromFrontToBack: windowCandidates,
                 ownerProcessID: application.processIdentifier
-              ),
-              let mainScreen = NSScreen.screens.first
+            ),
+            let mainScreen = NSScreen.screens.first
         else { return nil }
         return Self.appKitFrame(fromQuartz: quartzFrame, primaryScreenFrame: mainScreen.frame)
     }
@@ -295,7 +306,9 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
     }
 
     static func clampedSize(_ size: CGSize, to bounds: CGSize) -> CGSize {
-        CGSize(width: min(max(0, size.width), max(0, bounds.width)), height: min(max(0, size.height), max(0, bounds.height)))
+        CGSize(
+            width: min(max(0, size.width), max(0, bounds.width)),
+            height: min(max(0, size.height), max(0, bounds.height)))
     }
 
     static func clampedFrame(_ frame: CGRect, to visible: CGRect) -> CGRect {
@@ -317,10 +330,10 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
     static func preferredScreenIndex(foregroundWindow: CGRect?, pointer: CGPoint, screens: [CGRect]) -> Int? {
         guard !screens.isEmpty else { return nil }
         if let foregroundWindow,
-           let candidate = screens.indices.max(by: {
-               intersectionArea(screens[$0], foregroundWindow) < intersectionArea(screens[$1], foregroundWindow)
-           }),
-           intersectionArea(screens[candidate], foregroundWindow) > 0
+            let candidate = screens.indices.max(by: {
+                intersectionArea(screens[$0], foregroundWindow) < intersectionArea(screens[$1], foregroundWindow)
+            }),
+            intersectionArea(screens[candidate], foregroundWindow) > 0
         {
             return candidate
         }
@@ -373,15 +386,21 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
         removeKeyMonitor()
         localMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, let model = self.model,
-                  Self.shouldHandleKeyEvent(in: event.window, panel: self.panel, isEditing: model.isTextEditorVisible) else { return event }
+                Self.shouldHandleKeyEvent(in: event.window, panel: self.panel, isEditing: model.isTextEditorVisible)
+            else { return event }
             let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
             let command = modifiers.contains(.command)
             let option = modifiers.contains(.option)
             let searchHasFocus = self.panel?.firstResponder is NSTextView
 
-            if event.keyCode == 48, !modifiers.contains(.command), !modifiers.contains(.option), !modifiers.contains(.control) {
-                if modifiers.contains(.shift) { self.panel?.selectPreviousKeyView(nil) }
-                else { self.panel?.selectNextKeyView(nil) }
+            if event.keyCode == 48, !modifiers.contains(.command), !modifiers.contains(.option),
+                !modifiers.contains(.control)
+            {
+                if modifiers.contains(.shift) {
+                    self.panel?.selectPreviousKeyView(nil)
+                } else {
+                    self.panel?.selectNextKeyView(nil)
+                }
                 return nil
             }
 
@@ -406,18 +425,29 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
                 return nil
             }
             if model.isCommandPaletteVisible {
-                if event.keyCode == 126 { model.moveCommandSelection(by: -1); return nil }
-                if event.keyCode == 125 { model.moveCommandSelection(by: 1); return nil }
-                if event.keyCode == 36 || event.keyCode == 76 { model.performSelectedCommand(); return nil }
+                if event.keyCode == 126 {
+                    model.moveCommandSelection(by: -1)
+                    return nil
+                }
+                if event.keyCode == 125 {
+                    model.moveCommandSelection(by: 1)
+                    return nil
+                }
+                if event.keyCode == 36 || event.keyCode == 76 {
+                    model.performSelectedCommand()
+                    return nil
+                }
                 return event
             }
-            if (event.keyCode == 126 || event.keyCode == 125),
-               !command, !option, !modifiers.contains(.control)
+            if event.keyCode == 126 || event.keyCode == 125,
+                !command, !option, !modifiers.contains(.control)
             {
                 model.moveSelection(by: event.keyCode == 126 ? -1 : 1, extending: modifiers.contains(.shift))
                 return nil
             }
-            if command, !searchHasFocus, event.charactersIgnoringModifiers?.lowercased() == "c", let item = model.selectedItem {
+            if command, !searchHasFocus, event.charactersIgnoringModifiers?.lowercased() == "c",
+                let item = model.selectedItem
+            {
                 self.copy(item)
                 return nil
             }
@@ -425,7 +455,7 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
                 Task { await model.deleteSelection() }
                 return nil
             }
-            if (event.keyCode == 36 || event.keyCode == 76), let item = model.selectedItem,
+            if event.keyCode == 36 || event.keyCode == 76, let item = model.selectedItem,
                 !modifiers.contains(.control), !modifiers.contains(.shift), !modifiers.contains(.function)
             {
                 if command || !model.isTextEditorVisible {

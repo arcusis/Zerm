@@ -21,7 +21,9 @@ struct TranscribeFileView: View {
             guard !urls.isEmpty else { return false }
             add(urls)
             return true
-        } isTargeted: { isDropTargeted = $0 }
+        } isTargeted: {
+            isDropTargeted = $0
+        }
         .fileImporter(
             isPresented: $isChoosingFiles,
             allowedContentTypes: [.audio, .movie],

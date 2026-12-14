@@ -37,8 +37,10 @@ struct ModelDownloadNoticeView: View {
             LabeledContent("Required attribution") {
                 Text(LocalizedStringKey(provenance.attribution))
             }
-            Text("This model is made by a third party and downloaded from its official source. Zerm does not own it and is not responsible for it.")
-                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                "This model is made by a third party and downloaded from its official source. Zerm does not own it and is not responsible for it."
+            )
+            .fixedSize(horizontal: false, vertical: true)
             if requiresAgreement {
                 Toggle("I agree to the model license terms.", isOn: $agreed)
             }
@@ -62,7 +64,8 @@ struct ModelDownloadNoticeView: View {
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(!ModelDownloadNoticePolicy.canDownload(assetID: assetID, provenance: provenance, agreed: agreed))
+                .disabled(
+                    !ModelDownloadNoticePolicy.canDownload(assetID: assetID, provenance: provenance, agreed: agreed))
             }
         }
         .padding(24)
@@ -76,7 +79,8 @@ enum ModelDownloadNoticePolicy {
     }
 
     static func requiresNotice(assetID: String, provenance: ModelProvenance) -> Bool {
-        !ModelDownloadAcceptanceStore().hasAccepted(assetID: assetID, licenseVersion: acceptanceVersion(for: provenance))
+        !ModelDownloadAcceptanceStore().hasAccepted(
+            assetID: assetID, licenseVersion: acceptanceVersion(for: provenance))
     }
 
     static func canDownload(assetID: String, provenance: ModelProvenance, agreed: Bool) -> Bool {

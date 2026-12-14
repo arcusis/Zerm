@@ -22,7 +22,8 @@ final class ZermUITests: XCTestCase {
 
         for route in [
             "dashboard", "dictationHistory",
-            "readAloudSpeak", "readAloudHistory", "transcribeFile", "enhancement", "clipboardHistory", "powerModes", "permissions"
+            "readAloudSpeak", "readAloudHistory", "transcribeFile", "enhancement", "clipboardHistory", "powerModes",
+            "permissions",
         ] {
             let link = element("sidebar-\(route)")
             XCTAssertTrue(link.waitForExistence(timeout: 3), "Missing sidebar route \(route)")
@@ -135,16 +136,17 @@ final class ZermUITests: XCTestCase {
             "-selectedHotkey1", "none",
             "-selectedHotkey2", "none",
             "-readAloudHotkey", "none",
-            "-isMiddleClickToggleEnabled", "NO"
+            "-isMiddleClickToggleEnabled", "NO",
         ]
         application.launchEnvironment = [
             "CFFIXED_USER_HOME": isolatedHome.path,
             "HOME": isolatedHome.path,
-            "ZERM_UI_TEST_STORAGE_ROOT": isolatedHome.appendingPathComponent("Application Support", isDirectory: true).path,
+            "ZERM_UI_TEST_STORAGE_ROOT": isolatedHome.appendingPathComponent("Application Support", isDirectory: true)
+                .path,
             "ZERM_UI_TEST_DEFAULTS_SUITE": "com.arcusis.zerm.uitests.\(identifier)",
             "ZERM_UI_TEST_SCENARIO": scenario,
             "ZERM_UI_TEST_RTL": rightToLeft ? "1" : "0",
-            "ZERM_UI_TEST_DISABLE_ANIMATIONS": disablesAnimations ? "1" : "0"
+            "ZERM_UI_TEST_DISABLE_ANIMATIONS": disablesAnimations ? "1" : "0",
         ]
         application.launch()
         XCTAssertEqual(

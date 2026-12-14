@@ -1,5 +1,5 @@
-import Foundation
 import AVFoundation
+import Foundation
 
 /// Plays raw PCM produced by any `TTSProvider` through a single `AVAudioEngine` pipeline.
 ///
@@ -121,16 +121,20 @@ final class TTSPlayer {
 
     private func makeBuffer(_ audio: PreparedAudio) throws -> AVAudioPCMBuffer? {
         let channels = AVAudioChannelCount(audio.channels.count)
-        guard let format = AVAudioFormat(commonFormat: .pcmFormatFloat32,
-                                         sampleRate: audio.sampleRate,
-                                         channels: channels,
-                                         interleaved: false) else {
+        guard
+            let format = AVAudioFormat(
+                commonFormat: .pcmFormatFloat32,
+                sampleRate: audio.sampleRate,
+                channels: channels,
+                interleaved: false)
+        else {
             throw TTSError.badResponse
         }
 
         let frameCount = audio.frameCount
         guard frameCount > 0,
-              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frameCount)) else {
+            let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frameCount))
+        else {
             return nil
         }
         buffer.frameLength = AVAudioFrameCount(frameCount)
@@ -183,6 +187,6 @@ final class TTSPlayer {
             sum += s * s
         }
         let rms = (sum / Float(frames)).squareRoot()
-        return Double(min(1.0, rms * 3.5)) // gain for visual punch
+        return Double(min(1.0, rms * 3.5))  // gain for visual punch
     }
 }

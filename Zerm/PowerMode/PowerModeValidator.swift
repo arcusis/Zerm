@@ -4,9 +4,9 @@ import SwiftUI
 enum PowerModeValidationError: Error, Identifiable {
     case emptyName
     case duplicateName(String)
-    case duplicateAppTrigger(String, String) // (app name, existing power mode name)
-    case duplicateWebsiteTrigger(String, String) // (website, existing power mode name)
-    
+    case duplicateAppTrigger(String, String)  // (app name, existing power mode name)
+    case duplicateWebsiteTrigger(String, String)  // (website, existing power mode name)
+
     var id: String {
         switch self {
         case .emptyName: return "emptyName"
@@ -15,7 +15,7 @@ enum PowerModeValidationError: Error, Identifiable {
         case .duplicateWebsiteTrigger: return "duplicateWebsiteTrigger"
         }
     }
-    
+
     var localizedDescription: String {
         switch self {
         case .emptyName:
@@ -25,68 +25,71 @@ enum PowerModeValidationError: Error, Identifiable {
         case .duplicateAppTrigger(let appName, let powerModeName):
             return String(localized: "The app '\(appName)' is already configured in the '\(powerModeName)' power mode.")
         case .duplicateWebsiteTrigger(let website, let powerModeName):
-            return String(localized: "The website '\(website)' is already configured in the '\(powerModeName)' power mode.")
+            return String(
+                localized: "The website '\(website)' is already configured in the '\(powerModeName)' power mode.")
         }
     }
 }
 
 struct PowerModeValidator {
     private let powerModeManager: PowerModeManager
-    
+
     init(powerModeManager: PowerModeManager) {
         self.powerModeManager = powerModeManager
     }
-    
+
     func validateForSave(config: PowerModeConfig, mode: ConfigurationMode) -> [PowerModeValidationError] {
         var errors: [PowerModeValidationError] = []
-        
+
         if config.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             errors.append(.emptyName)
         }
-        
+
         let isDuplicateName = powerModeManager.configurations.contains { existingConfig in
             if case .edit(let editConfig) = mode, existingConfig.id == editConfig.id {
                 return false
             }
             return existingConfig.name == config.name
         }
-        
+
         if isDuplicateName {
             errors.append(.duplicateName(config.name))
         }
-        
 
-        
         if let appConfigs = config.appConfigs {
             for appConfig in appConfigs {
                 for existingConfig in powerModeManager.configurations {
                     if case .edit(let editConfig) = mode, existingConfig.id == editConfig.id {
                         continue
                     }
-                    
+
                     if let existingAppConfigs = existingConfig.appConfigs,
-                       existingAppConfigs.contains(where: { $0.bundleIdentifier == appConfig.bundleIdentifier }) {
+                        existingAppConfigs.contains(where: { $0.bundleIdentifier == appConfig.bundleIdentifier })
+                    {
                         errors.append(.duplicateAppTrigger(appConfig.appName, existingConfig.name))
                     }
                 }
             }
         }
-        
+
         if let urlConfigs = config.urlConfigs {
             for urlConfig in urlConfigs {
                 for existingConfig in powerModeManager.configurations {
                     if case .edit(let editConfig) = mode, existingConfig.id == editConfig.id {
                         continue
                     }
-                    
+
                     if let existingUrlConfigs = existingConfig.urlConfigs,
-                       existingUrlConfigs.contains(where: { (URLConfig.website($0.url) ?? $0.url) == (URLConfig.website(urlConfig.url) ?? urlConfig.url) }) {
+                        existingUrlConfigs.contains(where: {
+                            (URLConfig.website($0.url) ?? $0.url) == (URLConfig.website(urlConfig.url) ?? urlConfig.url)
+                        })
+                    {
                         errors.append(.duplicateWebsiteTrigger(urlConfig.url, existingConfig.name))
                     }
                 }
             }
         }
-        
+
         return errors
     }
 }
@@ -97,7 +100,7 @@ extension View {
         isPresented: Binding<Bool>
     ) -> some View {
         self.alert(
-            "Cannot Save Power Mode", 
+            "Cannot Save Power Mode",
             isPresented: isPresented,
             actions: {
                 Button("OK", role: .cancel) {}
@@ -111,4 +114,4 @@ extension View {
             }
         )
     }
-} 
+}

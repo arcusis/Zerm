@@ -47,7 +47,8 @@ struct FillerWordsSettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("Remove filler words")
-                InfoTip(String(localized: "Automatically remove filler words like 'uh', 'um', 'hmm' from transcriptions."))
+                InfoTip(
+                    String(localized: "Automatically remove filler words like 'uh', 'um', 'hmm' from transcriptions."))
                 Spacer()
                 Toggle("", isOn: $removeFillerWords)
                     .toggleStyle(.switch)

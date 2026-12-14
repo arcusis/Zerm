@@ -93,7 +93,10 @@ final class ClipboardLibraryModel: ObservableObject {
     }
 
     func reload() async {
-        guard !isLoading else { pendingReload = true; return }
+        guard !isLoading else {
+            pendingReload = true
+            return
+        }
         isLoading = true
         defer { finishLoading() }
         pageCursor = 0
@@ -113,8 +116,7 @@ final class ClipboardLibraryModel: ObservableObject {
                 try await appendPage(query: parsed, replacing: true)
             }
             selectedIDs.formIntersection(Set(items.map(\.id)))
-            if let selectedID = selectedIDs.first { await select(selectedID) }
-            else { detailItem = nil }
+            if let selectedID = selectedIDs.first { await select(selectedID) } else { detailItem = nil }
             errorMessage = nil
         } catch {
             errorMessage = String(localized: "Clipboard history could not be loaded")
@@ -148,11 +150,17 @@ final class ClipboardLibraryModel: ObservableObject {
             let item = try await store.itemWithPayload(id)
             if revision == selectionRevision { detailItem = item }
         } catch {
-            if revision == selectionRevision { detailItem = nil; errorMessage = error.localizedDescription }
+            if revision == selectionRevision {
+                detailItem = nil
+                errorMessage = error.localizedDescription
+            }
         }
     }
 
-    func clearDetail() { selectionRevision += 1; detailItem = nil }
+    func clearDetail() {
+        selectionRevision += 1
+        detailItem = nil
+    }
 
     private func finishLoading() {
         isLoading = false
@@ -167,8 +175,7 @@ final class ClipboardLibraryModel: ObservableObject {
     }
 
     func toggleKind(_ kind: ClipboardItemKind) {
-        if selectedKinds.contains(kind) { selectedKinds.remove(kind) }
-        else { selectedKinds.insert(kind) }
+        if selectedKinds.contains(kind) { selectedKinds.remove(kind) } else { selectedKinds.insert(kind) }
         scheduleSearch()
     }
 
@@ -193,7 +200,9 @@ final class ClipboardLibraryModel: ObservableObject {
     }
 
     func togglePinned(_ value: Bool) async { await updateSelected { try await self.store.pin($0.id, pinned: value) } }
-    func toggleFavorite(_ value: Bool) async { await updateSelected { try await self.store.favorite($0.id, favorite: value) } }
+    func toggleFavorite(_ value: Bool) async {
+        await updateSelected { try await self.store.favorite($0.id, favorite: value) }
+    }
 
     func deleteSelection() async {
         let ids = selectedIDs
@@ -208,8 +217,10 @@ final class ClipboardLibraryModel: ObservableObject {
         let selected = selectedItems
         guard !selected.isEmpty else { return }
         let payloads: [ClipboardItem]
-        do { payloads = try await fullItems(for: selected) }
-        catch { errorMessage = error.localizedDescription; return }
+        do { payloads = try await fullItems(for: selected) } catch {
+            errorMessage = error.localizedDescription
+            return
+        }
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         let pasteboardItems = payloads.flatMap { item -> [NSPasteboardItem] in
@@ -268,7 +279,8 @@ final class ClipboardLibraryModel: ObservableObject {
         let total = try await store.totalCount()
         var additions: [ClipboardItem] = []
         while additions.count < pageSize, pageCursor < total {
-            let batch = try await store.sortedPage(sort.engineSort, ascending: ascending, offset: pageCursor, limit: pageSize)
+            let batch = try await store.sortedPage(
+                sort.engineSort, ascending: ascending, offset: pageCursor, limit: pageSize)
             guard !batch.isEmpty else { break }
             pageCursor += batch.count
             additions.append(contentsOf: applyFilters(batch, query: query))
@@ -280,17 +292,22 @@ final class ClipboardLibraryModel: ObservableObject {
     private func applyFilters(_ rows: [ClipboardItem], query: ClipboardPanelQuery) -> [ClipboardItem] {
         let kinds = selectedKinds.union(query.filters.kinds)
         let apps = query.filters.sourceApps
-        let cutoff: Date? = switch dateFilter {
-        case .anytime: nil
-        case .today: Calendar.current.startOfDay(for: Date())
-        case .week: Calendar.current.date(byAdding: .day, value: -7, to: Date())
-        case .month: Calendar.current.date(byAdding: .month, value: -1, to: Date())
-        }
+        let cutoff: Date? =
+            switch dateFilter {
+            case .anytime: nil
+            case .today: Calendar.current.startOfDay(for: Date())
+            case .week: Calendar.current.date(byAdding: .day, value: -7, to: Date())
+            case .month: Calendar.current.date(byAdding: .month, value: -1, to: Date())
+            }
         return rows.filter { item in
             if !kinds.isEmpty && !kinds.contains(item.kind) { return false }
             let appValues = [item.sourceApp.name, item.sourceApp.bundleIdentifier].compactMap { $0?.localizedLowercase }
-            if let selectedAppName, !appValues.contains(where: { $0.contains(selectedAppName.localizedLowercase) }) { return false }
-            if !apps.isEmpty && !apps.contains(where: { token in appValues.contains(where: { $0.contains(token) }) }) { return false }
+            if let selectedAppName, !appValues.contains(where: { $0.contains(selectedAppName.localizedLowercase) }) {
+                return false
+            }
+            if !apps.isEmpty && !apps.contains(where: { token in appValues.contains(where: { $0.contains(token) }) }) {
+                return false
+            }
             if let cutoff, item.lastCopiedAt < cutoff { return false }
             return true
         }
@@ -302,13 +319,20 @@ final class ClipboardLibraryModel: ObservableObject {
             switch sort {
             case .lastCopy: result = left.lastCopiedAt.compare(right.lastCopiedAt)
             case .firstCopy: result = left.createdAt.compare(right.createdAt)
-            case .copyCount: result = left.useCount == right.useCount ? .orderedSame : (left.useCount < right.useCount ? .orderedAscending : .orderedDescending)
+            case .copyCount:
+                result =
+                    left.useCount == right.useCount
+                    ? .orderedSame : (left.useCount < right.useCount ? .orderedAscending : .orderedDescending)
             case .size:
                 let leftSize = left.payloadSize ?? 0
                 let rightSize = right.payloadSize ?? 0
-                result = leftSize == rightSize ? .orderedSame : (leftSize < rightSize ? .orderedAscending : .orderedDescending)
+                result =
+                    leftSize == rightSize
+                    ? .orderedSame : (leftSize < rightSize ? .orderedAscending : .orderedDescending)
             }
-            if result == .orderedSame { return ascending ? left.id.uuidString < right.id.uuidString : left.id.uuidString > right.id.uuidString }
+            if result == .orderedSame {
+                return ascending ? left.id.uuidString < right.id.uuidString : left.id.uuidString > right.id.uuidString
+            }
             return ascending ? result == .orderedAscending : result == .orderedDescending
         }
     }
@@ -327,11 +351,13 @@ final class ClipboardLibraryModel: ObservableObject {
     private func receive(_ change: ClipboardHistoryChange) async {
         let storeID: UUID
         switch change {
-        case let .inserted(id, _), let .insertedBatch(id, _), let .updated(id, _), let .removed(id, _), let .cleared(id, _): storeID = id
+        case .inserted(let id, _), .insertedBatch(let id, _), .updated(let id, _), .removed(let id, _),
+            .cleared(let id, _):
+            storeID = id
         }
         guard storeID == store.feedStoreID else { return }
         switch change {
-        case let .removed(_, ids), let .cleared(_, ids): selectedIDs.subtract(ids)
+        case .removed(_, let ids), .cleared(_, let ids): selectedIDs.subtract(ids)
         case .inserted, .insertedBatch, .updated: break
         }
         feedRefreshTask?.cancel()

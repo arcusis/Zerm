@@ -10,11 +10,13 @@ struct HardwareFitNotice: View {
         case .good:
             EmptyView()
         case .heavy(let reason):
-            notice(icon: "exclamationmark.triangle.fill", color: .orange,
-                   title: "Heavy for this Mac", detail: reason)
+            notice(
+                icon: "exclamationmark.triangle.fill", color: .orange,
+                title: "Heavy for this Mac", detail: reason)
         case .tooHeavy(let reason):
-            notice(icon: "xmark.octagon.fill", color: .red,
-                   title: "Not supported on this Mac", detail: reason)
+            notice(
+                icon: "xmark.octagon.fill", color: .red,
+                title: "Not supported on this Mac", detail: reason)
         }
     }
 

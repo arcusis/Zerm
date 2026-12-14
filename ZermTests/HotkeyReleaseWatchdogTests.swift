@@ -1,5 +1,6 @@
 import AppKit
 import Testing
+
 @testable import Zerm
 
 @MainActor
@@ -9,10 +10,12 @@ struct HotkeyReleaseWatchdogTests {
         var isDown = true
         var isRecording = true
         var stopCount = 0
-        let watchdog = HotkeyReleaseWatchdog(clock: { now }, sleep: { _ in
-            await Task.yield()
-            now += 0.05
-        })
+        let watchdog = HotkeyReleaseWatchdog(
+            clock: { now },
+            sleep: { _ in
+                await Task.yield()
+                now += 0.05
+            })
 
         watchdog.start(
             isKeyDown: { isDown },
@@ -34,10 +37,12 @@ struct HotkeyReleaseWatchdogTests {
         var now: TimeInterval = 0
         var isDown = true
         var stopCount = 0
-        let watchdog = HotkeyReleaseWatchdog(clock: { now }, sleep: { _ in
-            await Task.yield()
-            now += 0.05
-        })
+        let watchdog = HotkeyReleaseWatchdog(
+            clock: { now },
+            sleep: { _ in
+                await Task.yield()
+                now += 0.05
+            })
         watchdog.start(
             isKeyDown: { isDown },
             onRelease: { _ in stopCount += 1 },
@@ -71,7 +76,8 @@ struct HotkeyReleaseWatchdogTests {
         #expect(HotkeyReleaseWatchdog.isDown(.modifier(.rightOption), flags: .maskAlternate, keyState: keyState))
         let rightOptionFlags = CGEventFlags(rawValue: CGEventFlags.maskAlternate.rawValue | 0x40)
         #expect(!HotkeyReleaseWatchdog.isDown(.modifier(.leftOption), flags: rightOptionFlags, keyState: keyState))
-        #expect(HotkeyReleaseWatchdog.isDown(.modifier(.rightOption), flags: rightOptionFlags, keyState: { _ in false }))
+        #expect(
+            HotkeyReleaseWatchdog.isDown(.modifier(.rightOption), flags: rightOptionFlags, keyState: { _ in false }))
         #expect(HotkeyReleaseWatchdog.isDown(.modifier(.leftCommand), flags: .maskCommand, keyState: keyState))
         #expect(HotkeyReleaseWatchdog.isDown(.key(0x3D), flags: [], keyState: keyState))
         #expect(HotkeyReleaseWatchdog.isDown(.modifier(.fn), flags: .maskSecondaryFn, keyState: { _ in false }))
@@ -82,10 +88,12 @@ struct HotkeyReleaseWatchdogTests {
         var now: TimeInterval = 0.1
         var stopCount = 0
         var releases: [TimeInterval] = []
-        let watchdog = HotkeyReleaseWatchdog(clock: { now }, sleep: { _ in
-            await Task.yield()
-            now += 0.05
-        })
+        let watchdog = HotkeyReleaseWatchdog(
+            clock: { now },
+            sleep: { _ in
+                await Task.yield()
+                now += 0.05
+            })
         watchdog.start(
             isKeyDown: { false },
             onRelease: { releases.append($0) },
@@ -104,18 +112,23 @@ struct HotkeyReleaseWatchdogTests {
         var now: TimeInterval = 0.6
         var isRecording = false
         var stopCount = 0
-        let watchdog = HotkeyReleaseWatchdog(clock: { now }, sleep: { _ in
-            await Task.yield()
-            now += 0.05
-            if now >= 1 { isRecording = true }
-        })
+        let watchdog = HotkeyReleaseWatchdog(
+            clock: { now },
+            sleep: { _ in
+                await Task.yield()
+                now += 0.05
+                if now >= 1 { isRecording = true }
+            })
         watchdog.start(
             isKeyDown: { false },
             onRelease: { _ in #expect(!isRecording) },
             shouldForceStop: { releasedAt in
                 isRecording && HotkeyReleaseWatchdog.isHybridPushToTalk(pressDuration: releasedAt, threshold: 0.5)
             },
-            onForceStop: { stopCount += 1; isRecording = false }
+            onForceStop: {
+                stopCount += 1
+                isRecording = false
+            }
         )
         await settle()
         #expect(stopCount == 1)

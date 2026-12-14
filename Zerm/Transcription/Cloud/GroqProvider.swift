@@ -12,31 +12,34 @@ struct GroqProvider: CloudProvider {
 
     static let endpoint = URL(string: "https://api.groq.com/openai/v1/audio/transcriptions")!
 
-    var models: [CloudModel] {[
-        CloudModel(
-            name: "whisper-large-v3-turbo",
-            displayName: "Whisper Large v3 Turbo (Groq)",
-            description: String(localized: "Whisper Large v3 Turbo model with Groq's lightning-speed inference"),
-            provider: .groq,
-            speed: 0.65,
-            accuracy: 0.95,
-            isMultilingual: true,
-            supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .groq),
-            capabilities: [.prompt, .vocabulary, .languageHint],
-            isRecommended: true
-        ),
-        CloudModel(
-            name: "whisper-large-v3",
-            displayName: "Whisper Large v3 (Groq)",
-            description: String(localized: "Full Whisper Large v3 on Groq, slower than Turbo and slightly more accurate"),
-            provider: .groq,
-            speed: 0.6,
-            accuracy: 0.96,
-            isMultilingual: true,
-            supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .groq),
-            capabilities: [.prompt, .vocabulary, .languageHint]
-        )
-    ]}
+    var models: [CloudModel] {
+        [
+            CloudModel(
+                name: "whisper-large-v3-turbo",
+                displayName: "Whisper Large v3 Turbo (Groq)",
+                description: String(localized: "Whisper Large v3 Turbo model with Groq's lightning-speed inference"),
+                provider: .groq,
+                speed: 0.65,
+                accuracy: 0.95,
+                isMultilingual: true,
+                supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .groq),
+                capabilities: [.prompt, .vocabulary, .languageHint],
+                isRecommended: true
+            ),
+            CloudModel(
+                name: "whisper-large-v3",
+                displayName: "Whisper Large v3 (Groq)",
+                description: String(
+                    localized: "Full Whisper Large v3 on Groq, slower than Turbo and slightly more accurate"),
+                provider: .groq,
+                speed: 0.6,
+                accuracy: 0.96,
+                isMultilingual: true,
+                supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .groq),
+                capabilities: [.prompt, .vocabulary, .languageHint]
+            ),
+        ]
+    }
 
     func transcribe(_ request: CloudTranscriptionRequest) async throws -> String {
         let urlRequest = OpenAICompatibleTranscriptionService.makeURLRequest(endpoint: Self.endpoint, request: request)

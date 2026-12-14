@@ -7,7 +7,7 @@ enum AppDefaults {
             ("clipboardHistoryCopySound", "Pop"),
             ("clipboardHistoryPasteSound", "Purr"),
             ("clipboardHistoryDeleteSound", "Basso"),
-            ("clipboardHistorySelectionSound", "Tink")
+            ("clipboardHistorySelectionSound", "Tink"),
         ].map { ($0.0, $0.1, defaults.object(forKey: $0.0) as? Bool ?? false) }
         defaults.register(defaults: [
             // Onboarding & General
@@ -52,7 +52,7 @@ enum AppDefaults {
                 "com.1password.1password",
                 "com.bitwarden.desktop",
                 "com.apple.keychainaccess",
-                "com.apple.Passwords"
+                "com.apple.Passwords",
             ],
             "clipboardHistorySaveDictations": false,
             "clipboardHistorySounds": false,
@@ -150,7 +150,8 @@ enum AppDefaults {
         // Deep-review defaults: auto language + audio retention on for privacy.
         if defaults.integer(forKey: "ZermFastDefaultsVersion") < 3 {
             if defaults.object(forKey: "SelectedLanguage") as? String == "en"
-                || defaults.object(forKey: "SelectedLanguage") == nil {
+                || defaults.object(forKey: "SelectedLanguage") == nil
+            {
                 defaults.set("auto", forKey: "SelectedLanguage")
             }
             // Only flip audio cleanup on for installs that never customized it.

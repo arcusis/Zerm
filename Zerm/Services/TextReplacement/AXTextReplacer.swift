@@ -1,7 +1,7 @@
-import Foundation
 import AppKit
 import ApplicationServices
 import Carbon
+import Foundation
 import os
 
 /// Swaps already-pasted text for its refined version, in place, without keystrokes.
@@ -20,7 +20,7 @@ enum AXTextReplacer {
     private static let replaceableRoles: Set<String> = [
         kAXTextFieldRole as String,
         kAXTextAreaRole as String,
-        kAXComboBoxRole as String
+        kAXComboBoxRole as String,
     ]
 
     enum Refusal: String, Sendable {
@@ -72,7 +72,8 @@ enum AXTextReplacer {
         AXUIElementSetMessagingTimeout(systemWide, 0.15)
         var focused: CFTypeRef?
         guard AXUIElementCopyAttributeValue(systemWide, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
-              let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() else { return .elementGone }
+            let focused, CFGetTypeID(focused) == AXUIElementGetTypeID()
+        else { return .elementGone }
         // CFEqual, not ==: the latter compares references. Some Chromium and WebKit hosts
         // hand back a fresh wrapper on every query and will compare unequal here — a false
         // negative, which is the safe direction to be wrong in.
@@ -86,13 +87,13 @@ enum AXTextReplacer {
         }
 
         guard AXTextAnchorCapture.isSettable(anchor.element, kAXSelectedTextRangeAttribute as String),
-              AXTextAnchorCapture.isSettable(anchor.element, kAXSelectedTextAttribute as String) else {
+            AXTextAnchorCapture.isSettable(anchor.element, kAXSelectedTextAttribute as String)
+        else {
             return .notSettable
         }
 
         return nil
     }
-
 
     /// Selects the pasted range and writes the refined text over it.
     ///
@@ -105,24 +106,29 @@ enum AXTextReplacer {
         var range = anchor.insertedRange
         guard let rangeValue = AXValueCreate(.cfRange, &range) else { return false }
 
-        guard AXUIElementSetAttributeValue(
-            anchor.element,
-            kAXSelectedTextRangeAttribute as CFString,
-            rangeValue
-        ) == .success else { return false }
+        guard
+            AXUIElementSetAttributeValue(
+                anchor.element,
+                kAXSelectedTextRangeAttribute as CFString,
+                rangeValue
+            ) == .success
+        else { return false }
 
         guard let confirmed = AXTextAnchorCapture.copyRange(anchor.element, kAXSelectedTextRangeAttribute as String),
-              confirmed.location == range.location,
-              confirmed.length == range.length else {
+            confirmed.location == range.location,
+            confirmed.length == range.length
+        else {
             logger.notice("Selection read-back did not match — leaving the pasted text untouched")
             return false
         }
 
-        guard AXUIElementSetAttributeValue(
-            anchor.element,
-            kAXSelectedTextAttribute as CFString,
-            enhanced as CFString
-        ) == .success else { return false }
+        guard
+            AXUIElementSetAttributeValue(
+                anchor.element,
+                kAXSelectedTextAttribute as CFString,
+                enhanced as CFString
+            ) == .success
+        else { return false }
 
         let written = CFRange(location: range.location, length: enhanced.utf16.count)
         if AXTextAnchorCapture.string(in: anchor.element, range: written) != enhanced {

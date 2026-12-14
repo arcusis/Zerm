@@ -26,7 +26,7 @@ enum LanguageDictionary {
             // language hint, so the UI shows these as detected, not as a selectable choice.
             let codes = [
                 "bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "hr", "hu", "it",
-                "lt", "lv", "mt", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "uk"
+                "lt", "lv", "mt", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "uk",
             ]
             var languages = all.filter { codes.contains($0.key) }
             languages["auto"] = "Auto-detect"
@@ -103,7 +103,7 @@ enum LanguageDictionary {
         "zh-HK": "Chinese (Cantonese, Hong Kong)",
         "zh-Hans": "Chinese (Simplified script)",
         "zh-Hant": "Chinese (Traditional script)",
-        "zh-TW": "Chinese (Traditional, Taiwan)"
+        "zh-TW": "Chinese (Traditional, Taiwan)",
     ]
 
     // Apple Native Speech languages in BCP-47 format
@@ -145,7 +145,7 @@ enum LanguageDictionary {
         "pt-PT": "Portuguese (Portugal)",
         "it-IT": "Italian (Italy)",
         "it-CH": "Italian (Switzerland)",
-        "ar-SA": "Arabic (Saudi Arabia)"
+        "ar-SA": "Arabic (Saudi Arabia)",
     ]
 
     static let all: [String: String] = [
@@ -258,6 +258,6 @@ enum LanguageDictionary {
         "yo": "Yoruba",
         "yue": "Cantonese",
         "zh": "Chinese",
-        "zu": "Zulu"
+        "zu": "Zulu",
     ]
 }

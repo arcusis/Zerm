@@ -31,7 +31,8 @@ enum EmptyEnhancementRepair {
             var repaired = 0
             for record in records {
                 guard let enhanced = record.enhancedText,
-                      enhanced.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
+                    enhanced.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                else { continue }
                 record.enhancedText = nil
                 repaired += 1
             }

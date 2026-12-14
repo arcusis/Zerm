@@ -68,7 +68,9 @@ struct PerformanceAnalysisPanelView: View {
 
             HStack(spacing: 10) {
                 summaryPill(icon: "doc.text.fill", value: analysis.totalTranscripts, label: "Total", color: .indigo)
-                summaryPill(icon: "waveform.path.ecg", value: analysis.totalWithTranscriptionData, label: "Analyzable", color: .teal)
+                summaryPill(
+                    icon: "waveform.path.ecg", value: analysis.totalWithTranscriptionData, label: "Analyzable",
+                    color: .teal)
                 summaryPill(icon: "sparkles", value: analysis.totalEnhancedFiles, label: "Enhanced", color: .mint)
             }
         }
@@ -136,7 +138,7 @@ struct PerformanceAnalysisPanelView: View {
 
     private let gridColumns = [
         GridItem(.flexible(), spacing: 12),
-        GridItem(.flexible(), spacing: 12)
+        GridItem(.flexible(), spacing: 12),
     ]
 
     private var transcriptionModelsSection: some View {
@@ -266,14 +268,14 @@ struct PerformanceAnalysisPanelView: View {
 
 private struct MetricCardBackground: View {
     let color: Color
-    
+
     var body: some View {
         RoundedRectangle(cornerRadius: 12)
             .fill(
                 LinearGradient(
                     gradient: Gradient(stops: [
                         .init(color: color.opacity(0.15), location: 0),
-                        .init(color: Color(NSColor.windowBackgroundColor).opacity(0.1), location: 0.6)
+                        .init(color: Color(NSColor.windowBackgroundColor).opacity(0.1), location: 0.6),
                     ]),
                     startPoint: .top,
                     endPoint: .bottom
@@ -285,7 +287,7 @@ private struct MetricCardBackground: View {
                         LinearGradient(
                             gradient: Gradient(colors: [
                                 Color(NSColor.quaternaryLabelColor).opacity(0.3),
-                                Color(NSColor.quaternaryLabelColor).opacity(0.1)
+                                Color(NSColor.quaternaryLabelColor).opacity(0.1),
                             ]),
                             startPoint: .top,
                             endPoint: .bottom

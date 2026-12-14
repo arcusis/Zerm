@@ -54,7 +54,7 @@ enum TTSProviderRegistry {
         ElevenLabsTTSProvider(),
         GeminiTTSProvider(),
         OpenAITTSProvider(),
-        CartesiaTTSProvider()
+        CartesiaTTSProvider(),
     ]
 
     static func provider(for kind: TTSProviderKind) -> (any TTSProvider)? {

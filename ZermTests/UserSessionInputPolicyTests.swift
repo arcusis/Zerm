@@ -1,5 +1,6 @@
 import CoreGraphics
 import Testing
+
 @testable import Zerm
 
 /// Global shortcuts must not start dictation on a locked or switched-away session (#352).
@@ -7,7 +8,7 @@ struct UserSessionInputPolicyTests {
 
     private let unlocked: [String: Any] = [
         kCGSessionOnConsoleKey as String: true,
-        kCGSessionLoginDoneKey as String: true
+        kCGSessionLoginDoneKey as String: true,
     ]
 
     @Test func anUnlockedConsoleSessionAllowsShortcuts() {

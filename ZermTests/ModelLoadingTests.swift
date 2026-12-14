@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import Testing
+
 @testable import Zerm
 
 /// Counts context loads; contexts are empty, so nothing touches whisper.cpp.

@@ -37,11 +37,12 @@ final class BlueModelManager: ObservableObject {
     }
 
     func refreshInstalled() {
-        isInstalled = BlueModelCatalog.files.allSatisfy { file in
-            let url = packageDirectory.appendingPathComponent(file.path)
-            guard let data = try? Data(contentsOf: url) else { return false }
-            return Self.sha256(data) == file.sha256
-        } && EspeakDataSupport.containsData(in: modelsDirectory)
+        isInstalled =
+            BlueModelCatalog.files.allSatisfy { file in
+                let url = packageDirectory.appendingPathComponent(file.path)
+                guard let data = try? Data(contentsOf: url) else { return false }
+                return Self.sha256(data) == file.sha256
+            } && EspeakDataSupport.containsData(in: modelsDirectory)
     }
 
     func download() async {
@@ -51,7 +52,11 @@ final class BlueModelManager: ObservableObject {
         pauseRequested = false
         let state = ModelDownloadState(phase: .downloading)
         try? stateStore.save(state, for: Self.packageName)
-        defer { isDownloading = false; downloadProgress = nil; activeFile = nil }
+        defer {
+            isDownloading = false
+            downloadProgress = nil
+            activeFile = nil
+        }
 
         do {
             try FileManager.default.createDirectory(at: packageDirectory, withIntermediateDirectories: true)
@@ -70,7 +75,8 @@ final class BlueModelManager: ObservableObject {
                 let progressFormat = String(localized: "Downloading Blue model %lld of %lld…")
                 statusText = String.localizedStringWithFormat(progressFormat, index + 1, missingFiles.count)
                 let destination = packageDirectory.appendingPathComponent(file.path)
-                try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try FileManager.default.createDirectory(
+                    at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
                 let temporary = try await downloadFile(
                     file,
                     overallStart: Double(index) / Double(max(1, missingFiles.count)),
@@ -85,16 +91,20 @@ final class BlueModelManager: ObservableObject {
                 try FileManager.default.moveItem(at: temporary, to: destination)
                 downloadFraction = Double(index + 1) / Double(max(1, missingFiles.count))
                 downloadProgress = downloadFraction
-                try? stateStore.save(ModelDownloadState(phase: .downloading, fractionCompleted: downloadFraction), for: Self.packageName)
+                try? stateStore.save(
+                    ModelDownloadState(phase: .downloading, fractionCompleted: downloadFraction), for: Self.packageName)
             }
             if !EspeakDataSupport.containsData(in: modelsDirectory) {
                 let archive = packageDirectory.appendingPathComponent(BlueModelCatalog.espeakDataArchive.path)
-                let destination = packageDirectory.appendingPathComponent(EspeakDataSupport.directoryName, isDirectory: true)
+                let destination = packageDirectory.appendingPathComponent(
+                    EspeakDataSupport.directoryName, isDirectory: true)
                 try EspeakDataSupport.extractTarBz2(at: archive, into: modelsDirectory, destination: destination)
                 try? FileManager.default.removeItem(at: archive)
             }
             refreshInstalled()
-            guard isInstalled else { throw TTSError.notAvailable(String(localized: "Blue model download is incomplete.")) }
+            guard isInstalled else {
+                throw TTSError.notAvailable(String(localized: "Blue model download is incomplete."))
+            }
             statusText = nil
             try? stateStore.save(ModelDownloadState(phase: .completed, fractionCompleted: 1), for: Self.packageName)
         } catch is CancellationError {
@@ -102,11 +112,16 @@ final class BlueModelManager: ObservableObject {
             statusText = isPaused ? String(localized: "Paused") : String(localized: "Download cancelled")
             let fraction = downloadProgress ?? downloadFraction
             downloadFraction = fraction
-            try? stateStore.save(ModelDownloadState(phase: isPaused ? .paused : .queued, fractionCompleted: fraction), for: Self.packageName)
+            try? stateStore.save(
+                ModelDownloadState(phase: isPaused ? .paused : .queued, fractionCompleted: fraction),
+                for: Self.packageName)
         } catch {
             statusText = error.localizedDescription
             logger.error("Blue model download failed: \(error.localizedDescription, privacy: .public)")
-            try? stateStore.save(ModelDownloadState(phase: .failed, fractionCompleted: downloadFraction, message: error.localizedDescription), for: Self.packageName)
+            try? stateStore.save(
+                ModelDownloadState(
+                    phase: .failed, fractionCompleted: downloadFraction, message: error.localizedDescription),
+                for: Self.packageName)
         }
     }
 
@@ -140,12 +155,15 @@ final class BlueModelManager: ObservableObject {
 
     func synthesize(text: String, language: String, speed: Double) async throws -> TTSAudio {
         guard isInstalled else {
-            throw TTSError.notAvailable(String(localized: "Download Blue v2 in Read Aloud settings before using this voice."))
+            throw TTSError.notAvailable(
+                String(localized: "Download Blue v2 in Read Aloud settings before using this voice."))
         }
-        let engine = engine ?? BlueEngine(
-            modelDirectory: packageDirectory,
-            dataDirectory: EspeakDataSupport.dataDirectory(in: modelsDirectory)
-        )
+        let engine =
+            engine
+            ?? BlueEngine(
+                modelDirectory: packageDirectory,
+                dataDirectory: EspeakDataSupport.dataDirectory(in: modelsDirectory)
+            )
         self.engine = engine
         return try await engine.synthesize(text: text, language: language, speed: speed)
     }
@@ -157,14 +175,19 @@ final class BlueModelManager: ObservableObject {
         let resumeStore = self.resumeStore
         let downloadLogger = logger
         return try await withCheckedThrowingContinuation { continuation in
-            let completion: @Sendable (URL?, URLResponse?, Error?) -> Void = { [weak self, stagingDirectory, resumeStore, downloadLogger] location, response, error in
+            let completion: @Sendable (URL?, URLResponse?, Error?) -> Void = {
+                [weak self, stagingDirectory, resumeStore, downloadLogger] location, response, error in
                 Task { @MainActor in self?.downloadTask = nil }
                 if let error {
-                    continuation.resume(throwing: (error as NSError).code == NSURLErrorCancelled ? CancellationError() : error)
+                    continuation.resume(
+                        throwing: (error as NSError).code == NSURLErrorCancelled ? CancellationError() : error)
                     return
                 }
-                guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode), let location else {
-                    downloadLogger.error("Blue download response rejected: file=\(file.path, privacy: .public) status=\((response as? HTTPURLResponse)?.statusCode ?? -1, privacy: .public) hasLocation=\(location != nil, privacy: .public)")
+                guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode), let location
+                else {
+                    downloadLogger.error(
+                        "Blue download response rejected: file=\(file.path, privacy: .public) status=\((response as? HTTPURLResponse)?.statusCode ?? -1, privacy: .public) hasLocation=\(location != nil, privacy: .public)"
+                    )
                     continuation.resume(throwing: TTSError.badResponse)
                     return
                 }
@@ -172,14 +195,17 @@ final class BlueModelManager: ObservableObject {
                 do {
                     try FileManager.default.moveItem(at: location, to: stagedFile)
                 } catch {
-                    downloadLogger.error("Blue download staging failed: file=\(file.path, privacy: .public) error=\(error.localizedDescription, privacy: .public)")
+                    downloadLogger.error(
+                        "Blue download staging failed: file=\(file.path, privacy: .public) error=\(error.localizedDescription, privacy: .public)"
+                    )
                     continuation.resume(throwing: TTSError.badResponse)
                     return
                 }
                 resumeStore.remove(for: fileID)
                 continuation.resume(returning: stagedFile)
             }
-            let task = resumeData.map { URLSession.shared.downloadTask(withResumeData: $0, completionHandler: completion) }
+            let task =
+                resumeData.map { URLSession.shared.downloadTask(withResumeData: $0, completionHandler: completion) }
                 ?? URLSession.shared.downloadTask(with: file.url, completionHandler: completion)
             self.downloadTask = task
             self.progressObservation = task.progress.observe(\.fractionCompleted) { [weak self] progress, _ in

@@ -1,6 +1,6 @@
-import SwiftUI
 import AppKit
 import OSLog
+import SwiftUI
 
 class WindowManager: NSObject {
     static let shared = WindowManager()
@@ -28,7 +28,9 @@ class WindowManager: NSObject {
         }
         logger.notice("configureWindow: registering main window")
 
-        let requiredStyleMask: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+        let requiredStyleMask: NSWindow.StyleMask = [
+            .titled, .closable, .miniaturizable, .resizable, .fullSizeContentView,
+        ]
         window.styleMask.formUnion(requiredStyleMask)
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
@@ -62,7 +64,9 @@ class WindowManager: NSObject {
         // here races MenuBarManager's hideMainWindow(). If we're .accessory, keep the window
         // hidden; it is shown with .regular policy when opened from the menu bar.
         if NSApplication.shared.activationPolicy() == .accessory {
-            logger.notice("configureWindow: app is .accessory (menu-bar-only) — keeping main window hidden to avoid an unfocusable window")
+            logger.notice(
+                "configureWindow: app is .accessory (menu-bar-only) — keeping main window hidden to avoid an unfocusable window"
+            )
             window.orderOut(nil)
         } else {
             window.orderFrontRegardless()
@@ -142,7 +146,9 @@ class WindowManager: NSObject {
             let frame = window.frame
             let onAnyScreen = NSScreen.screens.contains { $0.visibleFrame.intersects(frame) }
             if !onAnyScreen {
-                logger.notice("applyInitialPlacement: saved frame \(NSStringFromRect(frame)) is off all screens — centering on main")
+                logger.notice(
+                    "applyInitialPlacement: saved frame \(NSStringFromRect(frame)) is off all screens — centering on main"
+                )
                 centerOnMainScreen(window)
                 window.saveFrame(usingName: Self.mainWindowAutosaveName)
             }
@@ -189,13 +195,17 @@ class WindowManager: NSObject {
         let x = screenFrame.origin.x + (screenFrame.width - windowSize.width) / 2
         let y = screenFrame.origin.y + (screenFrame.height - windowSize.height) / 2
         window.setFrameOrigin(NSPoint(x: x, y: y))
-        logger.notice("centerOnMainScreen: positioned at (\(x, privacy: .public), \(y, privacy: .public)) on \(screen.localizedName, privacy: .public)")
+        logger.notice(
+            "centerOnMainScreen: positioned at (\(x, privacy: .public), \(y, privacy: .public)) on \(screen.localizedName, privacy: .public)"
+        )
     }
 
     private func resolveMainWindow() -> NSWindow? {
         if let window = mainWindow { return window }
 
-        logger.notice("resolveMainWindow: weak ref is nil, searching \(NSApplication.shared.windows.count, privacy: .public) windows")
+        logger.notice(
+            "resolveMainWindow: weak ref is nil, searching \(NSApplication.shared.windows.count, privacy: .public) windows"
+        )
 
         if let window = NSApplication.shared.windows.first(where: {
             $0.identifier == Self.mainWindowIdentifier
@@ -214,7 +224,8 @@ class WindowManager: NSObject {
 extension WindowManager: NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         guard let window = notification.object as? NSWindow,
-              window.identifier == Self.mainWindowIdentifier else { return }
+            window.identifier == Self.mainWindowIdentifier
+        else { return }
         logger.notice("windowWillClose: clearing main window reference")
         window.orderOut(nil)
         mainWindow = nil
@@ -223,7 +234,8 @@ extension WindowManager: NSWindowDelegate {
 
     func windowDidBecomeKey(_ notification: Notification) {
         guard let window = notification.object as? NSWindow,
-              window.identifier == Self.mainWindowIdentifier else { return }
+            window.identifier == Self.mainWindowIdentifier
+        else { return }
         NSApplication.shared.activate(ignoringOtherApps: true)
     }
 }

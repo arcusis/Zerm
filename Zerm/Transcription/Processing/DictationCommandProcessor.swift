@@ -40,12 +40,16 @@ enum DictationCommandProcessor {
                 let prefix = ns.substring(to: cut)
                 if let lastBreak = prefix.lastIndex(where: { ".!?\n".contains($0) }) {
                     let keep = String(prefix[...lastBreak]).trimmingCharacters(in: .whitespaces)
-                    let afterRange = NSRange(location: match.range.upperBound, length: ns.length - match.range.upperBound)
+                    let afterRange = NSRange(
+                        location: match.range.upperBound, length: ns.length - match.range.upperBound)
                     let after = afterRange.length > 0 ? ns.substring(with: afterRange) : ""
                     result = (keep + " " + after).trimmingCharacters(in: .whitespacesAndNewlines)
                 } else {
-                    let afterRange = NSRange(location: match.range.upperBound, length: ns.length - match.range.upperBound)
-                    result = afterRange.length > 0 ? ns.substring(with: afterRange).trimmingCharacters(in: .whitespacesAndNewlines) : ""
+                    let afterRange = NSRange(
+                        location: match.range.upperBound, length: ns.length - match.range.upperBound)
+                    result =
+                        afterRange.length > 0
+                        ? ns.substring(with: afterRange).trimmingCharacters(in: .whitespacesAndNewlines) : ""
                 }
             }
         }
@@ -53,7 +57,8 @@ enum DictationCommandProcessor {
         for item in replacements {
             if let regex = try? NSRegularExpression(pattern: item.pattern) {
                 let range = NSRange(result.startIndex..., in: result)
-                result = regex.stringByReplacingMatches(in: result, options: [], range: range, withTemplate: item.replacement)
+                result = regex.stringByReplacingMatches(
+                    in: result, options: [], range: range, withTemplate: item.replacement)
             }
         }
 

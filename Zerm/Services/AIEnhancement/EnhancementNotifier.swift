@@ -69,7 +69,10 @@ final class EnhancementNotifier {
             return Message(title: title(for: reason), opensSettings: true)
         case .failed(.providerUnreachable(let provider)):
             return Message(
-                title: String(localized: "Enhancement failed: \(provider.rawValue) is not running or cannot be reached. Your original text was kept."),
+                title: String(
+                    localized:
+                        "Enhancement failed: \(provider.rawValue) is not running or cannot be reached. Your original text was kept."
+                ),
                 opensSettings: true
             )
         case .failed(.timeout):
@@ -88,7 +91,10 @@ final class EnhancementNotifier {
             return nil
         case .rejected:
             return Message(
-                title: String(localized: "Enhancement discarded because it changed the language or the wording too much. Your original text was kept."),
+                title: String(
+                    localized:
+                        "Enhancement discarded because it changed the language or the wording too much. Your original text was kept."
+                ),
                 opensSettings: false
             )
         }
@@ -99,15 +105,22 @@ final class EnhancementNotifier {
         case .onDeviceModelMissing(let modelName):
             return String(localized: "Enhancement skipped: download \(modelName) in Enhancement settings.")
         case .apiKeyMissing(let provider):
-            return String(localized: "Enhancement skipped: add an API key for \(provider.rawValue) in Enhancement settings.")
+            return String(
+                localized: "Enhancement skipped: add an API key for \(provider.rawValue) in Enhancement settings.")
         case .modelMissing(let provider):
-            return String(localized: "Enhancement skipped: choose a model for \(provider.rawValue) in Enhancement settings.")
+            return String(
+                localized: "Enhancement skipped: choose a model for \(provider.rawValue) in Enhancement settings.")
         case .endpointInvalid(let provider):
-            return String(localized: "Enhancement skipped: check the server address for \(provider.rawValue) in Enhancement settings.")
+            return String(
+                localized:
+                    "Enhancement skipped: check the server address for \(provider.rawValue) in Enhancement settings.")
         case .commandMissing:
             return String(localized: "Enhancement skipped: set up the Local CLI command in Enhancement settings.")
         case .transcriptionOnlyProvider(let provider):
-            return String(localized: "Enhancement skipped: \(provider.rawValue) only transcribes. Choose an enhancement provider in Enhancement settings.")
+            return String(
+                localized:
+                    "Enhancement skipped: \(provider.rawValue) only transcribes. Choose an enhancement provider in Enhancement settings."
+            )
         case .promptMissing:
             return String(localized: "Enhancement skipped: no enhancement prompt is available.")
         }
@@ -133,9 +146,12 @@ final class EnhancementNotifier {
             title: message.title,
             type: .warning,
             duration: 5.0,
-            actionButton: (label: String(localized: "Open Enhancement"), action: {
-                MenuBarManager.shared?.openMainWindowAndNavigate(to: "Enhancement")
-            })
+            actionButton: (
+                label: String(localized: "Open Enhancement"),
+                action: {
+                    MenuBarManager.shared?.openMainWindowAndNavigate(to: "Enhancement")
+                }
+            )
         )
     }
 }

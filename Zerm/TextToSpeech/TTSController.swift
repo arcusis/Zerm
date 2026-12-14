@@ -5,7 +5,8 @@ import os
 
 extension KeyboardShortcuts.Name {
     // Ships with a sensible default (⌃⌥R) so Read Aloud works out of the box; the user can rebind it.
-    static let readSelectedTextAloud = Self("readSelectedTextAloud", initial: .init(.r, modifiers: [.control, .option]))
+    static let readSelectedTextAloud = Self(
+        "readSelectedTextAloud", initial: .init(.r, modifiers: [.control, .option]))
 }
 
 /// Orchestrates the Read Aloud feature: hotkey → fetch selected text → synthesize → play.
@@ -93,8 +94,9 @@ final class TTSController: ObservableObject {
     /// Reads whatever text is currently selected system-wide.
     private func fetchAndSpeak(generation: Int) async {
         guard let raw = await SelectedTextService.fetchSelectedText(),
-              generation == sessionGeneration,
-              !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            generation == sessionGeneration,
+            !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else {
             if generation == sessionGeneration {
                 endSession(String(localized: "No text selected"), beep: true)
             }
@@ -108,7 +110,8 @@ final class TTSController: ObservableObject {
         guard generation == sessionGeneration else { return }
         let playbackPathStartedAt = ContinuousClock.now
         guard let provider = TTSProviderRegistry.provider(for: TTSSettings.providerKind) else {
-            endSession(String(localized: "No speech provider selected"), beep: true); return
+            endSession(String(localized: "No speech provider selected"), beep: true)
+            return
         }
 
         var apiKey = ""
@@ -123,7 +126,8 @@ final class TTSController: ObservableObject {
 
         guard let configuredVoice = TTSSettings.resolvedVoice(for: provider) else {
             let format = String(localized: "No voice available for %@")
-            endSession(String.localizedStringWithFormat(format, provider.displayName), beep: true); return
+            endSession(String.localizedStringWithFormat(format, provider.displayName), beep: true)
+            return
         }
 
         let speed = TTSSettings.speed
@@ -148,7 +152,9 @@ final class TTSController: ObservableObject {
                 return
             } catch {
                 guard generation == sessionGeneration else { return }
-                logger.error("AI Read Aloud mode \(mode.rawValue, privacy: .public) fell back to exact reading: \(error.localizedDescription, privacy: .public)")
+                logger.error(
+                    "AI Read Aloud mode \(mode.rawValue, privacy: .public) fell back to exact reading: \(error.localizedDescription, privacy: .public)"
+                )
                 notify(String(localized: "AI rewrite unavailable — reading the selection exactly"))
                 spokenMode = .exact
                 spokenText = prepareInstantText(from: text)
@@ -215,10 +221,12 @@ final class TTSController: ObservableObject {
                 try await player.enqueue(audio)
                 if !startedPlaying {
                     startedPlaying = true
-                    recorderUIManager?.markSpeechPlaying()   // first chunk → live audio bars
+                    recorderUIManager?.markSpeechPlaying()  // first chunk → live audio bars
                     let elapsed = playbackPathStartedAt.duration(to: .now).components
                     let latency = Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18
-                    logger.info("Read Aloud first audio enqueued: provider=\(spokenProvider.kind.rawValue, privacy: .public) latency=\(latency, privacy: .public)s")
+                    logger.info(
+                        "Read Aloud first audio enqueued: provider=\(spokenProvider.kind.rawValue, privacy: .public) latency=\(latency, privacy: .public)s"
+                    )
                 }
             }
             player.finishEnqueueing()

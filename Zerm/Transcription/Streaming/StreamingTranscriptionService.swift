@@ -53,7 +53,10 @@ class StreamingTranscriptionService {
     private let fluidAudioService: FluidAudioTranscriptionService?
     private var onPartialTranscript: ((String) -> Void)?
 
-    init(modelContext: ModelContext, fluidAudioService: FluidAudioTranscriptionService? = nil, onPartialTranscript: ((String) -> Void)? = nil) {
+    init(
+        modelContext: ModelContext, fluidAudioService: FluidAudioTranscriptionService? = nil,
+        onPartialTranscript: ((String) -> Void)? = nil
+    ) {
         self.modelContext = modelContext
         self.fluidAudioService = fluidAudioService
         self.onPartialTranscript = onPartialTranscript
@@ -193,7 +196,8 @@ class StreamingTranscriptionService {
             return FluidAudioStreamingProvider(fluidAudioService: fluidAudioService)
         }
         guard let cloudProvider = CloudProviderRegistry.provider(for: model.provider),
-              let streamingProvider = cloudProvider.makeStreamingProvider(modelContext: modelContext) else {
+            let streamingProvider = cloudProvider.makeStreamingProvider(modelContext: modelContext)
+        else {
             throw StreamingTranscriptionError.unsupportedProvider(model.provider.rawValue)
         }
         return streamingProvider
@@ -338,7 +342,7 @@ class StreamingTranscriptionService {
             }
 
             group.addTask {
-                try? await Task.sleep(nanoseconds: 30_000_000_000) // 30 seconds
+                try? await Task.sleep(nanoseconds: 30_000_000_000)  // 30 seconds
                 return false
             }
 
@@ -357,7 +361,9 @@ class StreamingTranscriptionService {
         }
 
         if !receivedInTime {
-            logger.warning("Streaming commit timed out (segments=\(self.committedSegments.count, privacy: .public)) — forcing batch fallback")
+            logger.warning(
+                "Streaming commit timed out (segments=\(self.committedSegments.count, privacy: .public)) — forcing batch fallback"
+            )
             throw StreamingTranscriptionError.timeout
         }
 

@@ -13,7 +13,10 @@ class TranscriptionModelManager: ObservableObject {
 
     private let logger = Logger(subsystem: "com.arcusis.zerm", category: "TranscriptionModelManager")
 
-    init(whisperModelManager: WhisperModelManager, fluidAudioModelManager: FluidAudioModelManager, sherpaOnnxModelManager: SherpaOnnxModelManager? = nil) {
+    init(
+        whisperModelManager: WhisperModelManager, fluidAudioModelManager: FluidAudioModelManager,
+        sherpaOnnxModelManager: SherpaOnnxModelManager? = nil
+    ) {
         self.whisperModelManager = whisperModelManager
         self.fluidAudioModelManager = fluidAudioModelManager
         self.sherpaOnnxModelManager = sherpaOnnxModelManager ?? SherpaOnnxModelManager()
@@ -67,7 +70,8 @@ class TranscriptionModelManager: ObservableObject {
 
     func loadCurrentTranscriptionModel() {
         if let savedModelName = UserDefaults.standard.string(forKey: "CurrentTranscriptionModel"),
-           let savedModel = allAvailableModels.first(where: { $0.name == savedModelName }) {
+            let savedModel = allAvailableModels.first(where: { $0.name == savedModelName })
+        {
             currentTranscriptionModel = savedModel
         }
     }
@@ -102,7 +106,8 @@ class TranscriptionModelManager: ObservableObject {
         allAvailableModels = models
 
         if let currentName = currentModelName,
-           let updatedModel = allAvailableModels.first(where: { $0.name == currentName }) {
+            let updatedModel = allAvailableModels.first(where: { $0.name == currentName })
+        {
             setDefaultTranscriptionModel(updatedModel)
         }
     }

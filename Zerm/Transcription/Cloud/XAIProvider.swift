@@ -11,7 +11,7 @@ struct XAIProvider: CloudProvider {
     let languageCodes: [String]? = [
         "ar", "cs", "da", "nl", "en", "fil", "fr", "de", "hi", "id",
         "it", "ja", "ko", "mk", "ms", "fa", "pl", "pt", "ro", "ru",
-        "es", "sv", "th", "tr", "vi"
+        "es", "sv", "th", "tr", "vi",
     ]
     let includesAutoDetect: Bool = true
     let documentationURL = URL(string: "https://docs.x.ai/developers/model-capabilities/audio/speech-to-text")!
@@ -19,21 +19,26 @@ struct XAIProvider: CloudProvider {
 
     private static let endpoint = URL(string: "https://api.x.ai/v1/stt")!
 
-    var models: [CloudModel] {[
-        CloudModel(
-            name: "grok-stt",
-            displayName: "Grok (xAI)",
-            description: String(localized: "xAI's Grok speech-to-text with real-time streaming and batch transcription. Does not support Hebrew."),
-            provider: .xai,
-            speed: 0.99,
-            accuracy: 0.98,
-            isMultilingual: true,
-            supportsStreaming: true,
-            supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .xai),
-            capabilities: [.vocabulary, .languageHint, .diarization],
-            isRecommended: true
-        )
-    ]}
+    var models: [CloudModel] {
+        [
+            CloudModel(
+                name: "grok-stt",
+                displayName: "Grok (xAI)",
+                description: String(
+                    localized:
+                        "xAI's Grok speech-to-text with real-time streaming and batch transcription. Does not support Hebrew."
+                ),
+                provider: .xai,
+                speed: 0.99,
+                accuracy: 0.98,
+                isMultilingual: true,
+                supportsStreaming: true,
+                supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .xai),
+                capabilities: [.vocabulary, .languageHint, .diarization],
+                isRecommended: true
+            )
+        ]
+    }
 
     func transcribe(_ request: CloudTranscriptionRequest) async throws -> String {
         let (data, _) = try await CloudHTTP.send(Self.makeURLRequest(request), timeout: request.timeout)

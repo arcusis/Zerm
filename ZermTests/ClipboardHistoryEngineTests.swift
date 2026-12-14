@@ -3,6 +3,7 @@ import CoreImage
 import CoreImage.CIFilterBuiltins
 import Foundation
 import Testing
+
 @testable import Zerm
 
 @Suite(.serialized)
@@ -13,9 +14,15 @@ struct ClipboardHistoryEngineTests {
         #expect(!ClipboardDetection.isEmail("person@localhost"))
         #expect(ClipboardDetection.isURL("https://example.org/path"))
         #expect(ClipboardDetection.isURL("custom://host/item"))
-        #expect(ClipboardItem.capture(representations: [Self.text("mailto:person@example.org")], sourceApp: Self.source)?.kind == .email)
+        #expect(
+            ClipboardItem.capture(representations: [Self.text("mailto:person@example.org")], sourceApp: Self.source)?
+                .kind == .email)
         #expect(!ClipboardDetection.isURL("example.org"))
-        for color in ["#abc", "#abcd", "#aabbcc", "#aabbccdd", "rgb(1, 2, 3)", "rgb(1 2 3 / 50%)", "rgba(1,2,3,0.5)", "hsl(120 50% 40%)", "hsla(120,50%,40%,.5)", "hwb(120 10% 20%)", "lab(50% 10 20)", "lch(50% 30 20)", "oklab(50% .1 .2)", "oklch(50% .1 20)", "red"] {
+        for color in [
+            "#abc", "#abcd", "#aabbcc", "#aabbccdd", "rgb(1, 2, 3)", "rgb(1 2 3 / 50%)", "rgba(1,2,3,0.5)",
+            "hsl(120 50% 40%)", "hsla(120,50%,40%,.5)", "hwb(120 10% 20%)", "lab(50% 10 20)", "lch(50% 30 20)",
+            "oklab(50% .1 .2)", "oklch(50% .1 20)", "red",
+        ] {
             #expect(ClipboardDetection.colorToken(in: color) != nil)
         }
         #expect(ClipboardDetection.colorToken(in: "#xyz") == nil)
@@ -27,9 +34,15 @@ struct ClipboardHistoryEngineTests {
 
     @Test func clipboardKindDetectionSkipsWhitespaceAndDistinguishesTextKinds() throws {
         #expect(ClipboardItem.capture(representations: [Self.text(" \n\t")], sourceApp: Self.source) == nil)
-        #expect(ClipboardItem.capture(representations: [Self.text("reader@example.org")], sourceApp: Self.source)?.kind == .email)
-        #expect(ClipboardItem.capture(representations: [Self.text("https://example.org")], sourceApp: Self.source)?.kind == .url)
-        #expect(ClipboardItem.capture(representations: [Self.text("oklch(40% .2 10)")], sourceApp: Self.source)?.kind == .color)
+        #expect(
+            ClipboardItem.capture(representations: [Self.text("reader@example.org")], sourceApp: Self.source)?.kind
+                == .email)
+        #expect(
+            ClipboardItem.capture(representations: [Self.text("https://example.org")], sourceApp: Self.source)?.kind
+                == .url)
+        #expect(
+            ClipboardItem.capture(representations: [Self.text("oklch(40% .2 10)")], sourceApp: Self.source)?.kind
+                == .color)
     }
 
     @Test func transformsHaveStableUniqueIDsAndDeterministicResults() {
@@ -66,9 +79,10 @@ struct ClipboardHistoryEngineTests {
     @Test func imageTextIndexIsEncryptedSearchableAndSurvivesReload() async throws {
         try await Self.withStore { store, context in
             let image = try #require(Self.textImage("Zerm searchable image text"))
-            let item = try #require(ClipboardItem.capture(
-                representations: [ClipboardRepresentation(type: "public.png", data: image)], sourceApp: Self.source
-            ))
+            let item = try #require(
+                ClipboardItem.capture(
+                    representations: [ClipboardRepresentation(type: "public.png", data: image)], sourceApp: Self.source
+                ))
             let saved = try await store.capture(item)
             await store.indexImageText(saved.id)
             #expect(try await store.search(text: "searchable image", kind: .image).first?.id == saved.id)
@@ -87,7 +101,8 @@ struct ClipboardHistoryEngineTests {
 
     @Test func tagsAreManyToManySearchableAndDeleteUntags() async throws {
         try await Self.withStore { store, context in
-            let item = try #require(ClipboardItem.capture(representations: [Self.text("tagged content")], sourceApp: Self.source))
+            let item = try #require(
+                ClipboardItem.capture(representations: [Self.text("tagged content")], sourceApp: Self.source))
             let saved = try await store.capture(item)
             let one = try await store.createTag(name: "Work", colorHex: "#123456")
             let two = try await store.createTag(name: "Later")
@@ -117,9 +132,12 @@ struct ClipboardHistoryEngineTests {
             defaults.set(true, forKey: ClipboardHistorySettings.Keys.keepFavoritesOnClear)
             defaults.set(true, forKey: ClipboardHistorySettings.Keys.keepTaggedOnClear)
             let old = Date(timeIntervalSince1970: 1_000)
-            let plain = try #require(ClipboardItem.capture(representations: [Self.text("old")], sourceApp: Self.source, createdAt: old))
-            let favorite = try #require(ClipboardItem.capture(representations: [Self.text("fav")], sourceApp: Self.source, createdAt: old))
-            let tagged = try #require(ClipboardItem.capture(representations: [Self.text("tag")], sourceApp: Self.source, createdAt: old))
+            let plain = try #require(
+                ClipboardItem.capture(representations: [Self.text("old")], sourceApp: Self.source, createdAt: old))
+            let favorite = try #require(
+                ClipboardItem.capture(representations: [Self.text("fav")], sourceApp: Self.source, createdAt: old))
+            let tagged = try #require(
+                ClipboardItem.capture(representations: [Self.text("tag")], sourceApp: Self.source, createdAt: old))
             let tag = try await store.createTag(name: "Hold")
             let a = try await store.capture(plain, now: old)
             let b = try await store.capture(favorite, now: old)
@@ -160,10 +178,14 @@ struct ClipboardHistoryEngineTests {
             settingsDefaults.removePersistentDomain(forName: suite)
             try? FileManager.default.removeItem(at: directory)
         }
-        let store = try ClipboardHistoryStore(directoryURL: directory, keyData: Self.randomKey(), defaults: settingsDefaults)
+        let store = try ClipboardHistoryStore(
+            directoryURL: directory, keyData: Self.randomKey(), defaults: settingsDefaults)
         let start = Date()
-        let favoriteItem = try #require(ClipboardItem.capture(representations: [Self.text("fav")], sourceApp: Self.source, createdAt: start))
-        let normalItem = try #require(ClipboardItem.capture(representations: [Self.text("new")], sourceApp: Self.source, createdAt: start.addingTimeInterval(1)))
+        let favoriteItem = try #require(
+            ClipboardItem.capture(representations: [Self.text("fav")], sourceApp: Self.source, createdAt: start))
+        let normalItem = try #require(
+            ClipboardItem.capture(
+                representations: [Self.text("new")], sourceApp: Self.source, createdAt: start.addingTimeInterval(1)))
         let favorite = try await store.capture(favoriteItem, now: start)
         try await store.favorite(favorite.id)
         _ = try await store.capture(normalItem, now: start.addingTimeInterval(1))
@@ -175,22 +197,26 @@ struct ClipboardHistoryEngineTests {
     @Test func perKindSizeLimitRejectsOversizedCaptureAndEnforcesExistingItems() async throws {
         let suite = "ClipboardHistoryPerKindLimitTests.\(UUID().uuidString)"
         let settingsDefaults = try #require(UserDefaults(suiteName: suite))
-        settingsDefaults.set([ClipboardItemKind.plainText.rawValue: 3], forKey: ClipboardHistorySettings.Keys.maximumSizeByKind)
+        settingsDefaults.set(
+            [ClipboardItemKind.plainText.rawValue: 3], forKey: ClipboardHistorySettings.Keys.maximumSizeByKind)
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
         defer {
             settingsDefaults.removePersistentDomain(forName: suite)
             try? FileManager.default.removeItem(at: directory)
         }
-        let store = try ClipboardHistoryStore(directoryURL: directory, keyData: Self.randomKey(), defaults: settingsDefaults)
+        let store = try ClipboardHistoryStore(
+            directoryURL: directory, keyData: Self.randomKey(), defaults: settingsDefaults)
         let tooLarge = try #require(ClipboardItem.capture(representations: [Self.text("four")], sourceApp: Self.source))
         var rejected = false
-        do { _ = try await store.capture(tooLarge) }
-        catch ClipboardHistoryStoreCaptureError.itemTooLarge { rejected = true }
+        do { _ = try await store.capture(tooLarge) } catch ClipboardHistoryStoreCaptureError.itemTooLarge {
+            rejected = true
+        }
         #expect(rejected)
 
         let valid = try #require(ClipboardItem.capture(representations: [Self.text("ok")], sourceApp: Self.source))
         _ = try await store.capture(valid)
-        settingsDefaults.set([ClipboardItemKind.plainText.rawValue: 1], forKey: ClipboardHistorySettings.Keys.maximumSizeByKind)
+        settingsDefaults.set(
+            [ClipboardItemKind.plainText.rawValue: 1], forKey: ClipboardHistorySettings.Keys.maximumSizeByKind)
         try await store.cleanupExpired()
         #expect(try await store.recent().isEmpty)
     }
@@ -200,9 +226,11 @@ struct ClipboardHistoryEngineTests {
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
         let before = calendar.date(from: DateComponents(year: 2026, month: 9, day: 29, hour: 8, minute: 59))!
         let due = calendar.date(from: DateComponents(year: 2026, month: 9, day: 29, hour: 9, minute: 0))!
-        #expect(!ClipboardHistoryRuntime.shouldClearDaily(now: before, lastClear: nil, time: 9 * 3_600, calendar: calendar))
+        #expect(
+            !ClipboardHistoryRuntime.shouldClearDaily(now: before, lastClear: nil, time: 9 * 3_600, calendar: calendar))
         #expect(ClipboardHistoryRuntime.shouldClearDaily(now: due, lastClear: nil, time: 9 * 3_600, calendar: calendar))
-        #expect(!ClipboardHistoryRuntime.shouldClearDaily(now: due, lastClear: due, time: 9 * 3_600, calendar: calendar))
+        #expect(
+            !ClipboardHistoryRuntime.shouldClearDaily(now: due, lastClear: due, time: 9 * 3_600, calendar: calendar))
     }
 
     @Test func retentionSettingRoundTripsThroughSinglePerKindModel() throws {
@@ -213,7 +241,9 @@ struct ClipboardHistoryEngineTests {
         ClipboardHistoryEngineSettings.setRetentionPeriod(.days(123), for: .plainText, defaults: defaults)
 
         #expect(ClipboardHistoryEngineSettings.retentionPeriod(for: .plainText, defaults: defaults) == .days(123))
-        #expect((defaults.dictionary(forKey: ClipboardHistorySettings.Keys.retentionByKind) as? [String: String])?[ClipboardItemKind.plainText.rawValue] == "days:123")
+        #expect(
+            (defaults.dictionary(forKey: ClipboardHistorySettings.Keys.retentionByKind) as? [String: String])?[
+                ClipboardItemKind.plainText.rawValue] == "days:123")
     }
 
     @Test func sortOrdersAndFavoriteReorderPersist() async throws {
@@ -228,8 +258,11 @@ struct ClipboardHistoryEngineTests {
         let key = Self.randomKey()
         let store = try ClipboardHistoryStore(directoryURL: directory, keyData: key, defaults: settingsDefaults)
         let start = Date()
-        let first = try #require(ClipboardItem.capture(representations: [Self.text("a")], sourceApp: Self.source, createdAt: start))
-        let second = try #require(ClipboardItem.capture(representations: [Self.text("longer")], sourceApp: Self.source, createdAt: start.addingTimeInterval(1)))
+        let first = try #require(
+            ClipboardItem.capture(representations: [Self.text("a")], sourceApp: Self.source, createdAt: start))
+        let second = try #require(
+            ClipboardItem.capture(
+                representations: [Self.text("longer")], sourceApp: Self.source, createdAt: start.addingTimeInterval(1)))
         let a = try await store.capture(first, now: first.createdAt)
         let b = try await store.capture(second, now: second.createdAt)
         try await store.favorite(a.id)
@@ -245,7 +278,8 @@ struct ClipboardHistoryEngineTests {
     @Test func mergeSplitEditAndCopyMergeOperateOnEncryptedItems() async throws {
         try await Self.withStore { store, _ in
             let first = try #require(ClipboardItem.capture(representations: [Self.text("one")], sourceApp: Self.source))
-            let second = try #require(ClipboardItem.capture(representations: [Self.text("two")], sourceApp: Self.source))
+            let second = try #require(
+                ClipboardItem.capture(representations: [Self.text("two")], sourceApp: Self.source))
             let a = try await store.capture(first)
             let b = try await store.capture(second)
             let merged = try #require(try await store.merge([a.id, b.id]))
@@ -263,9 +297,18 @@ struct ClipboardHistoryEngineTests {
 
     @Test func pasteSequenceUsesCopyOrderSkipsFavoritesWrapsAndResets() async throws {
         try await Self.withStore { store, _ in
-            let first = try #require(ClipboardItem.capture(representations: [Self.text("first")], sourceApp: Self.source, createdAt: Date(timeIntervalSince1970: 1)))
-            let favorite = try #require(ClipboardItem.capture(representations: [Self.text("favorite")], sourceApp: Self.source, createdAt: Date(timeIntervalSince1970: 2)))
-            let second = try #require(ClipboardItem.capture(representations: [Self.text("second")], sourceApp: Self.source, createdAt: Date(timeIntervalSince1970: 3)))
+            let first = try #require(
+                ClipboardItem.capture(
+                    representations: [Self.text("first")], sourceApp: Self.source,
+                    createdAt: Date(timeIntervalSince1970: 1)))
+            let favorite = try #require(
+                ClipboardItem.capture(
+                    representations: [Self.text("favorite")], sourceApp: Self.source,
+                    createdAt: Date(timeIntervalSince1970: 2)))
+            let second = try #require(
+                ClipboardItem.capture(
+                    representations: [Self.text("second")], sourceApp: Self.source,
+                    createdAt: Date(timeIntervalSince1970: 3)))
             let a = try await store.capture(first, now: first.createdAt)
             let b = try await store.capture(favorite, now: favorite.createdAt)
             let c = try await store.capture(second, now: second.createdAt)
@@ -283,7 +326,8 @@ struct ClipboardHistoryEngineTests {
     @Test func copyMergeAppendsOnlyToNonFavoritePlainTextAndNeverIsCaptureGate() async throws {
         try await Self.withStore { store, context in
             let defaults = context.0
-            let prior = try #require(ClipboardItem.capture(representations: [Self.text("prior")], sourceApp: Self.source))
+            let prior = try #require(
+                ClipboardItem.capture(representations: [Self.text("prior")], sourceApp: Self.source))
             let saved = try await store.capture(prior)
             try await store.favorite(saved.id)
             #expect(try await store.appendCopyToPreviousText("next") == nil)
@@ -295,20 +339,27 @@ struct ClipboardHistoryEngineTests {
             ClipboardHistoryEngineSettings.setRetentionPeriod(.never, for: .plainText, defaults: defaults)
             #expect(await store.shouldCapture(.plainText) == false)
             #expect(await store.shouldCapture(.image))
-            let rejected = try #require(ClipboardItem.capture(representations: [Self.text("blocked")], sourceApp: Self.source))
+            let rejected = try #require(
+                ClipboardItem.capture(representations: [Self.text("blocked")], sourceApp: Self.source))
             var captureWasRejected = false
-            do { _ = try await store.capture(rejected) }
-            catch ClipboardHistoryCaptureError.retentionDisabled { captureWasRejected = true }
+            do { _ = try await store.capture(rejected) } catch ClipboardHistoryCaptureError.retentionDisabled {
+                captureWasRejected = true
+            }
             #expect(captureWasRejected)
         }
     }
 
     @Test func identityKeepsDifferentRichFormattingSeparate() async throws {
         try await Self.withStore { store, _ in
-            let plain = try #require(ClipboardItem.capture(representations: [Self.text("same")], sourceApp: Self.source))
+            let plain = try #require(
+                ClipboardItem.capture(representations: [Self.text("same")], sourceApp: Self.source))
             let attributed = NSAttributedString(string: "same", attributes: [.font: NSFont.boldSystemFont(ofSize: 12)])
-            let rtf = try attributed.data(from: NSRange(location: 0, length: 4), documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf])
-            let rich = try #require(ClipboardItem.capture(representations: [ClipboardRepresentation(type: "public.rtf", data: rtf)], sourceApp: Self.source))
+            let rtf = try attributed.data(
+                from: NSRange(location: 0, length: 4),
+                documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf])
+            let rich = try #require(
+                ClipboardItem.capture(
+                    representations: [ClipboardRepresentation(type: "public.rtf", data: rtf)], sourceApp: Self.source))
             #expect(plain.contentHash != rich.contentHash)
             _ = try await store.capture(plain)
             _ = try await store.capture(rich)
@@ -323,7 +374,8 @@ struct ClipboardHistoryEngineTests {
             #expect(ClipboardTextTransform.urlDecode.apply(to: encoded) == value)
             let base64 = try #require(ClipboardTextTransform.base64Encode.apply(to: value))
             #expect(ClipboardTextTransform.base64Decode.apply(to: base64) == value)
-            let reverseTwice = ClipboardTextTransform.reverseLines.apply(to: ClipboardTextTransform.reverseLines.apply(to: value) ?? "")
+            let reverseTwice = ClipboardTextTransform.reverseLines.apply(
+                to: ClipboardTextTransform.reverseLines.apply(to: value) ?? "")
             #expect(reverseTwice == value)
             let trimmed = ClipboardTextTransform.trim.apply(to: "  \(value) \n")
             #expect(ClipboardTextTransform.trim.apply(to: trimmed ?? "") == trimmed)
@@ -343,25 +395,29 @@ struct ClipboardHistoryEngineTests {
     }
 
     private static func textImage(_ value: String) -> Data? {
-        guard let bitmap = NSBitmapImageRep(
-            bitmapDataPlanes: nil,
-            pixelsWide: 900,
-            pixelsHigh: 180,
-            bitsPerSample: 8,
-            samplesPerPixel: 4,
-            hasAlpha: true,
-            isPlanar: false,
-            colorSpaceName: .deviceRGB,
-            bytesPerRow: 0,
-            bitsPerPixel: 0
-        ), let context = NSGraphicsContext(bitmapImageRep: bitmap) else { return nil }
+        guard
+            let bitmap = NSBitmapImageRep(
+                bitmapDataPlanes: nil,
+                pixelsWide: 900,
+                pixelsHigh: 180,
+                bitsPerSample: 8,
+                samplesPerPixel: 4,
+                hasAlpha: true,
+                isPlanar: false,
+                colorSpaceName: .deviceRGB,
+                bytesPerRow: 0,
+                bitsPerPixel: 0
+            ), let context = NSGraphicsContext(bitmapImageRep: bitmap)
+        else { return nil }
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = context
         NSColor.white.setFill()
         NSRect(x: 0, y: 0, width: 900, height: 180).fill()
-        (value as NSString).draw(at: NSPoint(x: 24, y: 52), withAttributes: [
-            .font: NSFont.systemFont(ofSize: 58), .foregroundColor: NSColor.black
-        ])
+        (value as NSString).draw(
+            at: NSPoint(x: 24, y: 52),
+            withAttributes: [
+                .font: NSFont.systemFont(ofSize: 58), .foregroundColor: NSColor.black,
+            ])
         context.flushGraphics()
         NSGraphicsContext.restoreGraphicsState()
         return bitmap.representation(using: .png, properties: [:])
@@ -372,12 +428,15 @@ struct ClipboardHistoryEngineTests {
         filter.message = Data(value.utf8)
         filter.correctionLevel = "M"
         guard let image = filter.outputImage?.transformed(by: CGAffineTransform(scaleX: 12, y: 12)),
-              let cgImage = CIContext().createCGImage(image, from: image.extent) else { return nil }
+            let cgImage = CIContext().createCGImage(image, from: image.extent)
+        else { return nil }
         let bitmap = NSBitmapImageRep(cgImage: cgImage)
         return bitmap.representation(using: .png, properties: [:])
     }
 
-    private static func withStore(_ body: (ClipboardHistoryStore, (UserDefaults, URL, Data)) async throws -> Void) async throws {
+    private static func withStore(_ body: (ClipboardHistoryStore, (UserDefaults, URL, Data)) async throws -> Void)
+        async throws
+    {
         let suite = "ClipboardHistoryEngineTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
@@ -386,6 +445,8 @@ struct ClipboardHistoryEngineTests {
             defaults.removePersistentDomain(forName: suite)
             try? FileManager.default.removeItem(at: directory)
         }
-        try await body(ClipboardHistoryStore(directoryURL: directory, keyData: key, defaults: defaults), (defaults, directory, key))
+        try await body(
+            ClipboardHistoryStore(directoryURL: directory, keyData: key, defaults: defaults), (defaults, directory, key)
+        )
     }
 }

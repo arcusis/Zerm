@@ -4,19 +4,19 @@ struct PromptEditorView: View {
     enum Mode {
         case add
         case edit(CustomPrompt)
-        
+
         static func == (lhs: Mode, rhs: Mode) -> Bool {
             switch (lhs, rhs) {
             case (.add, .add):
                 return true
-            case let (.edit(prompt1), .edit(prompt2)):
+            case (.edit(let prompt1), .edit(let prompt2)):
                 return prompt1.id == prompt2.id
             default:
                 return false
             }
         }
     }
-    
+
     let mode: Mode
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var enhancementService: AIEnhancementService
@@ -32,7 +32,7 @@ struct PromptEditorView: View {
     @State private var modelOverride: String?
     @State private var allowsLanguageChange: Bool
     @State private var showingIconPicker = false
-    
+
     private var headerTitle: LocalizedStringKey {
         if isEditingPredefinedPrompt { return "Edit Trigger Words" }
         return mode == .add ? "New Prompt" : "Edit Prompt"
@@ -50,7 +50,7 @@ struct PromptEditorView: View {
         }
         return false
     }
-    
+
     init(mode: Mode, onDismiss: (() -> Void)? = nil) {
         self.mode = mode
         self.onDismiss = onDismiss
@@ -96,7 +96,11 @@ struct PromptEditorView: View {
             } label: {
                 HStack(spacing: 4) {
                     Text("AI Provider")
-                    InfoTip(String(localized: "The provider this prompt uses. \"Use global setting\" follows the provider selected in Enhancement. A Power Mode that sets its own provider takes precedence."))
+                    InfoTip(
+                        String(
+                            localized:
+                                "The provider this prompt uses. \"Use global setting\" follows the provider selected in Enhancement. A Power Mode that sets its own provider takes precedence."
+                        ))
                 }
             }
             .onChange(of: providerOverride) { _, _ in
@@ -120,7 +124,7 @@ struct PromptEditorView: View {
             Text("AI Model")
         }
     }
-    
+
     private func dismissPanel() {
         if let onDismiss = onDismiss {
             onDismiss()
@@ -248,7 +252,11 @@ struct PromptEditorView: View {
             } header: {
                 HStack(spacing: 4) {
                     Text("Details")
-                    InfoTip(String(localized: "The name and icon you will see on the prompt grid and in the recorder when switching prompts mid-dictation. The description is a reminder for you — it is not sent to the AI."))
+                    InfoTip(
+                        String(
+                            localized:
+                                "The name and icon you will see on the prompt grid and in the recorder when switching prompts mid-dictation. The description is a reminder for you — it is not sent to the AI."
+                        ))
                 }
             }
 
@@ -271,7 +279,11 @@ struct PromptEditorView: View {
                 Toggle(isOn: $useSystemInstructions) {
                     HStack(spacing: 4) {
                         Text("Use System Template")
-                        InfoTip(String(localized: "If enabled, your instructions are combined with a general-purpose template to improve transcription quality.\n\nDisable for full control over the AI's system prompt (for advanced users)."))
+                        InfoTip(
+                            String(
+                                localized:
+                                    "If enabled, your instructions are combined with a general-purpose template to improve transcription quality.\n\nDisable for full control over the AI's system prompt (for advanced users)."
+                            ))
                     }
                 }
                 .toggleStyle(.switch)
@@ -279,7 +291,11 @@ struct PromptEditorView: View {
                 Toggle(isOn: $allowsLanguageChange) {
                     HStack(spacing: 4) {
                         Text("May change language or length")
-                        InfoTip(String(localized: "Turn on for prompts that translate, answer or expand the text, such as writing an email. Otherwise Zerm discards a result that switches language or grows far longer than what you said, and keeps your original text."))
+                        InfoTip(
+                            String(
+                                localized:
+                                    "Turn on for prompts that translate, answer or expand the text, such as writing an email. Otherwise Zerm discards a result that switches language or grows far longer than what you said, and keeps your original text."
+                            ))
                     }
                 }
                 .toggleStyle(.switch)
@@ -287,7 +303,10 @@ struct PromptEditorView: View {
                 HStack(spacing: 4) {
                     Text("Instructions")
                     InfoTip(
-                        String(localized: "What the AI is told to do with each transcript — \"rewrite this as a short, polite email\", \"keep my wording but fix the punctuation\". Write it as directions to a person; the transcript is handed to the model along with this text."),
+                        String(
+                            localized:
+                                "What the AI is told to do with each transcript — \"rewrite this as a short, polite email\", \"keep my wording but fix the punctuation\". Write it as directions to a person; the transcript is handed to the model along with this text."
+                        ),
                         doc: .enhancement
                     )
                 }
@@ -298,7 +317,11 @@ struct PromptEditorView: View {
             } header: {
                 HStack(spacing: 4) {
                     Text("Trigger Words")
-                    InfoTip(String(localized: "Add words that automatically activate this prompt. For example, 'summarize', 'email', 'translate'."))
+                    InfoTip(
+                        String(
+                            localized:
+                                "Add words that automatically activate this prompt. For example, 'summarize', 'email', 'translate'."
+                        ))
                 }
             }
 
@@ -366,7 +389,7 @@ struct PromptEditorView: View {
 struct TriggerWordsEditor: View {
     @Binding var triggerWords: [String]
     @State private var newTriggerWord: String = ""
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
@@ -400,14 +423,14 @@ struct TriggerWordsEditor: View {
             }
         }
     }
-    
+
     private func addTriggerWord() {
         let trimmedWord = newTriggerWord.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedWord.isEmpty else { return }
-        
+
         let lowerCaseWord = trimmedWord.lowercased()
         guard !triggerWords.contains(where: { $0.lowercased() == lowerCaseWord }) else { return }
-        
+
         triggerWords.append(trimmedWord)
         newTriggerWord = ""
     }
@@ -418,16 +441,16 @@ struct TriggerWordItemView: View {
     let word: String
     let onDelete: () -> Void
     @State private var isHovered = false
-    
+
     var body: some View {
         HStack(spacing: 4) {
-                Text(verbatim: word)
-                    .font(.system(size: 12))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .frame(maxWidth: 120, alignment: .leading)
-                    .foregroundColor(.primary)
-            
+            Text(verbatim: word)
+                .font(.system(size: 12))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(maxWidth: 120, alignment: .leading)
+                .foregroundColor(.primary)
+
             Button(action: onDelete) {
                 Image(systemName: "xmark")
                     .font(.system(size: 10, weight: .bold))
@@ -451,15 +474,15 @@ struct TriggerWordItemView: View {
 struct TagLayout: Layout {
     var alignment: Alignment = .leading
     var spacing: CGFloat = 8
-    
+
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let maxWidth = proposal.width ?? .infinity
         var height: CGFloat = 0
         var currentRowWidth: CGFloat = 0
-        
+
         for subview in subviews {
             let size = subview.sizeThatFits(.unspecified)
-            
+
             if currentRowWidth + size.width > maxWidth {
                 // New row
                 height += size.height + spacing
@@ -468,28 +491,28 @@ struct TagLayout: Layout {
                 // Same row
                 currentRowWidth += size.width + spacing
             }
-            
+
             if height == 0 {
                 height = size.height
             }
         }
-        
+
         return CGSize(width: maxWidth, height: height)
     }
-    
+
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var x = bounds.minX
         var y = bounds.minY
         let maxHeight = subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 0
-        
+
         for subview in subviews {
             let size = subview.sizeThatFits(.unspecified)
-            
+
             if x + size.width > bounds.maxX {
                 x = bounds.minX
                 y += maxHeight + spacing
             }
-            
+
             subview.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
             x += size.width + spacing
         }
@@ -500,12 +523,12 @@ struct TagLayout: Layout {
 struct IconPickerPopover: View {
     @Binding var selectedIcon: PromptIcon
     @Binding var isPresented: Bool
-    
+
     var body: some View {
         let columns = [
             GridItem(.adaptive(minimum: 45, maximum: 52), spacing: 14)
         ]
-        
+
         ScrollView {
             LazyVGrid(columns: columns, spacing: 14) {
                 ForEach(PromptIcon.allCases, id: \.self) { icon in
@@ -517,13 +540,19 @@ struct IconPickerPopover: View {
                     }) {
                         ZStack {
                             RoundedRectangle(cornerRadius: 12)
-                                .fill(selectedIcon == icon ? Color(NSColor.windowBackgroundColor) : Color(NSColor.controlBackgroundColor))
+                                .fill(
+                                    selectedIcon == icon
+                                        ? Color(NSColor.windowBackgroundColor) : Color(NSColor.controlBackgroundColor)
+                                )
                                 .frame(width: 52, height: 52)
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 12)
-                                        .stroke(selectedIcon == icon ? Color(NSColor.separatorColor) : Color.secondary.opacity(0.2), lineWidth: selectedIcon == icon ? 2 : 1)
+                                        .stroke(
+                                            selectedIcon == icon
+                                                ? Color(NSColor.separatorColor) : Color.secondary.opacity(0.2),
+                                            lineWidth: selectedIcon == icon ? 2 : 1)
                                 )
-                            
+
                             Image(systemName: icon)
                                 .font(.system(size: 24, weight: .medium))
                                 .foregroundColor(.primary)

@@ -8,29 +8,35 @@ import SwiftData
 struct MistralProvider: CloudProvider {
     let modelProvider: ModelProvider = .mistral
     let providerKey: String = "Mistral"
-    let languageCodes: [String]? = ["ar", "bn", "bg", "my", "ca", "zh", "cs", "da", "nl", "en", "et", "tl", "fi", "fr", "de", "el", "gu", "hi", "hu", "is", "id", "it", "ja", "kn", "km", "ko", "lv", "lt", "lb", "mk", "ms", "ml", "mt", "mr", "no", "or", "fa", "pl", "pt", "pa", "ro", "ru", "sr", "sk", "sl", "es", "sv", "ta", "te", "th", "tr", "uk", "vi"]
+    let languageCodes: [String]? = [
+        "ar", "bn", "bg", "my", "ca", "zh", "cs", "da", "nl", "en", "et", "tl", "fi", "fr", "de", "el", "gu", "hi",
+        "hu", "is", "id", "it", "ja", "kn", "km", "ko", "lv", "lt", "lb", "mk", "ms", "ml", "mt", "mr", "no", "or",
+        "fa", "pl", "pt", "pa", "ro", "ru", "sr", "sk", "sl", "es", "sv", "ta", "te", "th", "tr", "uk", "vi",
+    ]
     let includesAutoDetect: Bool = true
     let documentationURL = URL(string: "https://docs.mistral.ai/studio/audio/speech_to_text/offline_transcription")!
 
     static let transcribeModelName = "voxtral-mini-transcribe-3-0"
     private static let endpoint = URL(string: "https://api.mistral.ai/v1/audio/transcriptions")!
 
-    var models: [CloudModel] {[
-        CloudModel(
-            name: Self.transcribeModelName,
-            displayName: "Voxtral Mini Transcribe 3 (Mistral)",
-            description: String(localized: "Voxtral supports 53 languages, excluding Hebrew"),
-            provider: .mistral,
-            speed: 0,
-            accuracy: 0,
-            isMultilingual: true,
-            // Realtime uses a separate WebSocket contract. Keep batch until verified.
-            supportsStreaming: false,
-            supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .mistral),
-            capabilities: [.vocabulary, .languageHint, .diarization],
-            isRecommended: true
-        )
-    ]}
+    var models: [CloudModel] {
+        [
+            CloudModel(
+                name: Self.transcribeModelName,
+                displayName: "Voxtral Mini Transcribe 3 (Mistral)",
+                description: String(localized: "Voxtral supports 53 languages, excluding Hebrew"),
+                provider: .mistral,
+                speed: 0,
+                accuracy: 0,
+                isMultilingual: true,
+                // Realtime uses a separate WebSocket contract. Keep batch until verified.
+                supportsStreaming: false,
+                supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .mistral),
+                capabilities: [.vocabulary, .languageHint, .diarization],
+                isRecommended: true
+            )
+        ]
+    }
 
     func transcribe(_ request: CloudTranscriptionRequest) async throws -> String {
         let (data, _) = try await CloudHTTP.send(Self.makeURLRequest(request), timeout: request.timeout)

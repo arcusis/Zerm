@@ -84,9 +84,11 @@ struct AddCustomModelCardView: View {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .foregroundColor(.orange)
                             .font(.caption)
-                        Text("Only OpenAI-compatible transcription APIs are supported. Zerm sends a one-second test recording to verify the endpoint before saving.")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
+                        Text(
+                            "Only OpenAI-compatible transcription APIs are supported. Zerm sends a one-second test recording to verify the endpoint before saving."
+                        )
+                        .font(.caption)
+                        .foregroundColor(.secondary)
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
@@ -98,7 +100,9 @@ struct AddCustomModelCardView: View {
                     // Form fields
                     VStack(alignment: .leading, spacing: 16) {
                         FormField(title: "Display Name", text: $displayName, placeholder: "My Custom Model")
-                        FormField(title: "API Endpoint", text: $apiEndpoint, placeholder: "https://api.example.com/v1/audio/transcriptions")
+                        FormField(
+                            title: "API Endpoint", text: $apiEndpoint,
+                            placeholder: "https://api.example.com/v1/audio/transcriptions")
                         FormField(title: "API Key", text: $apiKey, placeholder: "your-api-key", isSecure: true)
                         HStack(alignment: .bottom, spacing: 8) {
                             FormField(title: "Model Name", text: $modelName, placeholder: "whisper-1")
@@ -115,7 +119,11 @@ struct AddCustomModelCardView: View {
                         Toggle(isOn: $isMultilingual) {
                             HStack(spacing: 4) {
                                 Text("Multilingual Model")
-                                InfoTip(String(localized: "Turn on if this endpoint transcribes languages other than English. When on, Zerm offers a language picker and sends the selected language with each request; when off, no language is sent."))
+                                InfoTip(
+                                    String(
+                                        localized:
+                                            "Turn on if this endpoint transcribes languages other than English. When on, Zerm offers a language picker and sends the selected language with each request; when off, no language is sent."
+                                    ))
                             }
                         }
                     }
@@ -154,8 +162,10 @@ struct AddCustomModelCardView: View {
                                         .scaleEffect(0.8)
                                         .frame(width: 14, height: 14)
                                 } else {
-                                    Image(systemName: editingModel != nil ? "checkmark.circle.fill" : "plus.circle.fill")
-                                        .font(.system(size: 14))
+                                    Image(
+                                        systemName: editingModel != nil ? "checkmark.circle.fill" : "plus.circle.fill"
+                                    )
+                                    .font(.system(size: 14))
                                 }
                                 Text(saveButtonTitle)
                                     .font(.system(size: 13, weight: .medium))
@@ -166,7 +176,9 @@ struct AddCustomModelCardView: View {
                             .background(
                                 RoundedRectangle(cornerRadius: 8)
                                     .fill(isFormValid ? Color(.controlAccentColor) : Color.secondary)
-                                    .shadow(color: (isFormValid ? Color(.controlAccentColor) : Color.secondary).opacity(0.2), radius: 2, x: 0, y: 1)
+                                    .shadow(
+                                        color: (isFormValid ? Color(.controlAccentColor) : Color.secondary).opacity(
+                                            0.2), radius: 2, x: 0, y: 1)
                             )
                         }
                         .buttonStyle(.plain)
@@ -185,7 +197,7 @@ struct AddCustomModelCardView: View {
             }
         }
         .alert("Validation Errors", isPresented: $showingAlert) {
-            Button("OK") { }
+            Button("OK") {}
         } message: {
             Text(verbatim: validationErrors.joined(separator: "\n"))
         }
@@ -227,8 +239,11 @@ struct AddCustomModelCardView: View {
 
             if let selectedPreset {
                 Link(destination: selectedPreset.documentationURL) {
-                    Label("Get an API key and model list from \(selectedPreset.name)", systemImage: "arrow.up.right.square")
-                        .font(.caption)
+                    Label(
+                        "Get an API key and model list from \(selectedPreset.name)",
+                        systemImage: "arrow.up.right.square"
+                    )
+                    .font(.caption)
                 }
             }
         }
@@ -240,10 +255,10 @@ struct AddCustomModelCardView: View {
     }
 
     private var isFormValid: Bool {
-        !displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-        !apiEndpoint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-        !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-        !modelName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !apiEndpoint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !modelName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func fill(from model: CustomCloudModel) {
@@ -321,7 +336,12 @@ struct AddCustomModelCardView: View {
             )
 
             guard APIKeyManager.shared.saveCustomModelAPIKey(trimmedApiKey, forModelId: model.id) else {
-                validationErrors = [String(localized: "Failed to securely save API Key to Keychain. Please check your system settings or try again.")]
+                validationErrors = [
+                    String(
+                        localized:
+                            "Failed to securely save API Key to Keychain. Please check your system settings or try again."
+                    )
+                ]
                 showingAlert = true
                 isSaving = false
                 return

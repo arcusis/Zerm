@@ -1,6 +1,6 @@
-import SwiftUI
 import AppKit
 import LLMkit
+import SwiftUI
 
 // MARK: - Cloud Model Card View
 struct CloudModelCardView: View {
@@ -23,19 +23,19 @@ struct CloudModelCardView: View {
     @State private var isVerifying = false
     @State private var verificationStatus: VerificationStatus = .none
     @State private var verificationError: String? = nil
-    
+
     enum VerificationStatus {
         case none, verifying, success, failure
     }
-    
+
     private var isConfigured: Bool {
         return APIKeyManager.shared.hasAPIKey(forProvider: providerKey)
     }
-    
+
     private var providerKey: String {
         CloudProviderRegistry.provider(for: model.provider)?.providerKey ?? model.provider.rawValue
     }
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Main card content
@@ -47,16 +47,16 @@ struct CloudModelCardView: View {
                     descriptionSection
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                
+
                 actionSection
             }
             .padding(16)
-            
+
             // Expandable configuration section
             if isExpanded {
                 Divider()
                     .padding(.horizontal, 16)
-                
+
                 configurationSection
                     .padding(16)
             }
@@ -66,7 +66,7 @@ struct CloudModelCardView: View {
             loadSavedAPIKey()
         }
     }
-    
+
     private var headerSection: some View {
         HStack(alignment: .firstTextBaseline) {
             Text(verbatim: model.displayName)
@@ -80,7 +80,7 @@ struct CloudModelCardView: View {
             Spacer()
         }
     }
-    
+
     private var streamingModeBadge: some View {
         HStack(spacing: 2) {
             Toggle("Real-time", isOn: $streamingEnabled)
@@ -91,10 +91,16 @@ struct CloudModelCardView: View {
                 .onChange(of: streamingEnabled) { _, newValue in
                     UserDefaults.standard.set(newValue, forKey: streamingDefaultsKey)
                 }
-                .help(streamingEnabled ? "Live streaming enabled — click to switch to batch" : "Batch mode — click to enable live streaming")
+                .help(
+                    streamingEnabled
+                        ? "Live streaming enabled — click to switch to batch"
+                        : "Batch mode — click to enable live streaming")
 
             InfoTip(
-                String(localized: "On, words are sent as you speak and appear in the recorder live, so the transcript is ready the moment you stop. Off, the whole recording is uploaded once you finish, which is usually a little more accurate on long or noisy audio."),
+                String(
+                    localized:
+                        "On, words are sent as you speak and appear in the recorder live, so the transcript is ready the moment you stop. Off, the whole recording is uploaded once you finish, which is usually a little more accurate on long or noisy audio."
+                ),
                 doc: .models
             )
         }
@@ -107,7 +113,7 @@ struct CloudModelCardView: View {
                 .font(.system(size: 11))
                 .foregroundColor(Color(.secondaryLabelColor))
                 .lineLimit(1)
-            
+
             // Language
             Label(model.language, systemImage: "globe")
                 .font(.system(size: 11))
@@ -138,7 +144,7 @@ struct CloudModelCardView: View {
         }
         .lineLimit(1)
     }
-    
+
     private var descriptionSection: some View {
         Text(verbatim: model.description)
             .font(.system(size: 11))
@@ -147,7 +153,7 @@ struct CloudModelCardView: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, 4)
     }
-    
+
     private var actionSection: some View {
         HStack(spacing: 8) {
             if isCurrent {
@@ -184,7 +190,7 @@ struct CloudModelCardView: View {
                 }
                 .buttonStyle(.plain)
             }
-            
+
             if isConfigured {
                 Menu {
                     Button {
@@ -203,7 +209,7 @@ struct CloudModelCardView: View {
         }
         .frame(minWidth: 156, alignment: .trailing)
     }
-    
+
     private var configurationSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("API Key Configuration")
@@ -212,8 +218,10 @@ struct CloudModelCardView: View {
 
             if let documentationURL = CloudProviderRegistry.provider(for: model.provider)?.documentationURL {
                 Link(destination: documentationURL) {
-                    Label("\(model.provider.rawValue) speech-to-text documentation", systemImage: "arrow.up.right.square")
-                        .font(.caption)
+                    Label(
+                        "\(model.provider.rawValue) speech-to-text documentation", systemImage: "arrow.up.right.square"
+                    )
+                    .font(.caption)
                 }
             }
 
@@ -221,7 +229,7 @@ struct CloudModelCardView: View {
                 SecureField("Enter your \(model.provider.rawValue) API key", text: $apiKey)
                     .textFieldStyle(.roundedBorder)
                     .disabled(isVerifying)
-                
+
                 Button(action: verifyAPIKey) {
                     HStack(spacing: 4) {
                         if isVerifying {
@@ -246,7 +254,7 @@ struct CloudModelCardView: View {
                 .buttonStyle(.plain)
                 .disabled(apiKey.isEmpty || isVerifying)
             }
-            
+
             if verificationStatus == .failure {
                 if let error = verificationError {
                     Text(verbatim: error)
@@ -264,7 +272,7 @@ struct CloudModelCardView: View {
             }
         }
     }
-    
+
     private var streamingDefaultsKey: String {
         "streaming-enabled-\(model.name)"
     }
@@ -275,7 +283,7 @@ struct CloudModelCardView: View {
             verificationStatus = .success
         }
     }
-    
+
     private func verifyAPIKey() {
         guard !apiKey.isEmpty else { return }
 
@@ -310,7 +318,7 @@ struct CloudModelCardView: View {
             }
         }
     }
-    
+
     private func clearAPIKey() {
         APIKeyManager.shared.deleteAPIKey(forProvider: providerKey)
         apiKey = ""

@@ -3,7 +3,7 @@ import os
 
 /// Describes the downloadable sherpa-onnx Kokoro model package.
 struct KokoroModelPackage {
-    let name: String          // archive base name, also the extracted folder name
+    let name: String  // archive base name, also the extracted folder name
     let displayName: String
     let approxSize: String
     let downloadURL: URL
@@ -39,7 +39,8 @@ final class KokoroModelManager: ObservableObject {
         name: "kokoro-en-v0_19",
         displayName: String(localized: "Kokoro 82M (English, on-device)"),
         approxSize: "~330 MB",
-        downloadURL: URL(string: "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-en-v0_19.tar.bz2")!
+        downloadURL: URL(
+            string: "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-en-v0_19.tar.bz2")!
     )
 
     @Published private(set) var isInstalled = false
@@ -107,11 +108,15 @@ final class KokoroModelManager: ObservableObject {
         isPaused = false
         pauseRequested = false
         isDownloading = true
-        downloadState = ModelDownloadState(phase: resumeDataStore.load(for: Self.package.name) == nil ? .downloading : .resuming)
+        downloadState = ModelDownloadState(
+            phase: resumeDataStore.load(for: Self.package.name) == nil ? .downloading : .resuming)
         try? downloadStateStore.save(downloadState!, for: Self.package.name)
         downloadProgress = 0
         statusText = String(localized: "Downloading Kokoro model…")
-        defer { isDownloading = false; downloadProgress = nil }
+        defer {
+            isDownloading = false
+            downloadProgress = nil
+        }
 
         do {
             let archiveURL = try await downloadArchive(from: Self.package.downloadURL)
@@ -129,20 +134,26 @@ final class KokoroModelManager: ObservableObject {
         } catch is CancellationError {
             isPaused = pauseRequested
             statusText = isPaused ? String(localized: "Paused") : String(localized: "Download cancelled")
-            downloadState = ModelDownloadState(phase: isPaused ? .paused : .queued, fractionCompleted: downloadState?.fractionCompleted, bytesDownloaded: downloadedBytes, totalBytes: totalDownloadBytes)
+            downloadState = ModelDownloadState(
+                phase: isPaused ? .paused : .queued, fractionCompleted: downloadState?.fractionCompleted,
+                bytesDownloaded: downloadedBytes, totalBytes: totalDownloadBytes)
             try? downloadStateStore.save(downloadState!, for: Self.package.name)
         } catch {
             if pauseRequested {
                 isPaused = true
                 statusText = String(localized: "Paused")
-                downloadState = ModelDownloadState(phase: .paused, fractionCompleted: downloadState?.fractionCompleted, bytesDownloaded: downloadedBytes, totalBytes: totalDownloadBytes)
+                downloadState = ModelDownloadState(
+                    phase: .paused, fractionCompleted: downloadState?.fractionCompleted,
+                    bytesDownloaded: downloadedBytes, totalBytes: totalDownloadBytes)
                 try? downloadStateStore.save(downloadState!, for: Self.package.name)
                 return
             }
             logger.error("Kokoro download failed: \(error.localizedDescription, privacy: .public)")
             let format = String(localized: "Download failed: %@")
             statusText = String.localizedStringWithFormat(format, error.localizedDescription)
-            downloadState = ModelDownloadState(phase: .failed, fractionCompleted: downloadProgress, bytesDownloaded: downloadedBytes, totalBytes: totalDownloadBytes, message: error.localizedDescription)
+            downloadState = ModelDownloadState(
+                phase: .failed, fractionCompleted: downloadProgress, bytesDownloaded: downloadedBytes,
+                totalBytes: totalDownloadBytes, message: error.localizedDescription)
             try? downloadStateStore.save(downloadState!, for: Self.package.name)
         }
     }
@@ -193,12 +204,20 @@ final class KokoroModelManager: ObservableObject {
         return try await withCheckedThrowingContinuation { continuation in
             let completion: @Sendable (URL?, URLResponse?, Error?) -> Void = { [weak self] tempURL, response, error in
                 Task { @MainActor in self?.downloadTask = nil }
-                if let error { continuation.resume(throwing: error); return }
-                guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-                    continuation.resume(throwing: TTSError.http((response as? HTTPURLResponse)?.statusCode ?? -1, String(localized: "download failed")))
+                if let error {
+                    continuation.resume(throwing: error)
                     return
                 }
-                guard let tempURL else { continuation.resume(throwing: TTSError.badResponse); return }
+                guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+                    continuation.resume(
+                        throwing: TTSError.http(
+                            (response as? HTTPURLResponse)?.statusCode ?? -1, String(localized: "download failed")))
+                    return
+                }
+                guard let tempURL else {
+                    continuation.resume(throwing: TTSError.badResponse)
+                    return
+                }
                 do {
                     try? FileManager.default.removeItem(at: archiveDestination)
                     try FileManager.default.moveItem(at: tempURL, to: archiveDestination)
@@ -209,7 +228,8 @@ final class KokoroModelManager: ObservableObject {
                 }
             }
             let resumeData = resumeStore.load(for: packageName)
-            let task = resumeData.map { URLSession.shared.downloadTask(withResumeData: $0, completionHandler: completion) }
+            let task =
+                resumeData.map { URLSession.shared.downloadTask(withResumeData: $0, completionHandler: completion) }
                 ?? URLSession.shared.downloadTask(with: url, completionHandler: completion)
             self.downloadTask = task
             self.progressObservation = task.progress.observe(\.fractionCompleted) { [weak self] progress, _ in
@@ -244,7 +264,8 @@ final class KokoroModelManager: ObservableObject {
         process.waitUntilExit()
         guard process.terminationStatus == 0 else {
             let format = String(localized: "Failed to extract model: %@")
-            let detail = String(data: errData, encoding: .utf8)
+            let detail =
+                String(data: errData, encoding: .utf8)
                 ?? String(localized: "Archive extraction error")
             throw TTSError.notAvailable(String.localizedStringWithFormat(format, detail))
         }
@@ -256,7 +277,9 @@ final class KokoroModelManager: ObservableObject {
     /// Loads the engine on first use; runs inference off the main thread.
     func synthesize(text: String, sid: Int, speed: Double) async throws -> TTSAudio {
         guard isInstalled else {
-            throw TTSError.notAvailable(String(localized: "The on-device Kokoro model isn't downloaded yet. Download it in Read Aloud settings."))
+            throw TTSError.notAvailable(
+                String(
+                    localized: "The on-device Kokoro model isn't downloaded yet. Download it in Read Aloud settings."))
         }
         let engine = ensureEngine()
         return try await engine.generateAudio(text: text, sid: sid, speed: Float(speed))

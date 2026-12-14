@@ -1,6 +1,6 @@
-import SwiftUI
-import SwiftData
 import AVFoundation
+import SwiftData
+import SwiftUI
 
 extension TimeInterval {
     /// Formatted for the app's language, so a Hebrew UI never shows English units.
@@ -10,7 +10,8 @@ extension TimeInterval {
             return duration.formatted(.units(allowed: [.milliseconds], width: .abbreviated))
         }
         if self < 60 {
-            return duration.formatted(.units(allowed: [.seconds], width: .abbreviated, fractionalPart: .show(length: 1)))
+            return duration.formatted(
+                .units(allowed: [.seconds], width: .abbreviated, fractionalPart: .show(length: 1)))
         }
         return duration.formatted(.units(allowed: [.minutes, .seconds], width: .abbreviated))
     }
@@ -77,10 +78,11 @@ class AudioPlayerManager: ObservableObject {
     @Published var playbackRate: Float = {
         let saved = UserDefaults.standard.float(forKey: "audioPlaybackRate")
         return saved > 0 ? saved : 1.0
-    }() {
+    }()
+    {
         didSet { UserDefaults.standard.set(playbackRate, forKey: "audioPlaybackRate") }
     }
-    
+
     func loadAudio(from url: URL) {
         do {
             audioPlayer = try AVAudioPlayer(contentsOf: url)
@@ -88,7 +90,7 @@ class AudioPlayerManager: ObservableObject {
             audioPlayer?.prepareToPlay()
             duration = audioPlayer?.duration ?? 0
             isLoadingWaveform = true
-            
+
             Task {
                 let samples = await WaveformGenerator.generateWaveformSamples(from: url)
                 await MainActor.run {
@@ -100,7 +102,7 @@ class AudioPlayerManager: ObservableObject {
             print("Error loading audio: \(error.localizedDescription)")
         }
     }
-    
+
     func play() {
         audioPlayer?.rate = playbackRate
         audioPlayer?.play()
@@ -110,24 +112,24 @@ class AudioPlayerManager: ObservableObject {
 
     func cyclePlaybackRate() {
         switch playbackRate {
-        case 1.0:  playbackRate = 1.5
-        case 1.5:  playbackRate = 2.0
-        default:   playbackRate = 1.0
+        case 1.0: playbackRate = 1.5
+        case 1.5: playbackRate = 2.0
+        default: playbackRate = 1.0
         }
         audioPlayer?.rate = playbackRate
     }
-    
+
     func pause() {
         audioPlayer?.pause()
         isPlaying = false
         stopTimer()
     }
-    
+
     func seek(to time: TimeInterval) {
         audioPlayer?.currentTime = time
         currentTime = time
     }
-    
+
     private func startTimer() {
         timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
             guard let self = self else { return }
@@ -254,20 +256,20 @@ struct WaveformBar: View {
     let geometryWidth: CGFloat
     let isHovering: Bool
     let hoverProgress: CGFloat
-    
+
     private var isNearHover: Bool {
         let barPosition = geometryWidth / CGFloat(totalBars)
         let hoverPosition = hoverProgress * geometryWidth
         return abs(barPosition - hoverPosition) < 20
     }
-    
+
     var body: some View {
         Capsule()
             .fill(
                 LinearGradient(
                     colors: [
                         isPlayed ? Color.primary : Color.primary.opacity(0.3),
-                        isPlayed ? Color.primary.opacity(0.8) : Color.primary.opacity(0.2)
+                        isPlayed ? Color.primary.opacity(0.8) : Color.primary.opacity(0.2),
                     ],
                     startPoint: .bottom,
                     endPoint: .top
@@ -420,9 +422,12 @@ struct AudioPlayerView: View {
                             .fill(Color.primary.opacity(playerManager.playbackRate == 1.0 ? 0.06 : 0.14))
                             .frame(width: 32, height: 32)
                             .overlay(
-                                Text(verbatim: playerManager.playbackRate == 1.0 ? "1×" : playerManager.playbackRate == 1.5 ? "1.5×" : "2×")
-                                    .font(.system(size: 11, weight: .semibold))
-                                    .foregroundStyle(.primary)
+                                Text(
+                                    verbatim: playerManager.playbackRate == 1.0
+                                        ? "1×" : playerManager.playbackRate == 1.5 ? "1.5×" : "2×"
+                                )
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(.primary)
                             )
                     }
                     .buttonStyle(.plain)
@@ -440,7 +445,7 @@ struct AudioPlayerView: View {
                             selectedPromptID: enhancementService.selectedPromptId,
                             onSelectPrompt: { enhancementService.setActivePrompt($0) }
                         )
-                            .environmentObject(enhancementService)
+                        .environmentObject(enhancementService)
                     }
 
                     CircleIconButton(
@@ -507,9 +512,13 @@ struct AudioPlayerView: View {
                     case .reEnhanceSuccess:
                         StatusBanner(message: String(localized: "Re-enhancement successful"), isError: false)
                     case .retranscribeError(let message):
-                        StatusBanner(message: message.isEmpty ? String(localized: "Retranscription failed") : message, isError: true)
+                        StatusBanner(
+                            message: message.isEmpty ? String(localized: "Retranscription failed") : message,
+                            isError: true)
                     case .reEnhanceError(let message):
-                        StatusBanner(message: message.isEmpty ? String(localized: "Re-enhancement failed") : message, isError: true)
+                        StatusBanner(
+                            message: message.isEmpty ? String(localized: "Re-enhancement failed") : message,
+                            isError: true)
                     }
                 }
                 Spacer()
@@ -572,4 +581,3 @@ struct AudioPlayerView: View {
         }
     }
 }
-

@@ -73,7 +73,8 @@ enum ClipboardTextTransform: String, CaseIterable, Identifiable, Sendable {
         case .pascalCase: Self.casedWords(text, style: .pascal, separator: "")
         case .trim: text.trimmingCharacters(in: .whitespacesAndNewlines)
         case .stripWhitespace: text.filter { !$0.isWhitespace }
-        case .removeEmptyLines: Self.lines(text).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.joined(separator: "\n")
+        case .removeEmptyLines:
+            Self.lines(text).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.joined(separator: "\n")
         case .removeDuplicateLines: Self.uniqueLines(text).joined(separator: "\n")
         case .sortLines: Self.lines(text).sorted().joined(separator: "\n")
         case .reverseLines: Self.lines(text).reversed().joined(separator: "\n")
@@ -107,14 +108,15 @@ enum ClipboardTextTransform: String, CaseIterable, Identifiable, Sendable {
 
     private static func sentenceCase(_ text: String) -> String {
         var shouldCapitalize = true
-        return String(text.lowercased().map { character in
-            if shouldCapitalize && character.isLetter {
-                shouldCapitalize = false
-                return Character(String(character).uppercased())
-            }
-            if ".!?\n".contains(character) { shouldCapitalize = true }
-            return character
-        })
+        return String(
+            text.lowercased().map { character in
+                if shouldCapitalize && character.isLetter {
+                    shouldCapitalize = false
+                    return Character(String(character).uppercased())
+                }
+                if ".!?\n".contains(character) { shouldCapitalize = true }
+                return character
+            })
     }
 
     private static func lines(_ text: String) -> [String] {
@@ -128,11 +130,12 @@ enum ClipboardTextTransform: String, CaseIterable, Identifiable, Sendable {
 
     private static func formatJSON(_ text: String, pretty: Bool) -> String? {
         guard let data = text.data(using: .utf8),
-              let object = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]),
-              let output = try? JSONSerialization.data(
+            let object = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]),
+            let output = try? JSONSerialization.data(
                 withJSONObject: object,
                 options: pretty ? [.prettyPrinted, .sortedKeys, .fragmentsAllowed] : [.sortedKeys, .fragmentsAllowed]
-              ) else { return nil }
+            )
+        else { return nil }
         return String(data: output, encoding: .utf8)
     }
 

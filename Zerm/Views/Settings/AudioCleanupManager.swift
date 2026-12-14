@@ -15,11 +15,11 @@ class AudioCleanupManager {
     private let logger = Logger(subsystem: "com.arcusis.zerm", category: "audio.cleanup")
     private var cleanupTimer: Timer?
     private var modelContext: ModelContext?
-    
+
     // Default cleanup settings
     private let defaultRetentionDays = 7
-    private let cleanupCheckInterval: TimeInterval = 86400 // Check once per day (in seconds)
-    
+    private let cleanupCheckInterval: TimeInterval = 86400  // Check once per day (in seconds)
+
     private init() {}
 
     /// Missing key must not read as 0. Zero is only an explicit "do not sweep."
@@ -32,7 +32,7 @@ class AudioCleanupManager {
         }
         return stored
     }
-    
+
     /// Start the automatic cleanup process
     func startAutomaticCleanup(modelContext: ModelContext) {
         // Cancel any existing timer
@@ -56,15 +56,17 @@ class AudioCleanupManager {
             }
         }
     }
-    
+
     /// Stop the automatic cleanup process
     func stopAutomaticCleanup() {
         cleanupTimer?.invalidate()
         cleanupTimer = nil
     }
-    
+
     /// Get information about the files that would be cleaned up
-    func getCleanupInfo(modelContext: ModelContext) async -> (fileCount: Int, totalSize: Int64, transcriptions: [Transcription]) {
+    func getCleanupInfo(modelContext: ModelContext) async -> (
+        fileCount: Int, totalSize: Int64, transcriptions: [Transcription]
+    ) {
         // Get retention period from UserDefaults
         let effectiveRetentionDays = Self.effectiveRetentionDays()
         guard effectiveRetentionDays > 0 else { return (0, 0, []) }
@@ -78,8 +80,7 @@ class AudioCleanupManager {
         do {
             let descriptor = FetchDescriptor<Transcription>(
                 predicate: #Predicate<Transcription> { transcription in
-                    transcription.timestamp < cutoffDate &&
-                    transcription.audioFileURL != nil
+                    transcription.timestamp < cutoffDate && transcription.audioFileURL != nil
                 }
             )
 
@@ -94,10 +95,12 @@ class AudioCleanupManager {
                     continue
                 }
                 if let urlString = transcription.audioFileURL,
-                   let url = URL(string: urlString),
-                   FileManager.default.fileExists(atPath: url.path) {
+                    let url = URL(string: urlString),
+                    FileManager.default.fileExists(atPath: url.path)
+                {
                     if let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
-                       let fileSize = attributes[.size] as? Int64 {
+                        let fileSize = attributes[.size] as? Int64
+                    {
                         totalSize += fileSize
                         fileCount += 1
                         eligibleTranscriptions.append(transcription)
@@ -123,10 +126,11 @@ class AudioCleanupManager {
 
             for transcription in transcriptions {
                 guard let urlString = transcription.audioFileURL,
-                      let url = URL(string: urlString),
-                      FileManager.default.fileExists(atPath: url.path),
-                      let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
-                      let fileSize = attributes[.size] as? Int64 else {
+                    let url = URL(string: urlString),
+                    FileManager.default.fileExists(atPath: url.path),
+                    let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
+                    let fileSize = attributes[.size] as? Int64
+                else {
                     continue
                 }
                 fileCount += 1
@@ -139,7 +143,7 @@ class AudioCleanupManager {
             return nil
         }
     }
-    
+
     /// Perform the cleanup operation
     private func performCleanup(modelContext: ModelContext) async {
         // Get retention period from UserDefaults
@@ -161,8 +165,7 @@ class AudioCleanupManager {
         do {
             let descriptor = FetchDescriptor<Transcription>(
                 predicate: #Predicate<Transcription> { transcription in
-                    transcription.timestamp < cutoffDate &&
-                    transcription.audioFileURL != nil
+                    transcription.timestamp < cutoffDate && transcription.audioFileURL != nil
                 }
             )
 
@@ -174,15 +177,18 @@ class AudioCleanupManager {
                     continue
                 }
                 if let urlString = transcription.audioFileURL,
-                   let url = URL(string: urlString),
-                   FileManager.default.fileExists(atPath: url.path) {
+                    let url = URL(string: urlString),
+                    FileManager.default.fileExists(atPath: url.path)
+                {
                     do {
                         try FileManager.default.removeItem(at: url)
                         transcription.audioFileURL = nil
                         deletedCount += 1
                     } catch {
                         // Leave audioFileURL pointing at the file we could not remove.
-                        logger.error("Scheduled cleanup could not delete an audio file: \(error.localizedDescription, privacy: .public)")
+                        logger.error(
+                            "Scheduled cleanup could not delete an audio file: \(error.localizedDescription, privacy: .public)"
+                        )
                     }
                 }
             }
@@ -197,21 +203,24 @@ class AudioCleanupManager {
             logger.error("Scheduled audio cleanup failed: \(error.localizedDescription, privacy: .public)")
         }
     }
-    
+
     /// Run cleanup manually - can be called from settings
     func runManualCleanup(modelContext: ModelContext) async {
         await performCleanup(modelContext: modelContext)
     }
-    
+
     /// Run cleanup on the specified transcriptions
-    func runCleanupForTranscriptions(modelContext: ModelContext, transcriptions: [Transcription]) -> (deletedCount: Int, errorCount: Int) {
+    func runCleanupForTranscriptions(modelContext: ModelContext, transcriptions: [Transcription]) -> (
+        deletedCount: Int, errorCount: Int
+    ) {
         var deletedCount = 0
         var errorCount = 0
 
         for transcription in transcriptions {
             if let urlString = transcription.audioFileURL,
-               let url = URL(string: urlString),
-               FileManager.default.fileExists(atPath: url.path) {
+                let url = URL(string: urlString),
+                FileManager.default.fileExists(atPath: url.path)
+            {
                 do {
                     try FileManager.default.removeItem(at: url)
                     transcription.audioFileURL = nil
@@ -229,7 +238,9 @@ class AudioCleanupManager {
             } catch {
                 // The files are gone but the rows still point at them; say so rather
                 // than reporting a clean sweep.
-                logger.error("Audio cleanup succeeded on disk but the context failed to save: \(error.localizedDescription, privacy: .public)")
+                logger.error(
+                    "Audio cleanup succeeded on disk but the context failed to save: \(error.localizedDescription, privacy: .public)"
+                )
                 errorCount += deletedCount
                 deletedCount = 0
             }
@@ -237,7 +248,7 @@ class AudioCleanupManager {
 
         return (deletedCount, errorCount)
     }
-    
+
     /// Format file size in human-readable form
     func formatFileSize(_ size: Int64) -> String {
         let byteCountFormatter = ByteCountFormatter()
@@ -245,4 +256,4 @@ class AudioCleanupManager {
         byteCountFormatter.countStyle = .file
         return byteCountFormatter.string(fromByteCount: size)
     }
-} 
+}

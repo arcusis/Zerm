@@ -1,7 +1,7 @@
-import Foundation
-import SwiftUI
 import AVFoundation
+import Foundation
 import SwiftData
+import SwiftUI
 import os
 
 @MainActor
@@ -27,7 +27,10 @@ class AudioTranscriptionService: ObservableObject {
         self.serviceRegistry = engine.serviceRegistry
     }
 
-    init(modelContext: ModelContext, serviceRegistry: TranscriptionServiceRegistry, enhancementService: AIEnhancementService?) {
+    init(
+        modelContext: ModelContext, serviceRegistry: TranscriptionServiceRegistry,
+        enhancementService: AIEnhancementService?
+    ) {
         self.modelContext = modelContext
         self.enhancementService = enhancementService
         self.serviceRegistry = serviceRegistry
@@ -50,7 +53,8 @@ class AudioTranscriptionService: ObservableObject {
             let transcriptionDuration = Date().timeIntervalSince(transcriptionStart)
 
             let textCleanup = TextCleanupPreferences.global()
-            let cleanedText = DictationTextProcessing.clean(transcript, formatsText: textCleanup.formatsText) { [modelContext] text in
+            let cleanedText = DictationTextProcessing.clean(transcript, formatsText: textCleanup.formatsText) {
+                [modelContext] text in
                 WordReplacementService.shared.applyReplacements(to: text, using: modelContext)
             }
             let text = textCleanup.applyPreferences(to: cleanedText)
@@ -66,7 +70,8 @@ class AudioTranscriptionService: ObservableObject {
             do {
                 try FileManager.default.copyItem(at: url, to: permanentURL)
             } catch {
-                logger.error("❌ Failed to create permanent copy of audio: \(error.localizedDescription, privacy: .public)")
+                logger.error(
+                    "❌ Failed to create permanent copy of audio: \(error.localizedDescription, privacy: .public)")
                 throw error
             }
 
@@ -92,7 +97,9 @@ class AudioTranscriptionService: ObservableObject {
                     if plan.skipsAsShort {
                         newTranscription.record(.skipped(.shortTranscription), of: nil)
                     } else {
-                        switch enhancementService.makeRequest(input: plan.input, purpose: .enhanced, overrides: plan.overrides) {
+                        switch enhancementService.makeRequest(
+                            input: plan.input, purpose: .enhanced, overrides: plan.overrides)
+                        {
                         case .failure(let reason):
                             let outcome = EnhancementOutcome.skipped(.notConfigured(reason))
                             newTranscription.record(outcome, of: nil)

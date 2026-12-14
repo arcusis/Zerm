@@ -14,6 +14,8 @@ Use synthetic examples. Remove transcripts, clipboard contents, credentials, acc
 
 Follow [Building Zerm](BUILDING.md) for prerequisites. Start with `make dev-app` for an isolated development build. Run `make test` for native tests and `make test-tools` for repository tooling. See the [engineering notebook](Notebook/_INDEX_Main.md) for subsystem notes and verification limits.
 
+Use `make lint-swift` to check Swift style and `make format-swift` to apply it. Both use Xcode’s `swift-format` with the repository configuration and skip the upstream Sherpa binding. The formatting baseline uses swift-format 6.4.4. Check `xcrun swift-format --version` if a different Xcode produces unrelated changes.
+
 ## Maintainer review
 
 Use signed commits and open a pull request against `Production`. Describe the affected behavior, include regression evidence, and call out changes to stored data or permissions. Record skipped checks and any hardware or provider verification still required. Release signing and publication are separate steps.

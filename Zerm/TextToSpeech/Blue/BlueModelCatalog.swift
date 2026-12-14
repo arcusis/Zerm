@@ -25,7 +25,9 @@ enum BlueModelCatalog {
         file("tts.json", "9afc8622ee9a40adff8befdc6bdfcb3c008f8caed9750febe870e53f47a73a0a", modelHost),
         file("vocab.json", "9c5ce360977b8b70423a782519bc067681863aae54768105e5aa0fed9f02520d", modelHost),
         file("voices/female1.json", "22e6c98210ca014cfd40bd485152a58c49bfff32265faff8c1c47cb4d60e1872", modelHost),
-        file("renikud/model.onnx", "8b881a3a8f00283d86c6d1feea44d37e09c1ea6609a4de7d820d937e7f3dbbca", g2pHost, source: "model.onnx"),
+        file(
+            "renikud/model.onnx", "8b881a3a8f00283d86c6d1feea44d37e09c1ea6609a4de7d820d937e7f3dbbca", g2pHost,
+            source: "model.onnx"),
     ]
 
     static let espeakDataArchive = BlueModelFile(
@@ -41,8 +43,10 @@ enum BlueModelCatalog {
         downloadHost: "github.com",
         licenseName: String(localized: "MIT, CC-BY-4.0, and GPL-3.0-or-later"),
         licenseSPDX: "MIT AND CC-BY-4.0 AND GPL-3.0-or-later",
-        licenseURL: URL(string: "https://github.com/csukuangfj/espeak-ng/blob/f6fed6c58b5e0998b8e68c6610125e2d07d595a7/COPYING")!,
-        attribution: "Blue v2 ONNX weights and BlueTTS code © BlueTTS contributors, MIT. Hebrew G2P model © Renikud contributors, CC-BY-4.0. eSpeak NG pronunciation data built from csukuangfj/espeak-ng commit f6fed6c58b5e0998b8e68c6610125e2d07d595a7; © eSpeak NG contributors, GPL-3.0-or-later.",
+        licenseURL: URL(
+            string: "https://github.com/csukuangfj/espeak-ng/blob/f6fed6c58b5e0998b8e68c6610125e2d07d595a7/COPYING")!,
+        attribution:
+            "Blue v2 ONNX weights and BlueTTS code © BlueTTS contributors, MIT. Hebrew G2P model © Renikud contributors, CC-BY-4.0. eSpeak NG pronunciation data built from csukuangfj/espeak-ng commit f6fed6c58b5e0998b8e68c6610125e2d07d595a7; © eSpeak NG contributors, GPL-3.0-or-later.",
         conversionCredit: "BlueTTS",
         checksumSHA256: nil
     )

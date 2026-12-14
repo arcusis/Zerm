@@ -23,7 +23,7 @@ enum MeetingDataRemovalMigration {
         "meetingSummarise",
         "sidebarMeetingsExpanded",
         "systemAudioCaptureVerificationToken",
-        "systemAudioCaptureVerifiedAt"
+        "systemAudioCaptureVerifiedAt",
     ]
 
     /// `defaults` and `legacyRoot` are injectable so tests never mark the real install as
@@ -46,7 +46,8 @@ enum MeetingDataRemovalMigration {
             do {
                 try FileManager.default.removeItem(at: recordings)
                 let megabytes = Double(reclaimedBytes) / 1_048_576
-                logger.notice("Removed meeting recordings, reclaimed \(String(format: "%.1f", megabytes), privacy: .public) MB")
+                logger.notice(
+                    "Removed meeting recordings, reclaimed \(String(format: "%.1f", megabytes), privacy: .public) MB")
             } catch {
                 // Leave the flag unset so the next launch tries again.
                 logger.error("Could not remove meeting recordings: \(error.localizedDescription, privacy: .private)")
@@ -59,10 +60,12 @@ enum MeetingDataRemovalMigration {
 
     private static func allocatedSize(of directory: URL) -> Int64 {
         let keys: [URLResourceKey] = [.totalFileAllocatedSizeKey, .fileSizeKey]
-        guard let enumerator = FileManager.default.enumerator(
-            at: directory,
-            includingPropertiesForKeys: keys
-        ) else { return 0 }
+        guard
+            let enumerator = FileManager.default.enumerator(
+                at: directory,
+                includingPropertiesForKeys: keys
+            )
+        else { return 0 }
         var total: Int64 = 0
         for case let url as URL in enumerator {
             let values = try? url.resourceValues(forKeys: Set(keys))

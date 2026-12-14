@@ -1,5 +1,5 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 struct TranscriptionDetailView: View {
     @Bindable var transcription: Transcription
@@ -14,8 +14,9 @@ struct TranscriptionDetailView: View {
 
     private var hasAudioFile: Bool {
         if let urlString = transcription.audioFileURL,
-           let url = URL(string: urlString),
-           FileManager.default.fileExists(atPath: url.path) {
+            let url = URL(string: urlString),
+            FileManager.default.fileExists(atPath: url.path)
+        {
             return true
         }
         return false
@@ -117,7 +118,8 @@ struct TranscriptionDetailView: View {
             .padding(.horizontal, 16)
 
             if hasAudioFile, let urlString = transcription.audioFileURL,
-               let url = URL(string: urlString) {
+                let url = URL(string: urlString)
+            {
                 VStack(spacing: 0) {
                     Divider()
 
@@ -139,8 +141,9 @@ struct TranscriptionDetailView: View {
 
     private func retranscribe() {
         guard let urlString = transcription.audioFileURL,
-              let url = URL(string: urlString),
-              FileManager.default.fileExists(atPath: url.path) else { return }
+            let url = URL(string: urlString),
+            FileManager.default.fileExists(atPath: url.path)
+        else { return }
         isWorking = true
         Task { @MainActor in
             defer { isWorking = false }
@@ -191,7 +194,9 @@ struct TranscriptionDetailView: View {
             case .summarize: return "Summarize the transcript in a few clear sentences. Reply with only the summary."
             case .translate: return "Translate the transcript into natural English. Reply with only the translation."
             case .formal: return "Rewrite the transcript in a more formal tone. Reply with only the rewritten text."
-            case .casual: return "Rewrite the transcript in a more casual, conversational tone. Reply with only the rewritten text."
+            case .casual:
+                return
+                    "Rewrite the transcript in a more casual, conversational tone. Reply with only the rewritten text."
             }
         }
 
@@ -209,11 +214,12 @@ struct TranscriptionDetailView: View {
             defer { isWorking = false }
             let started = Date()
             do {
-                let result = AIEnhancementOutputFilter.filter(try await LocalLLMModelManager.shared.generate(
-                    system: action.system,
-                    user: transcription.text,
-                    maxNewTokens: 400
-                ))
+                let result = AIEnhancementOutputFilter.filter(
+                    try await LocalLLMModelManager.shared.generate(
+                        system: action.system,
+                        user: transcription.text,
+                        maxNewTokens: 400
+                    ))
                 let outcome: EnhancementOutcome
                 if result.isEmpty {
                     outcome = .failed(.emptyResponse)
@@ -265,12 +271,15 @@ enum DictionarySuggestion {
             title: String(localized: "Add to dictionary? \(joined)"),
             type: .info,
             duration: 6.0,
-            actionButton: (label: String(localized: "Add"), action: {
-                let existing = (try? modelContext.fetch(FetchDescriptor<VocabularyWord>())) ?? []
-                for word in unique {
-                    _ = DictionaryService.addVocabularyWords(word, existing: existing, context: modelContext)
+            actionButton: (
+                label: String(localized: "Add"),
+                action: {
+                    let existing = (try? modelContext.fetch(FetchDescriptor<VocabularyWord>())) ?? []
+                    for word in unique {
+                        _ = DictionaryService.addVocabularyWords(word, existing: existing, context: modelContext)
+                    }
                 }
-            })
+            )
         )
     }
 }
@@ -309,6 +318,5 @@ private struct MessageBubble: View {
             if !isEnhanced { Spacer(minLength: 60) }
         }
     }
-
 
 }

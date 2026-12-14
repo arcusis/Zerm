@@ -1,8 +1,8 @@
-import Foundation
-import CoreAudio
-import AudioToolbox
 import AVFoundation
 import Atomics
+import AudioToolbox
+import CoreAudio
+import Foundation
 import os
 
 // MARK: - Core Audio Recorder (AUHAL-based, does not change system default device)
@@ -272,7 +272,8 @@ final class CoreAudioRecorder: @unchecked Sendable {
             throw error
         }
 
-        logger.notice("⏱️ startRecording: \((ProcessInfo.processInfo.systemUptime - startedAt) * 1000, privacy: .public) ms")
+        logger.notice(
+            "⏱️ startRecording: \((ProcessInfo.processInfo.systemUptime - startedAt) * 1000, privacy: .public) ms")
 
         resampleInputCursor = 0
         hasResampleHistory = false
@@ -296,7 +297,6 @@ final class CoreAudioRecorder: @unchecked Sendable {
             AudioComponentInstanceDispose(unit)
             audioUnit = nil
         }
-
 
         // AUHAL can no longer publish. Drain every accepted slot before closing the file.
         stopRealtimeHandoffWorker()
@@ -364,7 +364,8 @@ final class CoreAudioRecorder: @unchecked Sendable {
         guard !isRecording || newDeviceID != currentDeviceID else { return }
 
         let oldDeviceID = currentDeviceID
-        logger.notice("🎙️ Switching recording device from \(oldDeviceID, privacy: .public) to \(newDeviceID, privacy: .public)")
+        logger.notice(
+            "🎙️ Switching recording device from \(oldDeviceID, privacy: .public) to \(newDeviceID, privacy: .public)")
         dbg("switchDevice: \(oldDeviceID) → \(newDeviceID)")
 
         if isRecording {
@@ -390,10 +391,14 @@ final class CoreAudioRecorder: @unchecked Sendable {
             )
             currentDeviceID = newDeviceID
             logger.notice("🎙️ Successfully switched to device \(newDeviceID, privacy: .public)")
-            dbg("switchDevice: switched to \(newDeviceID), fmt=\(Int(newFormat.mSampleRate))Hz/\(newFormat.mChannelsPerFrame)ch")
+            dbg(
+                "switchDevice: switched to \(newDeviceID), fmt=\(Int(newFormat.mSampleRate))Hz/\(newFormat.mChannelsPerFrame)ch"
+            )
         } catch {
             let migrationError = error
-            logger.error("Microphone migration failed: \(error.localizedDescription, privacy: .public); attempting transactional rollback")
+            logger.error(
+                "Microphone migration failed: \(error.localizedDescription, privacy: .public); attempting transactional rollback"
+            )
             do {
                 guard oldDeviceID != 0, AudioDeviceInfo.isAlive(oldDeviceID) else {
                     throw CoreAudioRecorderError.deviceNotAvailable
@@ -411,7 +416,9 @@ final class CoreAudioRecorder: @unchecked Sendable {
                 AudioUnitUninitialize(unit)
                 isRecording = false
                 currentDeviceID = 0
-                logger.error("Microphone migration rollback failed; capture is stopped and retryable: \(error.localizedDescription, privacy: .public)")
+                logger.error(
+                    "Microphone migration rollback failed; capture is stopped and retryable: \(error.localizedDescription, privacy: .public)"
+                )
             }
             throw migrationError
         }
@@ -509,9 +516,10 @@ final class CoreAudioRecorder: @unchecked Sendable {
         }
         allocateRealtimeHandoff(samplesPerSlot: Int(bufferSamples))
 
-        let maxOutputFrames = UInt32(
-            Double(maxFrames) * (outputFormat.mSampleRate / format.mSampleRate)
-        ) + 1
+        let maxOutputFrames =
+            UInt32(
+                Double(maxFrames) * (outputFormat.mSampleRate / format.mSampleRate)
+            ) + 1
         if maxOutputFrames > conversionBufferSize {
             conversionBuffer?.deallocate()
             conversionBuffer = UnsafeMutablePointer<Int16>.allocate(capacity: Int(maxOutputFrames))
@@ -525,7 +533,8 @@ final class CoreAudioRecorder: @unchecked Sendable {
         // VoiceProcessingIO adds echo cancel + AGC (opt-in for noisy rooms).
         // Fall back to HALOutput when VPIO is unavailable or fails.
         let preferVPIO = UserDefaults.standard.bool(forKey: "UseVoiceProcessingIO")
-        let subType: OSType = preferVPIO
+        let subType: OSType =
+            preferVPIO
             ? kAudioUnitSubType_VoiceProcessingIO
             : kAudioUnitSubType_HALOutput
         var desc = AudioComponentDescription(
@@ -565,7 +574,7 @@ final class CoreAudioRecorder: @unchecked Sendable {
             audioUnit,
             kAudioOutputUnitProperty_EnableIO,
             kAudioUnitScope_Input,
-            1, // Element 1 = input
+            1,  // Element 1 = input
             &enableInput,
             UInt32(MemoryLayout<UInt32>.size)
         )
@@ -581,7 +590,7 @@ final class CoreAudioRecorder: @unchecked Sendable {
             audioUnit,
             kAudioOutputUnitProperty_EnableIO,
             kAudioUnitScope_Output,
-            0, // Element 0 = output
+            0,  // Element 0 = output
             &disableOutput,
             UInt32(MemoryLayout<UInt32>.size)
         )
@@ -635,7 +644,9 @@ final class CoreAudioRecorder: @unchecked Sendable {
         }
 
         guard deviceFormat.mSampleRate > 0, deviceFormat.mChannelsPerFrame > 0 else {
-            logger.error("Invalid device format: sampleRate=\(self.deviceFormat.mSampleRate, privacy: .public) channels=\(self.deviceFormat.mChannelsPerFrame, privacy: .public)")
+            logger.error(
+                "Invalid device format: sampleRate=\(self.deviceFormat.mSampleRate, privacy: .public) channels=\(self.deviceFormat.mChannelsPerFrame, privacy: .public)"
+            )
             throw CoreAudioRecorderError.invalidDeviceFormat(
                 sampleRate: deviceFormat.mSampleRate,
                 channels: deviceFormat.mChannelsPerFrame
@@ -689,12 +700,19 @@ final class CoreAudioRecorder: @unchecked Sendable {
         let outSampleRate = outputFormat.mSampleRate
         let outChannels = outputFormat.mChannelsPerFrame
         let outBits = outputFormat.mBitsPerChannel
-        logger.notice("🎙️ Device format: sampleRate=\(devSampleRate, privacy: .public), channels=\(devChannels, privacy: .public), bitsPerChannel=\(devBits, privacy: .public)")
-        logger.notice("🎙️ Output format: sampleRate=\(outSampleRate, privacy: .public), channels=\(outChannels, privacy: .public), bitsPerChannel=\(outBits, privacy: .public)")
+        logger.notice(
+            "🎙️ Device format: sampleRate=\(devSampleRate, privacy: .public), channels=\(devChannels, privacy: .public), bitsPerChannel=\(devBits, privacy: .public)"
+        )
+        logger.notice(
+            "🎙️ Output format: sampleRate=\(outSampleRate, privacy: .public), channels=\(outChannels, privacy: .public), bitsPerChannel=\(outBits, privacy: .public)"
+        )
         if devSampleRate != outSampleRate {
-            logger.notice("🎙️ Converting: \(Int(devSampleRate), privacy: .public)Hz → \(Int(outSampleRate), privacy: .public)Hz")
+            logger.notice(
+                "🎙️ Converting: \(Int(devSampleRate), privacy: .public)Hz → \(Int(outSampleRate), privacy: .public)Hz")
         }
-        dbg("formats: device=\(Int(devSampleRate))Hz/\(devChannels)ch/\(devBits)bit output=\(Int(outSampleRate))Hz/\(outChannels)ch/\(outBits)bit")
+        dbg(
+            "formats: device=\(Int(devSampleRate))Hz/\(devChannels)ch/\(devBits)bit output=\(Int(outSampleRate))Hz/\(outChannels)ch/\(outBits)bit"
+        )
 
         // Pre-allocate buffers for real-time callback (avoid malloc in callback)
         let maxFrames: UInt32 = 4096
@@ -796,14 +814,15 @@ final class CoreAudioRecorder: @unchecked Sendable {
 
     // MARK: - Input Callback
 
-    private let inputCallback: AURenderCallback = { (
-        inRefCon,
-        ioActionFlags,
-        inTimeStamp,
-        inBusNumber,
-        inNumberFrames,
-        ioData
-    ) -> OSStatus in
+    private let inputCallback: AURenderCallback = {
+        (
+            inRefCon,
+            ioActionFlags,
+            inTimeStamp,
+            inBusNumber,
+            inNumberFrames,
+            ioData
+        ) -> OSStatus in
 
         let recorder = Unmanaged<CoreAudioRecorder>.fromOpaque(inRefCon).takeUnretainedValue()
         return recorder.handleInputBuffer(
@@ -916,8 +935,9 @@ final class CoreAudioRecorder: @unchecked Sendable {
         timestamp: AudioTimeStamp
     ) {
         guard handoffRunning.load(ordering: .relaxed),
-              let handoffSamples,
-              let handoffMetadata else { return }
+            let handoffSamples,
+            let handoffMetadata
+        else { return }
         let sampleCount = Int(frames * channels)
         guard sampleCount <= handoffSamplesPerSlot else {
             statOverflows.wrappingIncrement(ordering: .relaxed)
@@ -978,8 +998,9 @@ final class CoreAudioRecorder: @unchecked Sendable {
             handoffSemaphore.wait()
             drainRealtimeHandoff()
             if !handoffRunning.load(ordering: .acquiring),
-               handoffReadIndex.load(ordering: .acquiring)
-                    == handoffWriteIndex.load(ordering: .acquiring) {
+                handoffReadIndex.load(ordering: .acquiring)
+                    == handoffWriteIndex.load(ordering: .acquiring)
+            {
                 reportPendingDroppedInputFrames()
                 return
             }
@@ -1020,9 +1041,11 @@ final class CoreAudioRecorder: @unchecked Sendable {
 
     private func accumulateDroppedInput(frames: UInt32, timestamp: AudioTimeStamp) {
         if pendingDroppedInputFrames.load(ordering: .relaxed) == 0 {
-            let hostNanos = timestamp.mFlags.contains(.hostTimeValid)
+            let hostNanos =
+                timestamp.mFlags.contains(.hostTimeValid)
                 ? AudioConvertHostTimeToNanos(timestamp.mHostTime) : 0
-            let sampleBits = timestamp.mFlags.contains(.sampleTimeValid)
+            let sampleBits =
+                timestamp.mFlags.contains(.sampleTimeValid)
                 ? timestamp.mSampleTime.bitPattern : UInt64.max
             pendingDropHostTimeNanos.store(hostNanos, ordering: .relaxed)
             pendingDropSourceSampleTimeBits.store(sampleBits, ordering: .relaxed)
@@ -1041,7 +1064,8 @@ final class CoreAudioRecorder: @unchecked Sendable {
             channels: channels,
             droppedInputFrames: dropped,
             dropHostTimeNanos: pendingDropHostTimeNanos.exchange(0, ordering: .acquiringAndReleasing),
-            dropSourceSampleTimeBits: pendingDropSourceSampleTimeBits.exchange(UInt64.max, ordering: .acquiringAndReleasing)
+            dropSourceSampleTimeBits: pendingDropSourceSampleTimeBits.exchange(
+                UInt64.max, ordering: .acquiringAndReleasing)
         )
         handoffWriteIndex.store(write &+ 1, ordering: .releasing)
     }
@@ -1063,14 +1087,16 @@ final class CoreAudioRecorder: @unchecked Sendable {
     private func reportPendingDroppedInputFrames() {
         let dropped = pendingDroppedInputFrames.exchange(0, ordering: .acquiringAndReleasing)
         guard dropped > 0 else { return }
-        reportDroppedInputFrames(.init(
-            timestamp: AudioTimeStamp(),
-            frames: 0,
-            channels: deviceFormat.mChannelsPerFrame,
-            droppedInputFrames: dropped,
-            dropHostTimeNanos: pendingDropHostTimeNanos.exchange(0, ordering: .acquiringAndReleasing),
-            dropSourceSampleTimeBits: pendingDropSourceSampleTimeBits.exchange(UInt64.max, ordering: .acquiringAndReleasing)
-        ))
+        reportDroppedInputFrames(
+            .init(
+                timestamp: AudioTimeStamp(),
+                frames: 0,
+                channels: deviceFormat.mChannelsPerFrame,
+                droppedInputFrames: dropped,
+                dropHostTimeNanos: pendingDropHostTimeNanos.exchange(0, ordering: .acquiringAndReleasing),
+                dropSourceSampleTimeBits: pendingDropSourceSampleTimeBits.exchange(
+                    UInt64.max, ordering: .acquiringAndReleasing)
+            ))
     }
 
     private func calculateMeters(from bufferList: inout AudioBufferList, frameCount: UInt32) {
@@ -1127,7 +1153,8 @@ final class CoreAudioRecorder: @unchecked Sendable {
         // Mix to mono first. Prefer active (non-silent) channels so a dead stereo
         // channel doesn't dilute speech by −6 dB and trip false auto-stops.
         var mono = [Float32](repeating: 0, count: Int(frameCount))
-        AudioSampleConversion.mixToMono(inputSamples: inputSamples, frameCount: Int(frameCount), channels: inputChannels, output: &mono)
+        AudioSampleConversion.mixToMono(
+            inputSamples: inputSamples, frameCount: Int(frameCount), channels: inputChannels, output: &mono)
 
         if !didReportFirstAudio, mono.contains(where: { $0 != 0 }) {
             didReportFirstAudio = true
@@ -1205,12 +1232,13 @@ final class CoreAudioRecorder: @unchecked Sendable {
         let byteCount = Int(produced) * MemoryLayout<Int16>.size
         let data = Data(bytes: outputBuffer, count: byteCount)
         onAudioChunk?(data)
-        onTimestampedAudioChunk?(.init(
-            data: data,
-            timeStamp: timeStamp,
-            frameCount: Int(produced),
-            sampleRate: inputSampleRate
-        ))
+        onTimestampedAudioChunk?(
+            .init(
+                data: data,
+                timeStamp: timeStamp,
+                frameCount: Int(produced),
+                sampleRate: inputSampleRate
+            ))
     }
 
     // MARK: - Session Diagnostics
@@ -1258,7 +1286,8 @@ final class CoreAudioRecorder: @unchecked Sendable {
         let duration = sessionStartDate.map { Date().timeIntervalSince($0) } ?? 0
         var bytes: UInt64 = 0
         if let path = url?.path,
-           let size = (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? UInt64 {
+            let size = (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? UInt64
+        {
             bytes = size
         }
         return "device=\(currentDeviceID) "
@@ -1277,14 +1306,18 @@ final class CoreAudioRecorder: @unchecked Sendable {
         // Get manufacturer
         let manufacturer = AudioDeviceInfo.manufacturer(of: deviceID) ?? "Unknown"
 
-        logger.notice("🎙️ Device details: transport=\(transportType, privacy: .public), manufacturer=\(manufacturer, privacy: .public)")
+        logger.notice(
+            "🎙️ Device details: transport=\(transportType, privacy: .public), manufacturer=\(manufacturer, privacy: .public)"
+        )
 
         dbg("device: id=\(deviceID) transport=\(transportType) manufacturer=\(manufacturer)")
 
         // Get buffer frame size
         if let bufferSize = AudioDeviceInfo.bufferFrameSize(of: deviceID) {
-            let latencyMs = (Double(bufferSize) / 48000.0) * 1000.0 // Approximate latency assuming 48kHz
-            logger.notice("🎙️ Buffer size: \(bufferSize, privacy: .public) frames, ~latency: \(String(format: "%.1f", latencyMs), privacy: .public)ms")
+            let latencyMs = (Double(bufferSize) / 48000.0) * 1000.0  // Approximate latency assuming 48kHz
+            logger.notice(
+                "🎙️ Buffer size: \(bufferSize, privacy: .public) frames, ~latency: \(String(format: "%.1f", latencyMs), privacy: .public)ms"
+            )
         }
     }
 }
@@ -1318,7 +1351,8 @@ enum CoreAudioRecorderError: LocalizedError {
         case .deviceNotAvailable:
             return String(localized: "Audio device is no longer available")
         case .invalidDeviceFormat(let sampleRate, let channels):
-            return String(localized: "Audio device reported invalid format (rate=\(Int(sampleRate)), channels=\(Int(channels)))")
+            return String(
+                localized: "Audio device reported invalid format (rate=\(Int(sampleRate)), channels=\(Int(channels)))")
         case .failedToCreateAudioUnit(let status):
             return String(localized: "Failed to create AudioUnit: \(Int(status))")
         case .failedToEnableInput(let status):

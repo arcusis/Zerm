@@ -100,10 +100,11 @@ struct WindowedFileTranscriber: Sendable {
             let windowStart = Double(position) / rate
             let windowEnd = Double(position + AVAudioFramePosition(requested)) / rate
             guard requested > 0,
-                  let buffer = AVAudioPCMBuffer(
+                let buffer = AVAudioPCMBuffer(
                     pcmFormat: input.processingFormat,
                     frameCapacity: requested
-                  ) else { break }
+                )
+            else { break }
             try input.read(into: buffer, frameCount: requested)
             guard buffer.frameLength > 0 else { break }
 
@@ -130,11 +131,12 @@ struct WindowedFileTranscriber: Sendable {
                         overlapSeconds,
                         max(0, windowEnd - windowStart) * reconciliation.droppedFraction
                     )
-                    segments.append(.init(
-                        start: min(windowEnd, windowStart + trimmedSeconds),
-                        end: windowEnd,
-                        text: reconciliation.text
-                    ))
+                    segments.append(
+                        .init(
+                            start: min(windowEnd, windowStart + trimmedSeconds),
+                            end: windowEnd,
+                            text: reconciliation.text
+                        ))
                 }
             } catch is CancellationError {
                 throw CancellationError()
@@ -200,7 +202,8 @@ struct WindowedFileTranscriber: Sendable {
                     let commonSpan = min(priorCount, nextCount)
                     if commonSpan > bestSpan
                         || (commonSpan == bestSpan && distance < bestDistance)
-                        || (commonSpan == bestSpan && distance == bestDistance && nextCount > bestNextCount) {
+                        || (commonSpan == bestSpan && distance == bestDistance && nextCount > bestNextCount)
+                    {
                         bestSpan = commonSpan
                         bestDistance = distance
                         bestNextCount = nextCount

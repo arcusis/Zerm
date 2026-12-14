@@ -1,4 +1,5 @@
 import Testing
+
 @testable import Zerm
 
 struct LanguagePreferenceTests {
@@ -25,85 +26,93 @@ struct LanguagePreferenceTests {
     }
 
     @Test func shortHebrewKeyboardMismatchRequestsOneFallback() {
-        #expect(WhisperLanguageCandidateSelector.shouldEvaluateFallback(
-            selectedLanguage: "auto",
-            shouldConsiderHebrew: true,
-            detectedLanguage: "en",
-            durationSeconds: 4,
-            primaryText: "shalom ma shlomcha",
-            primaryProbability: 0.78
-        ))
+        #expect(
+            WhisperLanguageCandidateSelector.shouldEvaluateFallback(
+                selectedLanguage: "auto",
+                shouldConsiderHebrew: true,
+                detectedLanguage: "en",
+                durationSeconds: 4,
+                primaryText: "shalom ma shlomcha",
+                primaryProbability: 0.78
+            ))
     }
 
     @Test func pinnedLanguageNeverRequestsHebrewFallback() {
-        #expect(!WhisperLanguageCandidateSelector.shouldEvaluateFallback(
-            selectedLanguage: "he",
-            shouldConsiderHebrew: true,
-            detectedLanguage: "he",
-            durationSeconds: 4,
-            primaryText: "שלום",
-            primaryProbability: 0.9
-        ))
-        #expect(!WhisperLanguageCandidateSelector.shouldEvaluateFallback(
-            selectedLanguage: "ru",
-            shouldConsiderHebrew: true,
-            detectedLanguage: "ru",
-            durationSeconds: 4,
-            primaryText: "привет как дела",
-            primaryProbability: 0.88
-        ))
-        #expect(!WhisperLanguageCandidateSelector.shouldEvaluateFallback(
-            selectedLanguage: "en",
-            shouldConsiderHebrew: true,
-            detectedLanguage: "en",
-            durationSeconds: 4,
-            primaryText: "please send the report",
-            primaryProbability: 0.9
-        ))
+        #expect(
+            !WhisperLanguageCandidateSelector.shouldEvaluateFallback(
+                selectedLanguage: "he",
+                shouldConsiderHebrew: true,
+                detectedLanguage: "he",
+                durationSeconds: 4,
+                primaryText: "שלום",
+                primaryProbability: 0.9
+            ))
+        #expect(
+            !WhisperLanguageCandidateSelector.shouldEvaluateFallback(
+                selectedLanguage: "ru",
+                shouldConsiderHebrew: true,
+                detectedLanguage: "ru",
+                durationSeconds: 4,
+                primaryText: "привет как дела",
+                primaryProbability: 0.88
+            ))
+        #expect(
+            !WhisperLanguageCandidateSelector.shouldEvaluateFallback(
+                selectedLanguage: "en",
+                shouldConsiderHebrew: true,
+                detectedLanguage: "en",
+                durationSeconds: 4,
+                primaryText: "please send the report",
+                primaryProbability: 0.9
+            ))
     }
 
     @Test func longDictationNeverRequestsHebrewFallback() {
-        #expect(!WhisperLanguageCandidateSelector.shouldEvaluateFallback(
-            selectedLanguage: "auto",
-            shouldConsiderHebrew: true,
-            detectedLanguage: "en",
-            durationSeconds: 8,
-            primaryText: "shalom ma shlomcha",
-            primaryProbability: 0.78
-        ))
+        #expect(
+            !WhisperLanguageCandidateSelector.shouldEvaluateFallback(
+                selectedLanguage: "auto",
+                shouldConsiderHebrew: true,
+                detectedLanguage: "en",
+                durationSeconds: 8,
+                primaryText: "shalom ma shlomcha",
+                primaryProbability: 0.78
+            ))
     }
 
     @Test func hebrewFallbackIgnoredWithoutKeyboardPrior() {
-        #expect(!WhisperLanguageCandidateSelector.shouldEvaluateFallback(
-            selectedLanguage: "auto",
-            shouldConsiderHebrew: false,
-            detectedLanguage: "en",
-            durationSeconds: 4,
-            primaryText: "shalom ma shlomcha",
-            primaryProbability: 0.78
-        ))
+        #expect(
+            !WhisperLanguageCandidateSelector.shouldEvaluateFallback(
+                selectedLanguage: "auto",
+                shouldConsiderHebrew: false,
+                detectedLanguage: "en",
+                durationSeconds: 4,
+                primaryText: "shalom ma shlomcha",
+                primaryProbability: 0.78
+            ))
     }
 
     @Test func confidentRussianDoesNotPayForHebrewPass() {
-        #expect(!WhisperLanguageCandidateSelector.shouldEvaluateFallback(
-            selectedLanguage: "auto",
-            shouldConsiderHebrew: true,
-            detectedLanguage: "ru",
-            durationSeconds: 4,
-            primaryText: "отправь отчет сегодня",
-            primaryProbability: 0.86
-        ))
+        #expect(
+            !WhisperLanguageCandidateSelector.shouldEvaluateFallback(
+                selectedLanguage: "auto",
+                shouldConsiderHebrew: true,
+                detectedLanguage: "ru",
+                durationSeconds: 4,
+                primaryText: "отправь отчет сегодня",
+                primaryProbability: 0.86
+            ))
     }
 
     @Test func confidentEnglishSentenceDoesNotPayForHebrewPass() {
-        #expect(!WhisperLanguageCandidateSelector.shouldEvaluateFallback(
-            selectedLanguage: "auto",
-            shouldConsiderHebrew: true,
-            detectedLanguage: "en",
-            durationSeconds: 5,
-            primaryText: "Please send the report today and copy the rest of the team.",
-            primaryProbability: 0.93
-        ))
+        #expect(
+            !WhisperLanguageCandidateSelector.shouldEvaluateFallback(
+                selectedLanguage: "auto",
+                shouldConsiderHebrew: true,
+                detectedLanguage: "en",
+                durationSeconds: 5,
+                primaryText: "Please send the report today and copy the rest of the team.",
+                primaryProbability: 0.93
+            ))
     }
 
     @Test func latinHebrewTransliterationCanBeatAnEnglishGuess() {
@@ -181,33 +190,38 @@ struct LanguagePreferenceTests {
 struct LanguageSelectionFixTests {
 
     @Test func arabicOnAHebrewKeyboardGetsAHebrewPass() {
-        #expect(WhisperLanguageCandidateSelector.shouldEvaluateFallback(
-            selectedLanguage: "auto",
-            shouldConsiderHebrew: true,
-            detectedLanguage: "ar",
-            durationSeconds: 3,
-            primaryText: "شكرا جزيلا",
-            primaryProbability: 0.9
-        ))
+        #expect(
+            WhisperLanguageCandidateSelector.shouldEvaluateFallback(
+                selectedLanguage: "auto",
+                shouldConsiderHebrew: true,
+                detectedLanguage: "ar",
+                durationSeconds: 3,
+                primaryText: "شكرا جزيلا",
+                primaryProbability: 0.9
+            ))
     }
 
     @Test func hebrewBeatsAnArabicGuessUnlessClearlyLessLikely() {
-        let arabic = WhisperLanguageCandidateSelector.Candidate(text: "شكرا جزيلا", languageCode: "ar", averageTokenProbability: 0.85)
-        let closeHebrew = WhisperLanguageCandidateSelector.Candidate(text: "תודה רבה", languageCode: "he", averageTokenProbability: 0.82)
-        let weakHebrew = WhisperLanguageCandidateSelector.Candidate(text: "תודה רבה", languageCode: "he", averageTokenProbability: 0.6)
+        let arabic = WhisperLanguageCandidateSelector.Candidate(
+            text: "شكرا جزيلا", languageCode: "ar", averageTokenProbability: 0.85)
+        let closeHebrew = WhisperLanguageCandidateSelector.Candidate(
+            text: "תודה רבה", languageCode: "he", averageTokenProbability: 0.82)
+        let weakHebrew = WhisperLanguageCandidateSelector.Candidate(
+            text: "תודה רבה", languageCode: "he", averageTokenProbability: 0.6)
         #expect(WhisperLanguageCandidateSelector.choose(primary: arabic, hebrew: closeHebrew) == closeHebrew)
         #expect(WhisperLanguageCandidateSelector.choose(primary: arabic, hebrew: weakHebrew) == arabic)
     }
 
     @Test func confidentRussianIsStillLeftAlone() {
-        #expect(!WhisperLanguageCandidateSelector.shouldEvaluateFallback(
-            selectedLanguage: "auto",
-            shouldConsiderHebrew: true,
-            detectedLanguage: "ru",
-            durationSeconds: 3,
-            primaryText: "Большое спасибо",
-            primaryProbability: 0.9
-        ))
+        #expect(
+            !WhisperLanguageCandidateSelector.shouldEvaluateFallback(
+                selectedLanguage: "auto",
+                shouldConsiderHebrew: true,
+                detectedLanguage: "ru",
+                durationSeconds: 3,
+                primaryText: "Большое спасибо",
+                primaryProbability: 0.9
+            ))
     }
 
     @Test func modelsAreOnlyAskedForLanguagesTheyList() throws {
@@ -228,7 +242,7 @@ struct LanguageSelectionFixTests {
         let configs: [[String: Any]] = [
             ["id": UUID().uuidString, "name": "General", "selectedLanguage": "auto"],
             ["id": UUID().uuidString, "name": "Hebrew mail", "selectedLanguage": "he"],
-            ["id": UUID().uuidString, "name": "Code"]
+            ["id": UUID().uuidString, "name": "Code"],
         ]
         defaults.set(try JSONSerialization.data(withJSONObject: configs), forKey: PowerModeManager.configKey)
 
@@ -257,7 +271,9 @@ struct DictationLanguagesTests {
     private let probabilities: [String: Float] = ["ar": 0.46, "he": 0.30, "en": 0.12, "ru": 0.08]
 
     @Test func aLanguageOutsideTheSetNeverWins() {
-        #expect(DictationLanguages.choose(probabilities: probabilities, allowed: ["he", "en", "ru"], keyboardLanguage: nil) == "he")
+        #expect(
+            DictationLanguages.choose(probabilities: probabilities, allowed: ["he", "en", "ru"], keyboardLanguage: nil)
+                == "he")
     }
 
     @Test func theKeyboardLanguageWinsANearTieWithinTheSet() {

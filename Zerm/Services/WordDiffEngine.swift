@@ -2,7 +2,9 @@ import Foundation
 
 enum WordDiffEngine {
     // Find word substitutions between original and edited text using LCS alignment
-    static func findSingleWordSubstitutions(original: String, edited: String) -> [(original: String, replacement: String)] {
+    static func findSingleWordSubstitutions(original: String, edited: String) -> [(
+        original: String, replacement: String
+    )] {
         let origTokens = tokenize(original)
         let editTokens = tokenize(edited)
         guard !origTokens.isEmpty, !editTokens.isEmpty else { return [] }
@@ -72,7 +74,8 @@ enum WordDiffEngine {
 
         // Backtrack to find matched index pairs
         var pairs = [(Int, Int)]()
-        var i = m, j = n
+        var i = m
+        var j = n
         while i > 0 && j > 0 {
             if a[i - 1].lowercased() == b[j - 1].lowercased() {
                 pairs.append((i - 1, j - 1))

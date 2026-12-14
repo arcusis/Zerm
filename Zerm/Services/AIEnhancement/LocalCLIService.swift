@@ -22,7 +22,8 @@ enum LocalCLITemplate: String, CaseIterable, Identifiable {
         case .claude:
             return "claude -p \"$VOICEINK_FULL_PROMPT\""
         case .codex:
-            return "TMPFILE=$(mktemp) && codex exec --skip-git-repo-check --output-last-message \"$TMPFILE\" \"$VOICEINK_FULL_PROMPT\" > /dev/null 2>&1 && cat \"$TMPFILE\" && rm \"$TMPFILE\""
+            return
+                "TMPFILE=$(mktemp) && codex exec --skip-git-repo-check --output-last-message \"$TMPFILE\" \"$VOICEINK_FULL_PROMPT\" > /dev/null 2>&1 && cat \"$TMPFILE\" && rm \"$TMPFILE\""
         }
     }
 }
@@ -223,12 +224,15 @@ final class LocalCLIService {
                     let stderr = Self.cleanOutput(String(data: stderrData, encoding: .utf8) ?? "")
 
                     if process.terminationStatus != 0 {
-                        let looksLikeCommandNotFound = process.terminationStatus == 127 ||
-                            stderr.lowercased().contains("command not found")
+                        let looksLikeCommandNotFound =
+                            process.terminationStatus == 127 || stderr.lowercased().contains("command not found")
                         if looksLikeCommandNotFound {
-                            continuation.resume(throwing: LocalCLIError.commandNotFound(stderr.isEmpty ? commandTemplate : stderr))
+                            continuation.resume(
+                                throwing: LocalCLIError.commandNotFound(stderr.isEmpty ? commandTemplate : stderr))
                         } else {
-                            continuation.resume(throwing: LocalCLIError.nonZeroExit(status: Int(process.terminationStatus), stderr: stderr))
+                            continuation.resume(
+                                throwing: LocalCLIError.nonZeroExit(
+                                    status: Int(process.terminationStatus), stderr: stderr))
                         }
                         return
                     }
@@ -266,7 +270,7 @@ final class LocalCLIService {
         process.executableURL = URL(fileURLWithPath: "/bin/zsh")
         process.arguments = [
             "-ilc",
-            "echo __VOICEINK_PATH_START__; print -r -- $PATH; echo __VOICEINK_PATH_END__"
+            "echo __VOICEINK_PATH_START__; print -r -- $PATH; echo __VOICEINK_PATH_END__",
         ]
 
         let stdoutPipe = Pipe()
@@ -299,7 +303,7 @@ final class LocalCLIService {
         let endMarker = "__VOICEINK_PATH_END__"
 
         guard let startRange = output.range(of: startMarker),
-              let endRange = output.range(of: endMarker, range: startRange.upperBound..<output.endIndex)
+            let endRange = output.range(of: endMarker, range: startRange.upperBound..<output.endIndex)
         else {
             return nil
         }
@@ -332,7 +336,9 @@ enum LocalCLIError: Error, LocalizedError {
         case .commandNotConfigured:
             return String(localized: "Local CLI command is not configured. Load a template or enter a command first.")
         case .commandNotFound(let details):
-            return String(localized: "Local CLI command was not found. Use an absolute path or fix your shell PATH. Details: \(details)")
+            return String(
+                localized:
+                    "Local CLI command was not found. Use an absolute path or fix your shell PATH. Details: \(details)")
         case .timeout(let seconds):
             return String(localized: "Local CLI command timed out after \(Int(seconds)) seconds.")
         case .nonZeroExit(let status, let stderr):

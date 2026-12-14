@@ -1,6 +1,6 @@
 import Foundation
-import SwiftUI
 import LLMkit
+import SwiftUI
 
 class OllamaService: ObservableObject {
     static let defaultBaseURL = "http://localhost:11434"

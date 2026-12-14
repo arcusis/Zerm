@@ -36,14 +36,19 @@ actor LlamaEngine {
     }
 
     /// Runs one instruction-style generation. `isCancelled` is polled between tokens.
-    func generate(system: String, user: String, maxNewTokens: Int = 400,
-                  isCancelled: @escaping @Sendable () -> Bool = { false }) throws -> String {
+    func generate(
+        system: String, user: String, maxNewTokens: Int = 400,
+        isCancelled: @escaping @Sendable () -> Bool = { false }
+    ) throws -> String {
         // Re-evaluate this immediately before inference so Low Power Mode and thermal pressure
         // take effect without unloading several gigabytes of model weights.
         bridge.setThreadCount(Int32(HardwareCapability.inferenceThreadCount))
-        guard let result = bridge.generate(withSystem: system, user: user,
-                                           maxNewTokens: Int32(maxNewTokens),
-                                           isCancelled: { isCancelled() }) else {
+        guard
+            let result = bridge.generate(
+                withSystem: system, user: user,
+                maxNewTokens: Int32(maxNewTokens),
+                isCancelled: { isCancelled() })
+        else {
             throw LlamaError.generateFailed
         }
         return result

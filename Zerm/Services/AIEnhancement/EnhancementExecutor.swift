@@ -58,7 +58,8 @@ struct LiveEnhancementClient: EnhancementClient {
             )
         case .openAICompatible(let baseURL, let apiKey, let model):
             guard let url = URL(string: baseURL) else {
-                throw EnhancementFailure.other(String(localized: "\(request.provider.rawValue) has an invalid API endpoint URL."))
+                throw EnhancementFailure.other(
+                    String(localized: "\(request.provider.rawValue) has an invalid API endpoint URL."))
             }
             return try await OpenAILLMClient.chatCompletion(
                 baseURL: url,
@@ -117,7 +118,8 @@ struct EnhancementExecutor {
                     try await client.complete(request, isStopped: isStopped)
                 }
                 guard !isCancelled() else { return .cancelled }
-                if AIEnhancementOutputFilter.echoesPrompt(raw, system: request.systemMessage, input: request.inputText) {
+                if AIEnhancementOutputFilter.echoesPrompt(raw, system: request.systemMessage, input: request.inputText)
+                {
                     Self.logger.notice("Enhancement rejected because the provider repeated prompt content")
                     return .rejected(.promptEcho)
                 }
@@ -130,7 +132,8 @@ struct EnhancementExecutor {
                     enhanced: text,
                     policy: request.languagePolicy
                 ) {
-                    Self.logger.notice("Enhancement discarded by the language guard: \(rejection.rawValue, privacy: .public)")
+                    Self.logger.notice(
+                        "Enhancement discarded by the language guard: \(rejection.rawValue, privacy: .public)")
                     return .rejected(rejection)
                 }
                 if request.tokenEfficiency && text == request.inputText {
@@ -155,7 +158,9 @@ struct EnhancementExecutor {
                 default: retryable = false
                 }
                 guard retryable, attempt < maxAttempts, !isCancelled() else {
-                    Self.logger.error("Enhancement failed after \(attempt, privacy: .public) attempt(s): \(String(describing: failure), privacy: .public)")
+                    Self.logger.error(
+                        "Enhancement failed after \(attempt, privacy: .public) attempt(s): \(String(describing: failure), privacy: .public)"
+                    )
                     return .failed(failure)
                 }
                 Self.logger.warning("Enhancement attempt \(attempt, privacy: .public) failed, retrying")

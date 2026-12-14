@@ -13,7 +13,7 @@ enum TTSTextNormalizer {
     private static let spokenAsWord: Set<String> = [
         "NASA", "NATO", "JSON", "YAML", "SQL", "GIF", "PNG", "RAM", "ROM", "SIM",
         "ASCII", "SCSI", "AJAX", "SaaS", "PaaS", "IaaS", "REST", "SOAP", "CRUD",
-        "MIDI", "WYSIWYG", "FAQ", "ISO", "PDF", "URL", "OK"
+        "MIDI", "WYSIWYG", "FAQ", "ISO", "PDF", "URL", "OK",
     ]
 
     /// All-caps tokens that should be spelled out letter-by-letter.
@@ -21,7 +21,7 @@ enum TTSTextNormalizer {
         "API", "URI", "ID", "UI", "UX", "OS", "CLI", "CPU", "GPU", "SDK", "IDE",
         "HTTP", "HTTPS", "HTML", "CSS", "JS", "TS", "XML", "CSV", "UUID", "SSH",
         "DNS", "IP", "TCP", "UDP", "PR", "CI", "CD", "QA", "DB", "JWT", "CDN",
-        "AWS", "GCP", "VM", "RPC", "GUI", "TTS", "STT", "LLM", "RGB", "FPS", "USB"
+        "AWS", "GCP", "VM", "RPC", "GUI", "TTS", "STT", "LLM", "RGB", "FPS", "USB",
     ]
 
     /// Common error/exit codes a developer wouldn't read letter-for-letter.
@@ -35,11 +35,12 @@ enum TTSTextNormalizer {
         "ENOTFOUND": "not found",
         "EADDRINUSE": "address already in use",
         "EPIPE": "broken pipe",
-        "NaN": "not a number"
+        "NaN": "not a number",
     ]
 
     /// File extensions worth reading as "name dot ext" rather than running together.
-    private static let fileExtensions = "swift|py|js|ts|tsx|jsx|json|yaml|yml|md|txt|sh|rb|go|rs|java|kt|cpp|hpp|c|h|html|css|scss|xml|csv|tsv|pdf|png|jpe?g|gif|svg|zip|tar|gz|log|cfg|conf|ini|toml|env|plist|lock|sql"
+    private static let fileExtensions =
+        "swift|py|js|ts|tsx|jsx|json|yaml|yml|md|txt|sh|rb|go|rs|java|kt|cpp|hpp|c|h|html|css|scss|xml|csv|tsv|pdf|png|jpe?g|gif|svg|zip|tar|gz|log|cfg|conf|ini|toml|env|plist|lock|sql"
 
     static func normalize(_ raw: String) -> String {
         var text = raw
@@ -74,15 +75,16 @@ enum TTSTextNormalizer {
         text = matchReplace("(?:(?<=\\s)|^)/[A-Za-z0-9._/-]+", in: text) { speakPath($0) }
 
         // 5. "name.ext" → "name dot ext".
-        text = regexReplace("([A-Za-z0-9_-]+)\\.(\(fileExtensions))\\b", in: text, with: "$1 dot $2",
-                            options: [.caseInsensitive])
+        text = regexReplace(
+            "([A-Za-z0-9_-]+)\\.(\(fileExtensions))\\b", in: text, with: "$1 dot $2",
+            options: [.caseInsensitive])
 
         // 6. Acronyms: spell out letter-acronyms, leave word-acronyms alone.
         text = matchReplace("\\b[A-Za-z]{2,6}s?\\b", in: text) { speakAcronym($0) }
 
         // 7. snake_case / kebab-ish underscores and camelCase → spaced words.
         text = regexReplace("([A-Za-z0-9])_([A-Za-z0-9])", in: text, with: "$1 $2")
-        text = regexReplace("_+", in: text, with: " ")   // strip any leftover underscores
+        text = regexReplace("_+", in: text, with: " ")  // strip any leftover underscores
         text = regexReplace("([a-z0-9])([A-Z])", in: text, with: "$1 $2")
 
         // 8. Emphasis markers and stray symbols that shouldn't be spoken.
@@ -125,7 +127,8 @@ enum TTSTextNormalizer {
         let lines = text.components(separatedBy: "\n")
         let converted = lines.map { line -> String in
             guard line.contains("│") || line.contains("|") else { return line }
-            let cells = line
+            let cells =
+                line
                 .split(whereSeparator: { $0 == "│" || $0 == "|" })
                 .map { $0.trimmingCharacters(in: .whitespaces) }
                 .filter { cell in
@@ -146,7 +149,7 @@ enum TTSTextNormalizer {
         ("❌", " no "), ("✖️", " no "), ("✖", " no "), ("✗", " no "), ("✘", " no "),
         ("⚠️", " warning "), ("⚠", " warning "), ("⛔", " stop "), ("🚫", " no "),
         ("⭐", " star "), ("🌟", " star "), ("🔴", " red "), ("🟢", " green "), ("🟡", " yellow "),
-        ("❗", "! "), ("‼️", "! "), ("❓", "? "), ("➡️", " to "), ("→", " to ")
+        ("❗", "! "), ("‼️", "! "), ("❓", "? "), ("➡️", " to "), ("→", " to "),
     ]
 
     private static func mapMeaningfulSymbols(_ text: String) -> String {
@@ -172,12 +175,18 @@ enum TTSTextNormalizer {
         let v = s.value
         // Variation selectors, zero-width joiner, skin-tone modifiers, regional indicators.
         if (0xFE00...0xFE0F).contains(v) || v == 0x200D
-            || (0x1F3FB...0x1F3FF).contains(v) || (0x1F1E6...0x1F1FF).contains(v) { return true }
+            || (0x1F3FB...0x1F3FF).contains(v) || (0x1F1E6...0x1F1FF).contains(v)
+        {
+            return true
+        }
         // Box drawing, block elements, geometric shapes (tables/diagrams).
         if (0x2500...0x25FF).contains(v) { return true }
         // Misc symbols, dingbats, arrows-as-symbols, supplemental pictographs.
         if (0x2600...0x27BF).contains(v) || (0x2B00...0x2BFF).contains(v)
-            || (0x1F000...0x1FAFF).contains(v) { return true }
+            || (0x1F000...0x1FAFF).contains(v)
+        {
+            return true
+        }
         return s.properties.isEmojiPresentation
     }
 
@@ -218,16 +227,20 @@ enum TTSTextNormalizer {
 
     // MARK: - Regex helpers
 
-    private static func regexReplace(_ pattern: String, in text: String, with template: String,
-                                     options: NSRegularExpression.Options = []) -> String {
+    private static func regexReplace(
+        _ pattern: String, in text: String, with template: String,
+        options: NSRegularExpression.Options = []
+    ) -> String {
         guard let regex = try? NSRegularExpression(pattern: pattern, options: options) else { return text }
         let range = NSRange(text.startIndex..., in: text)
         return regex.stringByReplacingMatches(in: text, range: range, withTemplate: template)
     }
 
-    private static func matchReplace(_ pattern: String, in text: String,
-                                     options: NSRegularExpression.Options = [],
-                                     _ transform: (String) -> String) -> String {
+    private static func matchReplace(
+        _ pattern: String, in text: String,
+        options: NSRegularExpression.Options = [],
+        _ transform: (String) -> String
+    ) -> String {
         guard let regex = try? NSRegularExpression(pattern: pattern, options: options) else { return text }
         let nsRange = NSRange(text.startIndex..., in: text)
         var result = text

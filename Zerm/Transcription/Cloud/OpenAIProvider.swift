@@ -16,20 +16,22 @@ struct OpenAIProvider: CloudProvider {
     static let transcribeModelName = "gpt-transcribe"
     private static let endpoint = URL(string: "https://api.openai.com/v1/audio/transcriptions")!
 
-    var models: [CloudModel] {[
-        CloudModel(
-            name: Self.transcribeModelName,
-            displayName: "GPT Transcribe (OpenAI)",
-            description: String(localized: "OpenAI's current speech-to-text model with prompt and keyword support"),
-            provider: .openai,
-            speed: 0.8,
-            accuracy: 0.97,
-            isMultilingual: true,
-            supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .openai),
-            capabilities: [.prompt, .vocabulary, .languageHint],
-            isRecommended: true
-        )
-    ]}
+    var models: [CloudModel] {
+        [
+            CloudModel(
+                name: Self.transcribeModelName,
+                displayName: "GPT Transcribe (OpenAI)",
+                description: String(localized: "OpenAI's current speech-to-text model with prompt and keyword support"),
+                provider: .openai,
+                speed: 0.8,
+                accuracy: 0.97,
+                isMultilingual: true,
+                supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .openai),
+                capabilities: [.prompt, .vocabulary, .languageHint],
+                isRecommended: true
+            )
+        ]
+    }
 
     func transcribe(_ request: CloudTranscriptionRequest) async throws -> String {
         let (data, _) = try await CloudHTTP.send(Self.makeURLRequest(request), timeout: request.timeout)

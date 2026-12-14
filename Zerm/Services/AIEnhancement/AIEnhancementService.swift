@@ -1,6 +1,6 @@
+import AppKit
 import Foundation
 import SwiftData
-import AppKit
 import os
 
 /// The decisions a dictation makes about enhancement once its text is known.
@@ -98,7 +98,8 @@ class AIEnhancementService: ObservableObject {
         self.useClipboardContext = UserDefaults.standard.bool(forKey: "useClipboardContext")
         self.useScreenCaptureContext = UserDefaults.standard.bool(forKey: "useScreenCaptureContext")
         if let savedPromptsData = UserDefaults.standard.data(forKey: "customPrompts"),
-           let decodedPrompts = try? JSONDecoder().decode([CustomPrompt].self, from: savedPromptsData) {
+            let decodedPrompts = try? JSONDecoder().decode([CustomPrompt].self, from: savedPromptsData)
+        {
             self.customPrompts = decodedPrompts
         } else {
             self.customPrompts = []
@@ -195,7 +196,8 @@ class AIEnhancementService: ObservableObject {
         var overrides = overrides
         var triggered = false
         if UserDefaults.standard.bool(forKey: "AllowPromptTriggeredEnhancement"),
-           let detection = PromptDetectionService.detect(in: cleanedText, prompts: allPrompts) {
+            let detection = PromptDetectionService.detect(in: cleanedText, prompts: allPrompts)
+        {
             triggered = true
             input = detection.processedText
             overrides.promptID = detection.promptID
@@ -207,7 +209,8 @@ class AIEnhancementService: ObservableObject {
         }
 
         let threshold = UserDefaults.standard.integer(forKey: "ShortEnhancementWordThreshold")
-        let skipsAsShort = !triggered
+        let skipsAsShort =
+            !triggered
             && UserDefaults.standard.bool(forKey: "SkipShortEnhancement")
             && WordCounter.count(in: input) <= (threshold > 0 ? threshold : 3)
 
@@ -228,7 +231,8 @@ class AIEnhancementService: ObservableObject {
         case .success(let request):
             let outcome = await perform(request)
             if case .enhanced = outcome {
-                transcription.record(outcome, of: request, finalize: TextCleanupPreferences.global().applyPreferences(to:))
+                transcription.record(
+                    outcome, of: request, finalize: TextCleanupPreferences.global().applyPreferences(to:))
                 try? modelContext.save()
             }
             return outcome
@@ -237,7 +241,9 @@ class AIEnhancementService: ObservableObject {
 
     /// The provider a dictation with these overrides would use, for deciding what to prewarm.
     func localPackageToWarm(for overrides: EnhancementOverrides) -> LocalLLMPackage? {
-        guard let prompt = EnhancementRequestBuilder.resolvePrompt(overrides.promptID ?? selectedPromptId, in: allPrompts) else {
+        guard
+            let prompt = EnhancementRequestBuilder.resolvePrompt(overrides.promptID ?? selectedPromptId, in: allPrompts)
+        else {
             return nil
         }
         let (provider, model) = EnhancementRequestBuilder.resolveProviderAndModel(

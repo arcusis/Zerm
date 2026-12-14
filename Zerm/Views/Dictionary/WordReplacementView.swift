@@ -1,5 +1,5 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 enum SortMode: String {
     case originalAsc = "originalAsc"
@@ -26,7 +26,8 @@ struct WordReplacementView: View {
 
     init() {
         if let savedSort = UserDefaults.standard.string(forKey: "wordReplacementSortMode"),
-           let mode = SortMode(rawValue: savedSort) {
+            let mode = SortMode(rawValue: savedSort)
+        {
             _sortMode = State(initialValue: mode)
         }
     }
@@ -34,16 +35,24 @@ struct WordReplacementView: View {
     private var sortedReplacements: [WordReplacement] {
         switch sortMode {
         case .originalAsc:
-            return wordReplacements.sorted { $0.originalText.localizedCaseInsensitiveCompare($1.originalText) == .orderedAscending }
+            return wordReplacements.sorted {
+                $0.originalText.localizedCaseInsensitiveCompare($1.originalText) == .orderedAscending
+            }
         case .originalDesc:
-            return wordReplacements.sorted { $0.originalText.localizedCaseInsensitiveCompare($1.originalText) == .orderedDescending }
+            return wordReplacements.sorted {
+                $0.originalText.localizedCaseInsensitiveCompare($1.originalText) == .orderedDescending
+            }
         case .replacementAsc:
-            return wordReplacements.sorted { $0.replacementText.localizedCaseInsensitiveCompare($1.replacementText) == .orderedAscending }
+            return wordReplacements.sorted {
+                $0.replacementText.localizedCaseInsensitiveCompare($1.replacementText) == .orderedAscending
+            }
         case .replacementDesc:
-            return wordReplacements.sorted { $0.replacementText.localizedCaseInsensitiveCompare($1.replacementText) == .orderedDescending }
+            return wordReplacements.sorted {
+                $0.replacementText.localizedCaseInsensitiveCompare($1.replacementText) == .orderedDescending
+            }
         }
     }
-    
+
     private func toggleSort(for column: SortColumn) {
         switch column {
         case .original:
@@ -57,7 +66,7 @@ struct WordReplacementView: View {
     private var shouldShowAddButton: Bool {
         !originalWord.isEmpty || !replacementWord.isEmpty
     }
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             GroupBox {
@@ -94,7 +103,10 @@ struct WordReplacementView: View {
                     .onSubmit { addReplacement() }
 
                 InfoTip(
-                    String(localized: "Every transcript is scanned for the original text and the replacement is swapped in before pasting. Use it for spellings the model always gets wrong, or as an expander — say \"my email\" and have your address typed out. Comma-separate several originals to map them all to the same replacement."),
+                    String(
+                        localized:
+                            "Every transcript is scanned for the original text and the replacement is swapped in before pasting. Use it for spellings the model always gets wrong, or as an expander — say \"my email\" and have your address typed out. Comma-separate several originals to map them all to the same replacement."
+                    ),
                     doc: .dictionary
                 )
 
@@ -194,7 +206,9 @@ struct WordReplacementView: View {
     private func addReplacement() {
         let original = originalWord.trimmingCharacters(in: .whitespacesAndNewlines)
         let replacement = replacementWord.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let error = DictionaryService.addWordReplacement(original: original, replacement: replacement, existing: Array(wordReplacements), context: modelContext) {
+        if let error = DictionaryService.addWordReplacement(
+            original: original, replacement: replacement, existing: Array(wordReplacements), context: modelContext)
+        {
             alertMessage = error
             showAlert = true
             return
@@ -363,4 +377,4 @@ struct ReplacementRow: View {
         .padding(.vertical, 8)
         .padding(.horizontal, 4)
     }
-} 
+}

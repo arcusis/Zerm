@@ -18,7 +18,6 @@ enum AIProvider: String, CaseIterable {
     case localLLM = "On-Device"
     case custom = "Custom"
 
-
     var baseURL: String {
         switch self {
         case .cerebras:
@@ -53,7 +52,7 @@ enum AIProvider: String, CaseIterable {
             return UserDefaults.standard.string(forKey: "customProviderBaseURL") ?? ""
         }
     }
-    
+
     /// Also used for saved prompt and Power Mode overrides that bypass the global picker.
     func supportedModel(_ model: String) -> String {
         switch (self, model) {
@@ -100,13 +99,13 @@ enum AIProvider: String, CaseIterable {
             return "openai/gpt-oss-120b"
         }
     }
-    
+
     var availableModels: [String] {
         switch self {
         case .cerebras:
             return [
                 "gpt-oss-120b",
-                "zai-glm-4.7"
+                "zai-glm-4.7",
             ]
         case .groq:
             return [
@@ -114,7 +113,7 @@ enum AIProvider: String, CaseIterable {
                 "llama-3.3-70b-versatile",
                 "qwen/qwen3-32b",
                 "openai/gpt-oss-120b",
-                "openai/gpt-oss-20b"
+                "openai/gpt-oss-20b",
             ]
         case .gemini:
             return [
@@ -122,7 +121,7 @@ enum AIProvider: String, CaseIterable {
                 "gemini-3.5-flash-lite",
                 "gemini-3.1-pro-preview",
                 "gemini-3-flash-preview",
-                "gemini-3.1-flash-lite"
+                "gemini-3.1-flash-lite",
             ]
         case .anthropic:
             return [
@@ -130,7 +129,7 @@ enum AIProvider: String, CaseIterable {
                 "claude-opus-4-6",
                 "claude-sonnet-4-6",
                 "claude-opus-4-5",
-                "claude-haiku-4-5"
+                "claude-haiku-4-5",
             ]
         case .openAI:
             return [
@@ -141,13 +140,13 @@ enum AIProvider: String, CaseIterable {
                 "gpt-5.2",
                 "gpt-4.1",
                 "gpt-4.1-mini",
-                "gpt-4.1-nano"
+                "gpt-4.1-nano",
             ]
         case .mistral:
             return [
                 "mistral-large-latest",
                 "mistral-medium-latest",
-                "mistral-small-latest"
+                "mistral-small-latest",
             ]
         case .elevenLabs:
             return ["scribe_v3"]
@@ -235,14 +234,14 @@ class AIService: ObservableObject {
             NotificationCenter.default.post(name: .AppSettingsDidChange, object: nil)
         }
     }
-    
+
     @Published private var selectedModels: [AIProvider: String] = [:]
     private let userDefaults = UserDefaults.standard
     private lazy var ollamaService = OllamaService()
     private lazy var localCLIService = LocalCLIService()
-    
+
     @Published private var openRouterModels: [String] = []
-    
+
     var connectedEnhancementProviders: [AIProvider] {
         AIProvider.enhancementProviders.filter { provider in
             if provider == .ollama {
@@ -257,7 +256,7 @@ class AIService: ObservableObject {
             return false
         }
     }
-    
+
     var currentModel: String {
         model(for: selectedProvider)
     }
@@ -272,9 +271,11 @@ class AIService: ObservableObject {
         default:
             // Ollama and OpenRouter lists are fetched at runtime and may not be loaded yet.
             // `OllamaService` rewrites its key when a refresh no longer lists the saved model.
-            let saved = provider == .ollama ? userDefaults.string(forKey: Self.ollamaModelKey) : selectedModels[provider]
+            let saved =
+                provider == .ollama ? userDefaults.string(forKey: Self.ollamaModelKey) : selectedModels[provider]
             if let selectedModel = saved.map(provider.supportedModel), !selectedModel.isEmpty,
-               provider == .ollama || provider == .openRouter || availableModels(for: provider).contains(selectedModel) {
+                provider == .ollama || provider == .openRouter || availableModels(for: provider).contains(selectedModel)
+            {
                 return selectedModel
             }
             return provider.defaultModel
@@ -282,7 +283,8 @@ class AIService: ObservableObject {
     }
 
     /// Everything needed to send an enhancement to `provider`, or why that is not possible yet.
-    func endpoint(for provider: AIProvider, model: String) -> Result<EnhancementEndpoint, EnhancementUnavailableReason> {
+    func endpoint(for provider: AIProvider, model: String) -> Result<EnhancementEndpoint, EnhancementUnavailableReason>
+    {
         switch provider {
         case .localLLM:
             let package = LocalLLMModelManager.enhancementPackage(named: model)
@@ -297,10 +299,11 @@ class AIService: ObservableObject {
             return .success(.ollama(baseURL: baseURL, model: model))
         case .localCLI:
             guard localCLIService.isConfigured else { return .failure(.commandMissing) }
-            return .success(.localCLI(
-                commandTemplate: localCLIService.commandTemplate,
-                timeout: localCLIService.timeoutSeconds
-            ))
+            return .success(
+                .localCLI(
+                    commandTemplate: localCLIService.commandTemplate,
+                    timeout: localCLIService.timeoutSeconds
+                ))
         default:
             guard !provider.isTranscriptionOnly else {
                 return .failure(.transcriptionOnlyProvider(provider: provider))
@@ -343,14 +346,15 @@ class AIService: ObservableObject {
         }
         return provider.availableModels
     }
-    
+
     init() {
         if userDefaults.string(forKey: "selectedAIProvider") == "GROQ" {
             userDefaults.set("Groq", forKey: "selectedAIProvider")
         }
 
         if let savedProvider = userDefaults.string(forKey: "selectedAIProvider"),
-           let provider = AIProvider(rawValue: savedProvider) {
+            let provider = AIProvider(rawValue: savedProvider)
+        {
             self.selectedProvider = provider
         } else {
             // Recommend the on-device model by default — no key, fully private.
@@ -369,7 +373,7 @@ class AIService: ObservableObject {
         loadSavedModelSelections()
         loadSavedOpenRouterModels()
     }
-    
+
     private func loadSavedModelSelections() {
         for provider in AIProvider.allCases {
             if let savedModel = userDefaults.string(forKey: Self.modelKey(for: provider)), !savedModel.isEmpty {
@@ -388,25 +392,26 @@ class AIService: ObservableObject {
     static func migrateOllamaModelKey(in defaults: UserDefaults) {
         let legacyKey = "\(AIProvider.ollama.rawValue)SelectedModel"
         if defaults.string(forKey: ollamaModelKey) == nil,
-           let legacy = defaults.string(forKey: legacyKey), !legacy.isEmpty {
+            let legacy = defaults.string(forKey: legacyKey), !legacy.isEmpty
+        {
             defaults.set(legacy, forKey: ollamaModelKey)
         }
         defaults.removeObject(forKey: legacyKey)
     }
-    
+
     private func loadSavedOpenRouterModels() {
         if let savedModels = userDefaults.array(forKey: "openRouterModels") as? [String] {
             openRouterModels = savedModels
         }
     }
-    
+
     private func saveOpenRouterModels() {
         userDefaults.set(openRouterModels, forKey: "openRouterModels")
     }
-    
+
     func selectModel(_ model: String) {
         guard !model.isEmpty else { return }
-        
+
         if selectedProvider == .ollama {
             updateSelectedOllamaModel(model)
         } else {
@@ -417,7 +422,7 @@ class AIService: ObservableObject {
         objectWillChange.send()
         NotificationCenter.default.post(name: .AppSettingsDidChange, object: nil)
     }
-    
+
     func saveAPIKey(_ key: String, completion: @escaping (Bool, String?) -> Void) {
         guard selectedProvider.requiresAPIKey else {
             completion(true, nil)
@@ -452,7 +457,7 @@ class AIService: ObservableObject {
         APIKeyManager.shared.saveAPIKey(key, forProvider: selectedProvider.rawValue)
         NotificationCenter.default.post(name: .aiProviderKeyChanged, object: nil)
     }
-    
+
     func verifyAPIKey(_ key: String, completion: @escaping (Bool, String?) -> Void) {
         guard selectedProvider.requiresAPIKey else {
             completion(true, nil)
@@ -496,7 +501,7 @@ class AIService: ObservableObject {
             }
         }
     }
-    
+
     func clearAPIKey() {
         guard selectedProvider.requiresAPIKey else { return }
 
@@ -505,7 +510,7 @@ class AIService: ObservableObject {
         APIKeyManager.shared.deleteAPIKey(forProvider: selectedProvider.rawValue)
         NotificationCenter.default.post(name: .aiProviderKeyChanged, object: nil)
     }
-    
+
     func checkOllamaConnection(completion: @escaping (Bool) -> Void) {
         Task { [weak self] in
             guard let self = self else { return }
@@ -516,7 +521,7 @@ class AIService: ObservableObject {
             }
         }
     }
-    
+
     func fetchOllamaModels() async -> [OllamaModel] {
         await ollamaService.refreshModels()
         return ollamaService.availableModels
@@ -555,14 +560,16 @@ class AIService: ObservableObject {
         objectWillChange.send()
         NotificationCenter.default.post(name: .AppSettingsDidChange, object: nil)
     }
-    
+
     func fetchOpenRouterModels() async {
         do {
             let models = try await OpenRouterClient.fetchModels()
             await MainActor.run {
                 self.openRouterModels = models
                 self.saveOpenRouterModels()
-                if self.selectedProvider == .openRouter && self.currentModel == self.selectedProvider.defaultModel && !models.isEmpty {
+                if self.selectedProvider == .openRouter && self.currentModel == self.selectedProvider.defaultModel
+                    && !models.isEmpty
+                {
                     self.selectModel(models.first!)
                 }
                 self.objectWillChange.send()

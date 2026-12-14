@@ -35,7 +35,7 @@ struct InworldTTSProvider: TTSProvider {
         TTSVoice(id: "Elizabeth", displayName: "Elizabeth (poised, articulate)", provider: .inworld),
         TTSVoice(id: "Edward", displayName: "Edward (deep, authoritative)", provider: .inworld),
         TTSVoice(id: "Hades", displayName: "Hades (commanding, dramatic)", provider: .inworld),
-        TTSVoice(id: "Pixie", displayName: "Pixie (playful, energetic)", provider: .inworld)
+        TTSVoice(id: "Pixie", displayName: "Pixie (playful, energetic)", provider: .inworld),
     ]
 
     // MARK: - Request / response shapes
@@ -82,7 +82,8 @@ struct InworldTTSProvider: TTSProvider {
 
         let decoded = try JSONDecoder().decode(Response.self, from: data)
         guard let base64 = decoded.audioContent,
-              let audio = Data(base64Encoded: base64) else {
+            let audio = Data(base64Encoded: base64)
+        else {
             throw TTSError.badResponse
         }
 
@@ -96,23 +97,23 @@ struct InworldTTSProvider: TTSProvider {
     private static func stripWAVHeader(_ data: Data) -> Data {
         // "RIFF" .... "WAVE" — minimum header is 12 bytes.
         guard data.count > 12,
-              data.prefix(4).elementsEqual([0x52, 0x49, 0x46, 0x46]),     // "RIFF"
-              data[data.startIndex + 8 ..< data.startIndex + 12]
-                .elementsEqual([0x57, 0x41, 0x56, 0x45])                  // "WAVE"
+            data.prefix(4).elementsEqual([0x52, 0x49, 0x46, 0x46]),  // "RIFF"
+            data[data.startIndex + 8..<data.startIndex + 12]
+                .elementsEqual([0x57, 0x41, 0x56, 0x45])  // "WAVE"
         else { return data }
 
         // Walk the chunk list until the "data" chunk, honoring each chunk's declared size.
         var cursor = data.startIndex + 12
         while cursor + 8 <= data.endIndex {
-            let id = data[cursor ..< cursor + 4]
-            let sizeBytes = data[cursor + 4 ..< cursor + 8]
+            let id = data[cursor..<cursor + 4]
+            let sizeBytes = data[cursor + 4..<cursor + 8]
             let size = sizeBytes.enumerated().reduce(0) { acc, pair in
-                acc | (Int(pair.element) << (8 * pair.offset))            // little-endian uint32
+                acc | (Int(pair.element) << (8 * pair.offset))  // little-endian uint32
             }
             let payloadStart = cursor + 8
-            if id.elementsEqual([0x64, 0x61, 0x74, 0x61]) {              // "data"
+            if id.elementsEqual([0x64, 0x61, 0x74, 0x61]) {  // "data"
                 let payloadEnd = min(payloadStart + size, data.endIndex)
-                return data.subdata(in: payloadStart ..< payloadEnd)
+                return data.subdata(in: payloadStart..<payloadEnd)
             }
             // Chunks are word-aligned: skip an extra padding byte for odd sizes.
             cursor = payloadStart + size + (size % 2)

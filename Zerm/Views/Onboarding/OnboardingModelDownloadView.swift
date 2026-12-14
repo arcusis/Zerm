@@ -10,9 +10,10 @@ struct OnboardingModelDownloadView: View {
     @State private var isModelSet = false
     @State private var showNextStep = false
     @State private var isShowingDownloadNotice = false
-    
-    private let turboModel = TranscriptionModelRegistry.models.first { $0.name == "ggml-large-v3-turbo-q5_0" } as! WhisperModel
-    
+
+    private let turboModel =
+        TranscriptionModelRegistry.models.first { $0.name == "ggml-large-v3-turbo-q5_0" } as! WhisperModel
+
     var body: some View {
         ZStack {
             if showNextStep {
@@ -22,7 +23,7 @@ struct OnboardingModelDownloadView: View {
                 GeometryReader { geometry in
                     // Reusable background
                     OnboardingBackgroundView()
-                    
+
                     VStack(spacing: 40) {
                         // Model icon and title
                         VStack(spacing: 30) {
@@ -31,7 +32,7 @@ struct OnboardingModelDownloadView: View {
                                 Circle()
                                     .fill(Color.accentColor.opacity(0.1))
                                     .frame(width: 100, height: 100)
-                                
+
                                 if isModelSet {
                                     Image(systemName: "checkmark.seal.fill")
                                         .font(.system(size: 50))
@@ -45,14 +46,14 @@ struct OnboardingModelDownloadView: View {
                             }
                             .scaleEffect(scale)
                             .opacity(opacity)
-                            
+
                             // Title and description
                             VStack(spacing: 12) {
                                 Text("Download AI Model")
                                     .font(.title2)
                                     .fontWeight(.bold)
                                     .foregroundColor(.white)
-                                
+
                                 Text("We'll download the optimized model to get you started.")
                                     .font(.body)
                                     .foregroundColor(.white.opacity(0.7))
@@ -62,7 +63,7 @@ struct OnboardingModelDownloadView: View {
                             .scaleEffect(scale)
                             .opacity(opacity)
                         }
-                        
+
                         // Model card - Centered and compact
                         VStack(alignment: .leading, spacing: 16) {
                             // Model name and details
@@ -75,10 +76,10 @@ struct OnboardingModelDownloadView: View {
                                     .foregroundColor(.white.opacity(0.7))
                             }
                             .frame(maxWidth: .infinity)
-                            
+
                             Divider()
                                 .background(Color.white.opacity(0.1))
-                            
+
                             // Performance indicators in a more compact layout
                             HStack(spacing: 20) {
                                 performanceIndicator(label: "Speed", value: turboModel.speed)
@@ -86,7 +87,7 @@ struct OnboardingModelDownloadView: View {
                                 ramUsageLabel(gb: turboModel.ramUsage)
                             }
                             .frame(maxWidth: .infinity, alignment: .center)
-                            
+
                             // Download progress
                             if isDownloading || whisperModelManager.isPaused(turboModel) {
                                 DownloadProgressView(
@@ -107,7 +108,7 @@ struct OnboardingModelDownloadView: View {
                         )
                         .scaleEffect(scale)
                         .opacity(opacity)
-                        
+
                         // Action buttons
                         VStack(spacing: 16) {
                             Button(action: handleAction) {
@@ -155,20 +156,22 @@ struct OnboardingModelDownloadView: View {
         }
         .sheet(isPresented: $isShowingDownloadNotice) {
             if let provenance = turboModel.provenance {
-                ModelDownloadNoticeView(assetID: turboModel.name, modelName: turboModel.displayName, provenance: provenance) {
+                ModelDownloadNoticeView(
+                    assetID: turboModel.name, modelName: turboModel.displayName, provenance: provenance
+                ) {
                     startDownload()
                 }
             }
         }
     }
-    
+
     private func animateIn() {
         withAnimation(.spring(response: 0.6, dampingFraction: 0.7)) {
             scale = 1
             opacity = 1
         }
     }
-    
+
     private func checkModelStatus() {
         if whisperModelManager.availableModels.contains(where: { $0.name == turboModel.name }) {
             isModelSet = transcriptionModelManager.currentTranscriptionModel?.name == turboModel.name
@@ -181,7 +184,8 @@ struct OnboardingModelDownloadView: View {
                 showNextStep = true
             }
         } else if whisperModelManager.availableModels.contains(where: { $0.name == turboModel.name }) {
-            if let modelToSet = transcriptionModelManager.allAvailableModels.first(where: { $0.name == turboModel.name }) {
+            if let modelToSet = transcriptionModelManager.allAvailableModels.first(where: { $0.name == turboModel.name }
+            ) {
                 Task {
                     transcriptionModelManager.setDefaultTranscriptionModel(modelToSet)
                     withAnimation {
@@ -206,7 +210,8 @@ struct OnboardingModelDownloadView: View {
             while whisperModelManager.isDownloading(turboModel) {
                 try? await Task.sleep(for: .milliseconds(250))
             }
-            if let modelToSet = transcriptionModelManager.allAvailableModels.first(where: { $0.name == turboModel.name }) {
+            if let modelToSet = transcriptionModelManager.allAvailableModels.first(where: { $0.name == turboModel.name }
+            ) {
                 transcriptionModelManager.setDefaultTranscriptionModel(modelToSet)
                 withAnimation { isModelSet = true }
             }
@@ -225,13 +230,13 @@ struct OnboardingModelDownloadView: View {
             return "Download Model"
         }
     }
-    
+
     private func performanceIndicator(label: LocalizedStringKey, value: Double) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
                 .font(.caption)
                 .foregroundColor(.white.opacity(0.7))
-            
+
             HStack(spacing: 4) {
                 ForEach(0..<5) { index in
                     Circle()
@@ -241,13 +246,13 @@ struct OnboardingModelDownloadView: View {
             }
         }
     }
-    
+
     private func ramUsageLabel(gb: Double) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("RAM")
                 .font(.caption)
                 .foregroundColor(.white.opacity(0.7))
-            
+
             Text(verbatim: String(format: "%.1f GB", gb))
                 .font(.system(size: 12, weight: .bold))
                 .foregroundColor(.white)

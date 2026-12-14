@@ -89,7 +89,7 @@ struct RecorderRecordButton: View {
 
     private var buttonColor: Color {
         if isProcessing { return Color(red: 0.4, green: 0.4, blue: 0.45) }
-        if isRecording  { return .red }
+        if isRecording { return .red }
         return Color(red: 0.3, green: 0.3, blue: 0.35)
     }
 }
@@ -178,7 +178,10 @@ struct RecorderPromptButton: View {
     @State private var isHoveringPopover: Bool = false
     @State private var dismissWorkItem: DispatchWorkItem?
 
-    init(activePopover: Binding<ActivePopoverState>, buttonSize: CGFloat = 28, padding: EdgeInsets = EdgeInsets(top: 0, leading: 7, bottom: 0, trailing: 0)) {
+    init(
+        activePopover: Binding<ActivePopoverState>, buttonSize: CGFloat = 28,
+        padding: EdgeInsets = EdgeInsets(top: 0, leading: 7, bottom: 0, trailing: 0)
+    ) {
         self._activePopover = activePopover
         self.buttonSize = buttonSize
         self.padding = padding
@@ -214,11 +217,11 @@ struct RecorderPromptButton: View {
                     dictationSession.selectPrompt(prompt.id, global: enhancementService.outputMode)
                 }
             )
-                .environmentObject(enhancementService)
-                .onHover {
-                    isHoveringPopover = $0
-                    syncPopoverVisibility()
-                }
+            .environmentObject(enhancementService)
+            .onHover {
+                isHoveringPopover = $0
+                syncPopoverVisibility()
+            }
         }
     }
 
@@ -226,7 +229,10 @@ struct RecorderPromptButton: View {
         Binding(
             get: { dictationSession.effectiveOutputMode(global: enhancementService.outputMode).usesEnhancement },
             set: { newValue in
-                guard newValue != dictationSession.effectiveOutputMode(global: enhancementService.outputMode).usesEnhancement else { return }
+                guard
+                    newValue
+                        != dictationSession.effectiveOutputMode(global: enhancementService.outputMode).usesEnhancement
+                else { return }
                 dictationSession.toggleEnhancement(global: enhancementService.outputMode)
             }
         )
@@ -266,7 +272,10 @@ struct RecorderPowerModeButton: View {
     @State private var isHoveringPopover: Bool = false
     @State private var dismissWorkItem: DispatchWorkItem?
 
-    init(activePopover: Binding<ActivePopoverState>, buttonSize: CGFloat = 28, padding: EdgeInsets = EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 7)) {
+    init(
+        activePopover: Binding<ActivePopoverState>, buttonSize: CGFloat = 28,
+        padding: EdgeInsets = EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 7)
+    ) {
         self._activePopover = activePopover
         self.buttonSize = buttonSize
         self.padding = padding
@@ -275,7 +284,8 @@ struct RecorderPowerModeButton: View {
     var body: some View {
         RecorderToggleButton(
             isEnabled: !powerModeManager.enabledConfigurations.isEmpty,
-            icon: powerModeManager.enabledConfigurations.isEmpty ? "✨" : (powerModeManager.currentActiveConfiguration?.emoji ?? "✨"),
+            icon: powerModeManager.enabledConfigurations.isEmpty
+                ? "✨" : (powerModeManager.currentActiveConfiguration?.emoji ?? "✨"),
             disabled: powerModeManager.enabledConfigurations.isEmpty
         ) {
             activePopover = activePopover == .power ? .none : .power
@@ -336,7 +346,7 @@ struct LiveTranscriptView: View {
                     stops: [
                         .init(color: .clear, location: 0.0),
                         .init(color: .black, location: 0.18),
-                        .init(color: .black, location: 1.0)
+                        .init(color: .black, location: 1.0),
                     ],
                     startPoint: .top,
                     endPoint: .bottom

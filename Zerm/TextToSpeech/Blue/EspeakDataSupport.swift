@@ -11,7 +11,7 @@ enum EspeakDataSupport {
                 .appendingPathComponent(KokoroModelManager.package.dataDirName, isDirectory: true),
             modelsDirectory
                 .appendingPathComponent(BlueModelManager.packageName, isDirectory: true)
-                .appendingPathComponent(directoryName, isDirectory: true)
+                .appendingPathComponent(directoryName, isDirectory: true),
         ]
         return candidates.first(where: containsPhonemeTable)
             ?? candidates[0]
@@ -38,7 +38,9 @@ enum EspeakDataSupport {
 
     private static func containsPhonemeTable(_ directory: URL) -> Bool {
         let table = directory.appendingPathComponent("phontab")
-        guard let values = try? table.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]) else { return false }
+        guard let values = try? table.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]) else {
+            return false
+        }
         return values.isRegularFile == true && values.isSymbolicLink != true
     }
 
@@ -53,8 +55,9 @@ enum EspeakDataSupport {
             let name = rawName.hasPrefix("./") ? String(rawName.dropFirst(2)) : rawName
             let components = name.split(separator: "/", omittingEmptySubsequences: true)
             guard !name.hasPrefix("/"), !name.contains("\\"),
-                  components.first == Substring(directoryName),
-                  !components.contains("..") else {
+                components.first == Substring(directoryName),
+                !components.contains("..")
+            else {
                 throw TTSError.notAvailable(String(localized: "Failed to extract English pronunciation data."))
             }
         }
@@ -67,11 +70,13 @@ enum EspeakDataSupport {
     }
 
     private static func containsNoSymbolicLinks(_ directory: URL) throws -> Bool {
-        guard let enumerator = FileManager.default.enumerator(
-            at: directory,
-            includingPropertiesForKeys: [.isSymbolicLinkKey],
-            options: []
-        ) else { return false }
+        guard
+            let enumerator = FileManager.default.enumerator(
+                at: directory,
+                includingPropertiesForKeys: [.isSymbolicLinkKey],
+                options: []
+            )
+        else { return false }
         for case let url as URL in enumerator {
             if try url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == true { return false }
         }
@@ -93,9 +98,10 @@ enum EspeakDataSupport {
         process.waitUntilExit()
         guard process.terminationStatus == 0 else {
             let detail = String(data: errorData, encoding: .utf8) ?? ""
-            throw TTSError.notAvailable(detail.isEmpty
-                ? String(localized: "Failed to extract English pronunciation data.")
-                : detail)
+            throw TTSError.notAvailable(
+                detail.isEmpty
+                    ? String(localized: "Failed to extract English pronunciation data.")
+                    : detail)
         }
         return String(decoding: outputData, as: UTF8.self)
     }

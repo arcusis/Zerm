@@ -1,7 +1,7 @@
-import Foundation
 import AppKit
 import ApplicationServices
 import Carbon
+import Foundation
 import os
 
 /// A record of where Zerm's pasted text landed in another application's text field,
@@ -57,7 +57,8 @@ enum AXTextAnchorCapture {
 
         var focused: CFTypeRef?
         guard AXUIElementCopyAttributeValue(systemWide, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
-              let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() else { return nil }
+            let focused, CFGetTypeID(focused) == AXUIElementGetTypeID()
+        else { return nil }
         let element = focused as! AXUIElement
         AXUIElementSetMessagingTimeout(element, messagingTimeout)
 
@@ -83,11 +84,11 @@ enum AXTextAnchorCapture {
     /// A posted keystroke is not proof that the intended editor received text.
     static func confirmFocusedInsertion(_ snapshot: PrePasteSnapshot, text: String) async -> Bool {
         guard !Task.isCancelled, let current = capture(), current.pid == snapshot.pid,
-              CFEqual(current.element, snapshot.element),
-              await confirm(snapshot, pastedText: text, deadline: 0.1) != nil,
-              let final = capture(), final.pid == snapshot.pid,
-              CFEqual(final.element, snapshot.element),
-              let expected = expectedInsertion(afterSelection: snapshot.selection, pastedText: text)
+            CFEqual(current.element, snapshot.element),
+            await confirm(snapshot, pastedText: text, deadline: 0.1) != nil,
+            let final = capture(), final.pid == snapshot.pid,
+            CFEqual(final.element, snapshot.element),
+            let expected = expectedInsertion(afterSelection: snapshot.selection, pastedText: text)
         else { return false }
         return final.selection.length == 0 && final.selection.location == expected.caret
     }
@@ -103,17 +104,20 @@ enum AXTextAnchorCapture {
         pollInterval: TimeInterval = 0.025,
         deadline: TimeInterval = 0.4
     ) async -> AXTextAnchor? {
-        guard let (expected, expectedCaret) = expectedInsertion(
-            afterSelection: snapshot.selection,
-            pastedText: pastedText
-        ) else { return nil }
+        guard
+            let (expected, expectedCaret) = expectedInsertion(
+                afterSelection: snapshot.selection,
+                pastedText: pastedText
+            )
+        else { return nil }
         let end = Date().addingTimeInterval(deadline)
 
         while !Task.isCancelled && Date() < end {
             if let caret = copyRange(snapshot.element, kAXSelectedTextRangeAttribute),
-               caret.length == 0,
-               caret.location == expectedCaret,
-               string(in: snapshot.element, range: expected) == pastedText {
+                caret.length == 0,
+                caret.location == expectedCaret,
+                string(in: snapshot.element, range: expected) == pastedText
+            {
                 return AXTextAnchor(
                     element: snapshot.element,
                     pid: snapshot.pid,
@@ -159,7 +163,8 @@ enum AXTextAnchorCapture {
     static func copyRange(_ element: AXUIElement, _ attribute: String) -> CFRange? {
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success,
-              let value, CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
+            let value, CFGetTypeID(value) == AXValueGetTypeID()
+        else { return nil }
         var range = CFRange()
         guard AXValueGetValue(value as! AXValue, .cfRange, &range) else { return nil }
         return range
@@ -170,18 +175,22 @@ enum AXTextAnchorCapture {
         var mutable = range
         guard let parameter = AXValueCreate(.cfRange, &mutable) else { return nil }
         var value: CFTypeRef?
-        guard AXUIElementCopyParameterizedAttributeValue(
-            element,
-            kAXStringForRangeParameterizedAttribute as CFString,
-            parameter,
-            &value
-        ) == .success else { return nil }
+        guard
+            AXUIElementCopyParameterizedAttributeValue(
+                element,
+                kAXStringForRangeParameterizedAttribute as CFString,
+                parameter,
+                &value
+            ) == .success
+        else { return nil }
         return value as? String
     }
 
     static func isSettable(_ element: AXUIElement, _ attribute: String) -> Bool {
         var settable: DarwinBoolean = false
-        guard AXUIElementIsAttributeSettable(element, attribute as CFString, &settable) == .success else { return false }
+        guard AXUIElementIsAttributeSettable(element, attribute as CFString, &settable) == .success else {
+            return false
+        }
         return settable.boolValue
     }
 }

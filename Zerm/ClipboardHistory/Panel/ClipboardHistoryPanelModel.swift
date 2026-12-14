@@ -143,7 +143,10 @@ final class ClipboardHistoryPanelModel: ObservableObject {
     }
     @Published var selectedIDs: [UUID] = [] {
         didSet {
-            if oldValue != selectedIDs { loadSelectedDetail(); updateCommandSelection() }
+            if oldValue != selectedIDs {
+                loadSelectedDetail()
+                updateCommandSelection()
+            }
         }
     }
     @Published private(set) var detailItem: ClipboardItem?
@@ -205,7 +208,9 @@ final class ClipboardHistoryPanelModel: ObservableObject {
     ) {
         self.store = store
         self.defaults = defaults
-        _favoritesOnTop = Published(initialValue: ClipboardHistorySettings.bool(ClipboardHistorySettings.Keys.favoritesOnTop, in: defaults, defaultValue: true))
+        _favoritesOnTop = Published(
+            initialValue: ClipboardHistorySettings.bool(
+                ClipboardHistorySettings.Keys.favoritesOnTop, in: defaults, defaultValue: true))
         items = initialItems
         applyQuery()
         registerCoreCommands()
@@ -240,8 +245,7 @@ final class ClipboardHistoryPanelModel: ObservableObject {
         reloadTask?.cancel()
         reloadTask = Task { [weak self] in
             if debounced {
-                do { try await Task.sleep(for: .milliseconds(120)) }
-                catch { return }
+                do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
             }
             guard !Task.isCancelled else { return }
             await self?.loadItems(preservingLoadedPage: preservingLoadedPage)
@@ -269,7 +273,7 @@ final class ClipboardHistoryPanelModel: ObservableObject {
 
     func loadMore() async {
         // Checked at call time: the paging sentinel can fire again before the queued load runs.
-        guard (canLoadMore || isLoadingItems), !isLoadingMore else { return }
+        guard canLoadMore || isLoadingItems, !isLoadingMore else { return }
         isLoadingMore = true
         let previous = loadChain
         loadGeneration += 1
@@ -298,15 +302,15 @@ final class ClipboardHistoryPanelModel: ObservableObject {
         let revision = queryRevision
         let snapshotRevision = datasetRevision
         let searchText = ClipboardPanelQuery.parse(query).text
-        let keepLoadedPage = preservingLoadedPage
+        let keepLoadedPage =
+            preservingLoadedPage
             || (pageOffset > 100 && loadedQueryRevision == queryRevision)
         if !keepLoadedPage { pageOffset = 0 }
         var ascending = reversed
         if sort == .firstCopy { ascending.toggle() }
         let requestedCount = keepLoadedPage ? max(pageOffset, 100) : 100
         let page: (items: [ClipboardItem], total: Int)
-        do { page = try await fetchPage(ascending: ascending, offset: 0, limit: requestedCount) }
-        catch {
+        do { page = try await fetchPage(ascending: ascending, offset: 0, limit: requestedCount) } catch {
             guard !Task.isCancelled, revision == queryRevision, snapshotRevision == datasetRevision else { return }
             hasLoadedItems = true
             errorMessage = error.localizedDescription
@@ -335,15 +339,15 @@ final class ClipboardHistoryPanelModel: ObservableObject {
         }
         while !Task.isCancelled {
             guard canLoadMore,
-                  loadedDatasetRevision == datasetRevision,
-                  loadedQueryRevision == queryRevision else { return }
+                loadedDatasetRevision == datasetRevision,
+                loadedQueryRevision == queryRevision
+            else { return }
             let revision = queryRevision
             let snapshotRevision = datasetRevision
             var ascending = reversed
             if sort == .firstCopy { ascending.toggle() }
             let page: (items: [ClipboardItem], total: Int)
-            do { page = try await fetchPage(ascending: ascending, offset: pageOffset, limit: 100) }
-            catch {
+            do { page = try await fetchPage(ascending: ascending, offset: pageOffset, limit: 100) } catch {
                 guard !Task.isCancelled, revision == queryRevision, snapshotRevision == datasetRevision else {
                     if !Task.isCancelled { await performLoadItems(preservingLoadedPage: true) }
                     continue
@@ -380,7 +384,9 @@ final class ClipboardHistoryPanelModel: ObservableObject {
     private func receive(_ change: ClipboardHistoryChange) async {
         let storeID: UUID
         switch change {
-        case let .inserted(id, _), let .updated(id, _), let .insertedBatch(id, _), let .removed(id, _), let .cleared(id, _): storeID = id
+        case .inserted(let id, _), .updated(let id, _), .insertedBatch(let id, _), .removed(let id, _),
+            .cleared(let id, _):
+            storeID = id
         }
         guard storeID == store.feedStoreID else { return }
         guard feedChangeCanAffectDataset(change) else { return }
@@ -399,28 +405,34 @@ final class ClipboardHistoryPanelModel: ObservableObject {
 
     private func feedChangeCanAffectDataset(_ change: ClipboardHistoryChange) -> Bool {
         switch change {
-        case let .inserted(_, item), let .updated(_, item):
+        case .inserted(_, let item), .updated(_, let item):
             return items.first(where: { $0.id == item.id }).map { $0 != item } ?? true
-        case let .insertedBatch(_, inserted):
+        case .insertedBatch(_, let inserted):
             return inserted.contains { item in items.first(where: { $0.id == item.id }).map { $0 != item } ?? true }
-        case let .removed(_, ids), let .cleared(_, ids):
+        case .removed(_, let ids), .cleared(_, let ids):
             return !ids.isEmpty
         }
     }
 
     private func applyFeedChanges(_ changes: [ClipboardHistoryChange]) async {
-        enum Change { case upsert(ClipboardItem, inserted: Bool), remove }
+        enum Change {
+            case upsert(ClipboardItem, inserted: Bool)
+            case remove
+        }
         var latest: [UUID: Change] = [:]
         for change in changes {
             switch change {
-            case let .inserted(_, item): latest[item.id] = .upsert(item, inserted: true)
-            case let .updated(_, item):
+            case .inserted(_, let item): latest[item.id] = .upsert(item, inserted: true)
+            case .updated(_, let item):
                 let wasInserted: Bool
-                if case let .upsert(_, inserted)? = latest[item.id] { wasInserted = inserted }
-                else { wasInserted = false }
+                if case .upsert(_, let inserted)? = latest[item.id] {
+                    wasInserted = inserted
+                } else {
+                    wasInserted = false
+                }
                 latest[item.id] = .upsert(item, inserted: wasInserted)
-            case let .insertedBatch(_, items): for item in items { latest[item.id] = .upsert(item, inserted: true) }
-            case let .removed(_, ids), let .cleared(_, ids): for id in ids { latest[id] = .remove }
+            case .insertedBatch(_, let items): for item in items { latest[item.id] = .upsert(item, inserted: true) }
+            case .removed(_, let ids), .cleared(_, let ids): for id in ids { latest[id] = .remove }
             }
         }
         let removed = latest.compactMap { id, change -> UUID? in
@@ -430,7 +442,7 @@ final class ClipboardHistoryPanelModel: ObservableObject {
         if !removed.isEmpty { applyRemoval(of: removed) }
         var needsReload = !removed.isEmpty
         for (id, change) in latest {
-            guard case let .upsert(item, inserted) = change else { continue }
+            guard case .upsert(let item, let inserted) = change else { continue }
             guard let index = items.firstIndex(where: { $0.id == id }) else {
                 needsReload = true
                 continue
@@ -446,15 +458,19 @@ final class ClipboardHistoryPanelModel: ObservableObject {
             }
             let favoriteOrderChanged = favoritesOnTop && previous.isFavorite != item.isFavorite
             let parsed = ClipboardPanelQuery.parse(query)
-            let searchableChanged = previous.preview != item.preview || previous.title != item.title
+            let searchableChanged =
+                previous.preview != item.preview || previous.title != item.title
                 || previous.recognizedText != item.recognizedText || previous.barcodePayloads != item.barcodePayloads
                 || previous.sourceApp != item.sourceApp
             let kindChanged = previous.kind != item.kind
             let kindMembershipChanged: Bool
-            if case let .kind(kind) = railFilter {
+            if case .kind(let kind) = railFilter {
                 kindMembershipChanged = (previous.kind == kind) != (item.kind == kind)
-            } else { kindMembershipChanged = false }
-            let membershipChanged = (!parsed.text.isEmpty && searchableChanged)
+            } else {
+                kindMembershipChanged = false
+            }
+            let membershipChanged =
+                (!parsed.text.isEmpty && searchableChanged)
                 || (appFilter != nil && previous.sourceApp != item.sourceApp)
                 || (dateFilter != .anytime && previous.lastCopiedAt != item.lastCopiedAt)
                 || (railFilter == .favorites && previous.isFavorite != item.isFavorite)
@@ -475,14 +491,18 @@ final class ClipboardHistoryPanelModel: ObservableObject {
                     mergedFullDetail = true
                 }
             }
-            if inserted || orderChanged || favoriteOrderChanged || membershipChanged { needsReload = true }
-            else { applyQuery() }
+            if inserted || orderChanged || favoriteOrderChanged || membershipChanged {
+                needsReload = true
+            } else {
+                applyQuery()
+            }
             if selectedIDs.first == id, contentChanged || (!mergedFullDetail && !isLoadingDetail) {
                 loadSelectedDetail(keepingCurrentPreview: true)
             }
         }
-        if needsReload { reload(preservingLoadedPage: true) }
-        else {
+        if needsReload {
+            reload(preservingLoadedPage: true)
+        } else {
             loadedDatasetRevision = datasetRevision
             loadedQueryRevision = queryRevision
         }
@@ -503,7 +523,9 @@ final class ClipboardHistoryPanelModel: ObservableObject {
         if hasLoadedItems { reload(preservingLoadedPage: true) }
     }
 
-    func select(_ item: ClipboardItem, extending: Bool = false, toggling: Bool = false, playSelectionSound: Bool = false) {
+    func select(
+        _ item: ClipboardItem, extending: Bool = false, toggling: Bool = false, playSelectionSound: Bool = false
+    ) {
         let previousSelection = selectedIDs
         if toggling {
             if selectedIDs.contains(item.id) {
@@ -546,7 +568,10 @@ final class ClipboardHistoryPanelModel: ObservableObject {
     }
 
     func moveCommandSelection(by offset: Int) {
-        guard !filteredCommands.isEmpty else { commandSelectionID = nil; return }
+        guard !filteredCommands.isEmpty else {
+            commandSelectionID = nil
+            return
+        }
         let current = filteredCommands.firstIndex { $0.id == commandSelectionID } ?? 0
         let next = min(max(current + offset, 0), filteredCommands.count - 1)
         commandSelectionID = filteredCommands[next].id
@@ -555,7 +580,8 @@ final class ClipboardHistoryPanelModel: ObservableObject {
     @discardableResult
     func performSelectedCommand() -> Bool {
         guard let id = commandSelectionID,
-              let command = registry.command(withID: id, for: selection) else { return false }
+            let command = registry.command(withID: id, for: selection)
+        else { return false }
         command.perform(selection)
         isCommandPaletteVisible = false
         commandQuery = ""
@@ -569,9 +595,10 @@ final class ClipboardHistoryPanelModel: ObservableObject {
     private func updateCommandSelection(preferFirst: Bool = false) {
         let needle = commandQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         let commands = registry.available(for: selection).filter { command in
-            needle.isEmpty || [command.title, command.id, command.shortcut ?? ""].contains {
-                $0.localizedCaseInsensitiveContains(needle)
-            }
+            needle.isEmpty
+                || [command.title, command.id, command.shortcut ?? ""].contains {
+                    $0.localizedCaseInsensitiveContains(needle)
+                }
         }
         if filteredCommands.map(\.id) != commands.map(\.id) { filteredCommands = commands }
         if preferFirst || !filteredCommands.contains(where: { $0.id == commandSelectionID }) {
@@ -681,7 +708,9 @@ final class ClipboardHistoryPanelModel: ObservableObject {
                 guard !Task.isCancelled, self.selectedIDs.first == id else { return }
                 if self.isTextEditorVisible, self.editingItemID == id {
                     self.editingErrorMessage = error.localizedDescription
-                } else { self.errorMessage = error.localizedDescription }
+                } else {
+                    self.errorMessage = error.localizedDescription
+                }
                 if self.detailItem?.id == id { self.detailItem = nil }
             }
         }
@@ -731,18 +760,24 @@ final class ClipboardHistoryPanelModel: ObservableObject {
         if hasLoadedItems { reload(debounced: true) }
     }
 
-    private func fetchPage(ascending: Bool, offset: Int, limit: Int) async throws -> (items: [ClipboardItem], total: Int) {
+    private func fetchPage(ascending: Bool, offset: Int, limit: Int) async throws -> (
+        items: [ClipboardItem], total: Int
+    ) {
         let parsed = ClipboardPanelQuery.parse(query)
         let rail = railFilter
         let app = appFilter
         let filters = parsed.filters
-        let cutoff: Date? = switch dateFilter {
-        case .anytime: nil
-        case .today: Calendar.current.startOfDay(for: Date())
-        case .week: Calendar.current.date(byAdding: .day, value: -7, to: Date())
-        case .month: Calendar.current.date(byAdding: .day, value: -30, to: Date())
-        }
-        return try await store.filteredPage(sort.engineSort, ascending: ascending, offset: offset, limit: limit, text: parsed.text, favoritesOnTop: favoritesOnTop) { item in
+        let cutoff: Date? =
+            switch dateFilter {
+            case .anytime: nil
+            case .today: Calendar.current.startOfDay(for: Date())
+            case .week: Calendar.current.date(byAdding: .day, value: -7, to: Date())
+            case .month: Calendar.current.date(byAdding: .day, value: -30, to: Date())
+            }
+        return try await store.filteredPage(
+            sort.engineSort, ascending: ascending, offset: offset, limit: limit, text: parsed.text,
+            favoritesOnTop: favoritesOnTop
+        ) { item in
             switch rail {
             case .history: break
             case .favorites: if !item.isFavorite { return false }
@@ -753,8 +788,11 @@ final class ClipboardHistoryPanelModel: ObservableObject {
             if let cutoff, item.lastCopiedAt < cutoff { return false }
             if !filters.kinds.isEmpty, !filters.kinds.contains(item.kind) { return false }
             if !filters.sourceApps.isEmpty {
-                let values = [item.sourceApp.name ?? "", item.sourceApp.bundleIdentifier ?? ""].map(\.localizedLowercase)
-                if !filters.sourceApps.contains(where: { app in values.contains(where: { $0.contains(app) }) }) { return false }
+                let values = [item.sourceApp.name ?? "", item.sourceApp.bundleIdentifier ?? ""].map(
+                    \.localizedLowercase)
+                if !filters.sourceApps.contains(where: { app in values.contains(where: { $0.contains(app) }) }) {
+                    return false
+                }
             }
             return true
         }
@@ -764,7 +802,11 @@ final class ClipboardHistoryPanelModel: ObservableObject {
         let ids = selectedIDs
         do {
             for id in ids { try await store.delete(id) }
-        } catch { errorMessage = error.localizedDescription; await loadItems(); return }
+        } catch {
+            errorMessage = error.localizedDescription
+            await loadItems()
+            return
+        }
         items.removeAll { ids.contains($0.id) }
         selectedIDs = []
         selectionAnchorID = nil
@@ -774,14 +816,14 @@ final class ClipboardHistoryPanelModel: ObservableObject {
     }
 
     func toggleFavorite(_ item: ClipboardItem) async {
-        do { try await store.favorite(item.id, favorite: !item.isFavorite) }
-        catch { errorMessage = error.localizedDescription }
+        do { try await store.favorite(item.id, favorite: !item.isFavorite) } catch {
+            errorMessage = error.localizedDescription
+        }
         reload()
     }
 
     func togglePinned(_ item: ClipboardItem) async {
-        do { try await store.pin(item.id, pinned: !item.isPinned) }
-        catch { errorMessage = error.localizedDescription }
+        do { try await store.pin(item.id, pinned: !item.isPinned) } catch { errorMessage = error.localizedDescription }
         reload()
     }
 
@@ -789,14 +831,22 @@ final class ClipboardHistoryPanelModel: ObservableObject {
         guard let selectedItem else { return }
         do {
             let item = try await store.itemWithPayload(selectedItem.id)
-            guard let value = transform.apply(to: ClipboardPanelText.plainText(from: item.representations, fallback: item.preview)) else {
+            guard
+                let value = transform.apply(
+                    to: ClipboardPanelText.plainText(from: item.representations, fallback: item.preview))
+            else {
                 errorMessage = String(localized: "This transform cannot be applied to the selected text.")
                 return
             }
-            guard let replacement = ClipboardItem.capture(
-                representations: [ClipboardRepresentation(type: NSPasteboard.PasteboardType.string.rawValue, data: Data(value.utf8))],
-                sourceApp: item.sourceApp
-                  ) else { throw ClipboardHistoryError.missingPayload }
+            guard
+                let replacement = ClipboardItem.capture(
+                    representations: [
+                        ClipboardRepresentation(
+                            type: NSPasteboard.PasteboardType.string.rawValue, data: Data(value.utf8))
+                    ],
+                    sourceApp: item.sourceApp
+                )
+            else { throw ClipboardHistoryError.missingPayload }
             let saved = try await store.capture(replacement)
             await loadItems()
             select(saved)
@@ -813,8 +863,10 @@ final class ClipboardHistoryPanelModel: ObservableObject {
 
     func splitSelection() async {
         guard let item = selectedItem else { return }
-        do { _ = try await store.split(item.id) }
-        catch { errorMessage = error.localizedDescription; return }
+        do { _ = try await store.split(item.id) } catch {
+            errorMessage = error.localizedDescription
+            return
+        }
         await loadItems()
     }
 
@@ -824,17 +876,26 @@ final class ClipboardHistoryPanelModel: ObservableObject {
         editingErrorMessage = nil
         defer { isSavingEdit = false }
         do {
-            guard try await store.editText(id, text: textBeingEdited) != nil else { throw ClipboardHistoryError.missingPayload }
+            guard try await store.editText(id, text: textBeingEdited) != nil else {
+                throw ClipboardHistoryError.missingPayload
+            }
             isTextEditorVisible = false
             await loadItems()
         } catch { editingErrorMessage = error.localizedDescription }
     }
 
     func clearHistory() async {
-        do { try await store.clear(
-            keepingFavorites: ClipboardHistorySettings.bool(ClipboardHistorySettings.Keys.keepFavoritesOnClear, in: defaults, defaultValue: true),
-            keepingTagged: ClipboardHistorySettings.bool(ClipboardHistorySettings.Keys.keepTaggedOnClear, in: defaults, defaultValue: true)
-        ) } catch { errorMessage = error.localizedDescription; return }
+        do {
+            try await store.clear(
+                keepingFavorites: ClipboardHistorySettings.bool(
+                    ClipboardHistorySettings.Keys.keepFavoritesOnClear, in: defaults, defaultValue: true),
+                keepingTagged: ClipboardHistorySettings.bool(
+                    ClipboardHistorySettings.Keys.keepTaggedOnClear, in: defaults, defaultValue: true)
+            )
+        } catch {
+            errorMessage = error.localizedDescription
+            return
+        }
         selectedIDs = []
         await loadItems()
     }
@@ -847,8 +908,10 @@ final class ClipboardHistoryPanelModel: ObservableObject {
         var reordered = favorites.map(\.id)
         let moved = reordered.remove(at: index)
         reordered.insert(moved, at: target)
-        do { try await store.reorderFavorites(reordered) }
-        catch { errorMessage = error.localizedDescription; return }
+        do { try await store.reorderFavorites(reordered) } catch {
+            errorMessage = error.localizedDescription
+            return
+        }
         reload()
     }
 
@@ -865,7 +928,7 @@ final class ClipboardHistoryPanelModel: ObservableObject {
             case .history: matchesRail = true
             case .favorites: matchesRail = item.isFavorite
             case .text: matchesRail = item.kind == .plainText || item.kind == .richText
-            case let .kind(kind): matchesRail = item.kind == kind
+            case .kind(let kind): matchesRail = item.kind == kind
             }
             return matchesRail
                 && (appFilter == nil || item.sourceApp.bundleIdentifier == appFilter)
@@ -876,12 +939,15 @@ final class ClipboardHistoryPanelModel: ObservableObject {
                         (item.sourceApp.name ?? "").localizedLowercase.contains(app)
                             || (item.sourceApp.bundleIdentifier ?? "").localizedLowercase.contains(app)
                     })
-                && (loadedSearchText == parsed.text || terms.allSatisfy { term in
-                    [item.preview, item.title ?? "", item.sourceApp.name ?? "", item.recognizedText,
-                     item.barcodePayloads.joined(separator: " ")].contains {
-                        $0.localizedCaseInsensitiveContains(term)
-                    }
-                })
+                && (loadedSearchText == parsed.text
+                    || terms.allSatisfy { term in
+                        [
+                            item.preview, item.title ?? "", item.sourceApp.name ?? "", item.recognizedText,
+                            item.barcodePayloads.joined(separator: " "),
+                        ].contains {
+                            $0.localizedCaseInsensitiveContains(term)
+                        }
+                    })
         }
         var ascending = reversed
         if sort == .firstCopy { ascending.toggle() }
@@ -893,7 +959,9 @@ final class ClipboardHistoryPanelModel: ObservableObject {
             case .copyCount: comparison = (left.useCount as NSNumber).compare(right.useCount as NSNumber)
             case .size: comparison = ((left.payloadSize ?? 0) as NSNumber).compare((right.payloadSize ?? 0) as NSNumber)
             }
-            if comparison == .orderedSame { return ascending ? left.id.uuidString < right.id.uuidString : left.id.uuidString > right.id.uuidString }
+            if comparison == .orderedSame {
+                return ascending ? left.id.uuidString < right.id.uuidString : left.id.uuidString > right.id.uuidString
+            }
             return ascending ? comparison == .orderedAscending : comparison == .orderedDescending
         }
         let sorted = favoritesOnTop ? filtered.filter(\.isFavorite) + ordered.filter { !$0.isFavorite } : ordered
@@ -933,50 +1001,91 @@ final class ClipboardHistoryPanelModel: ObservableObject {
             .init(id: "showInHistory", title: String(localized: "Show in History"), isEnabled: { !$0.isEmpty }) {
                 [weak self] _ in self?.onCommand?("showInHistory")
             })
-        registry.register(.init(id: "merge", title: String(localized: "Merge Selected Items"), isEnabled: { selection in
-            selection.count > 1 && selection.allSatisfy { [.plainText, .richText, .url, .email, .color].contains($0.kind) }
-        }) { [weak self] _ in
-            Task { await self?.mergeSelection() }
-        })
-        registry.register(.init(id: "split", title: String(localized: "Split into Lines"), isEnabled: { $0.count == 1 && [.plainText, .richText].contains($0[0].kind) }) { [weak self] _ in
-            Task { await self?.splitSelection() }
-        })
-        registry.register(.init(id: "edit", title: String(localized: "Edit Text"), isEnabled: { $0.count == 1 && [.plainText, .richText, .code, .url, .email, .color].contains($0[0].kind) }) { [weak self] _ in
-            guard let self, let item = self.selectedItem else { return }
-            Task { await self.beginEditing(item) }
-        })
-        registry.register(.init(id: "favorite", title: String(localized: "Toggle Favourite"), isEnabled: { $0.count == 1 }) { [weak self] selection in
-            guard let self, let item = selection.first else { return }
-            Task { await self.toggleFavorite(item) }
-        })
-        registry.register(.init(id: "pin", title: String(localized: "Toggle Pin"), isEnabled: { $0.count == 1 }) { [weak self] selection in
-            guard let self, let item = selection.first else { return }
-            Task { await self.togglePinned(item) }
-        })
-        registry.register(.init(id: "favorite.moveUp", title: String(localized: "Move Favourite Up"), isEnabled: { $0.count == 1 && $0[0].isFavorite }) { [weak self] selection in
-            guard let self, let item = selection.first else { return }
-            Task { await self.reorderFavorite(item, by: -1) }
-        })
-        registry.register(.init(id: "favorite.moveDown", title: String(localized: "Move Favourite Down"), isEnabled: { $0.count == 1 && $0[0].isFavorite }) { [weak self] selection in
-            guard let self, let item = selection.first else { return }
-            Task { await self.reorderFavorite(item, by: 1) }
-        })
-        registry.register(.init(id: "clear", title: String(localized: "Clear Clipboard History")) { [weak self] _ in
-            guard let self else { return }
-            if ClipboardHistorySettings.bool(ClipboardHistorySettings.Keys.warnBeforeClear, in: self.defaults, defaultValue: true) {
-                self.isClearConfirmationVisible = true
-            } else {
-                Task { await self.clearHistory() }
-            }
-        })
-        registry.register(.init(id: "pasteNext", title: String(localized: "Paste Next")) { [weak self] _ in self?.onCommand?("pasteNext") })
-        registry.register(.init(id: "resetPasteSequence", title: String(localized: "Reset Paste Sequence")) { [weak self] _ in self?.onCommand?("resetPasteSequence") })
-        for transform in ClipboardTextTransform.allCases {
-            registry.register(.init(id: "transform.\(transform.rawValue)", title: transform.localizedName, isEnabled: { selection in
-                selection.count == 1 && [.plainText, .richText, .code, .url, .email, .color].contains(selection[0].kind)
-            }) { [weak self] _ in
-                Task { await self?.transformSelection(transform) }
+        registry.register(
+            .init(
+                id: "merge", title: String(localized: "Merge Selected Items"),
+                isEnabled: { selection in
+                    selection.count > 1
+                        && selection.allSatisfy { [.plainText, .richText, .url, .email, .color].contains($0.kind) }
+                }
+            ) { [weak self] _ in
+                Task { await self?.mergeSelection() }
             })
+        registry.register(
+            .init(
+                id: "split", title: String(localized: "Split into Lines"),
+                isEnabled: { $0.count == 1 && [.plainText, .richText].contains($0[0].kind) }
+            ) { [weak self] _ in
+                Task { await self?.splitSelection() }
+            })
+        registry.register(
+            .init(
+                id: "edit", title: String(localized: "Edit Text"),
+                isEnabled: {
+                    $0.count == 1 && [.plainText, .richText, .code, .url, .email, .color].contains($0[0].kind)
+                }
+            ) { [weak self] _ in
+                guard let self, let item = self.selectedItem else { return }
+                Task { await self.beginEditing(item) }
+            })
+        registry.register(
+            .init(id: "favorite", title: String(localized: "Toggle Favourite"), isEnabled: { $0.count == 1 }) {
+                [weak self] selection in
+                guard let self, let item = selection.first else { return }
+                Task { await self.toggleFavorite(item) }
+            })
+        registry.register(
+            .init(id: "pin", title: String(localized: "Toggle Pin"), isEnabled: { $0.count == 1 }) {
+                [weak self] selection in
+                guard let self, let item = selection.first else { return }
+                Task { await self.togglePinned(item) }
+            })
+        registry.register(
+            .init(
+                id: "favorite.moveUp", title: String(localized: "Move Favourite Up"),
+                isEnabled: { $0.count == 1 && $0[0].isFavorite }
+            ) { [weak self] selection in
+                guard let self, let item = selection.first else { return }
+                Task { await self.reorderFavorite(item, by: -1) }
+            })
+        registry.register(
+            .init(
+                id: "favorite.moveDown", title: String(localized: "Move Favourite Down"),
+                isEnabled: { $0.count == 1 && $0[0].isFavorite }
+            ) { [weak self] selection in
+                guard let self, let item = selection.first else { return }
+                Task { await self.reorderFavorite(item, by: 1) }
+            })
+        registry.register(
+            .init(id: "clear", title: String(localized: "Clear Clipboard History")) { [weak self] _ in
+                guard let self else { return }
+                if ClipboardHistorySettings.bool(
+                    ClipboardHistorySettings.Keys.warnBeforeClear, in: self.defaults, defaultValue: true)
+                {
+                    self.isClearConfirmationVisible = true
+                } else {
+                    Task { await self.clearHistory() }
+                }
+            })
+        registry.register(
+            .init(id: "pasteNext", title: String(localized: "Paste Next")) { [weak self] _ in
+                self?.onCommand?("pasteNext")
+            })
+        registry.register(
+            .init(id: "resetPasteSequence", title: String(localized: "Reset Paste Sequence")) { [weak self] _ in
+                self?.onCommand?("resetPasteSequence")
+            })
+        for transform in ClipboardTextTransform.allCases {
+            registry.register(
+                .init(
+                    id: "transform.\(transform.rawValue)", title: transform.localizedName,
+                    isEnabled: { selection in
+                        selection.count == 1
+                            && [.plainText, .richText, .code, .url, .email, .color].contains(selection[0].kind)
+                    }
+                ) { [weak self] _ in
+                    Task { await self?.transformSelection(transform) }
+                })
         }
     }
 
@@ -988,8 +1097,8 @@ extension String {
     }
 }
 
-private extension ClipboardItem {
-    func replacingPayload(from payloadItem: ClipboardItem) -> ClipboardItem {
+extension ClipboardItem {
+    fileprivate func replacingPayload(from payloadItem: ClipboardItem) -> ClipboardItem {
         ClipboardItem(
             id: id,
             contentHash: contentHash,

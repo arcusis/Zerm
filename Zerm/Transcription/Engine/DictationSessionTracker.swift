@@ -87,7 +87,8 @@ final class DictationSessionTracker: ObservableObject {
     }
 
     func toggleEnhancement(global: DictationOutputMode) {
-        choices.outputMode = effectiveOutputMode(global: global).usesEnhancement
+        choices.outputMode =
+            effectiveOutputMode(global: global).usesEnhancement
             ? .instant
             : DictationOutputMode.lastEnhancing()
     }

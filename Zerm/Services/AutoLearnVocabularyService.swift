@@ -1,8 +1,8 @@
-import Foundation
 import AppKit
-import SwiftData
 import ApplicationServices
+import Foundation
 import NaturalLanguage
+import SwiftData
 import os
 
 final class AutoLearnVocabularyService {
@@ -29,7 +29,10 @@ final class AutoLearnVocabularyService {
     func captureFocusedElement() -> AXUIElement? {
         let systemWide = AXUIElementCreateSystemWide()
         var focusedElement: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(systemWide, kAXFocusedUIElementAttribute as CFString, &focusedElement) == .success else { return nil }
+        guard
+            AXUIElementCopyAttributeValue(systemWide, kAXFocusedUIElementAttribute as CFString, &focusedElement)
+                == .success
+        else { return nil }
         guard let focusedElement, CFGetTypeID(focusedElement) == AXUIElementGetTypeID() else { return nil }
         return (focusedElement as! AXUIElement)
     }
@@ -100,7 +103,8 @@ final class AutoLearnVocabularyService {
             guard service.isActive else { return }
             var value: CFTypeRef?
             if AXUIElementCopyAttributeValue(changedElement, kAXValueAttribute as CFString, &value) == .success,
-               let text = value as? String {
+                let text = value as? String
+            {
                 service.lastKnownText = text
             }
         }
@@ -166,9 +170,10 @@ final class AutoLearnVocabularyService {
         guard !allSubstitutions.isEmpty else { return }
 
         // Only consider corrections to words that were part of the pasted transcript
-        let pastedTokens = Set(pastedText.components(separatedBy: .whitespacesAndNewlines)
-            .map { $0.trimmingCharacters(in: .punctuationCharacters).lowercased() }
-            .filter { !$0.isEmpty })
+        let pastedTokens = Set(
+            pastedText.components(separatedBy: .whitespacesAndNewlines)
+                .map { $0.trimmingCharacters(in: .punctuationCharacters).lowercased() }
+                .filter { !$0.isEmpty })
 
         let substitutions = allSubstitutions.filter { pastedTokens.contains($0.original.lowercased()) }
         guard !substitutions.isEmpty else { return }
@@ -187,7 +192,9 @@ final class AutoLearnVocabularyService {
                     .map { $0.lowercased() }
                     .contains(replWord.lowercased())
             }
-            if let closest = candidates.min(by: { abs($0.position - correctedPosition) < abs($1.position - correctedPosition) }) {
+            if let closest = candidates.min(by: {
+                abs($0.position - correctedPosition) < abs($1.position - correctedPosition)
+            }) {
                 wordsToAdd.append(closest.name)
             }
         }
@@ -228,18 +235,21 @@ final class AutoLearnVocabularyService {
                 title: title,
                 type: .success,
                 duration: 4.0,
-                actionButton: (String(localized: "Undo"), {
-                    for word in addedWords {
-                        context.delete(word)
+                actionButton: (
+                    String(localized: "Undo"),
+                    {
+                        for word in addedWords {
+                            context.delete(word)
+                        }
+                        try? context.save()
                     }
-                    try? context.save()
-                })
+                )
             )
         }
     }
 
     private static let nerSupportedLanguages: Set<NLLanguage> = [
-        .english, .german, .french, .spanish, .italian, .portuguese, .russian, .turkish
+        .english, .german, .french, .spanish, .italian, .portuguese, .russian, .turkish,
     ]
 
     private func isSupportedLanguage(_ text: String) -> Bool {

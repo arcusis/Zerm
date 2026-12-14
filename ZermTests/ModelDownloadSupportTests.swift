@@ -1,12 +1,16 @@
 import XCTest
+
 @testable import Zerm
 
 final class ModelDownloadSupportTests: XCTestCase {
     func testCatalogStatusPrioritizesPauseAndDownloadOverInstalledState() {
-        XCTAssertEqual(ModelCatalogStatus.resolve(isDownloaded: false, isDownloading: false, isPaused: false), .available)
-        XCTAssertEqual(ModelCatalogStatus.resolve(isDownloaded: true, isDownloading: true, isPaused: false), .downloading)
+        XCTAssertEqual(
+            ModelCatalogStatus.resolve(isDownloaded: false, isDownloading: false, isPaused: false), .available)
+        XCTAssertEqual(
+            ModelCatalogStatus.resolve(isDownloaded: true, isDownloading: true, isPaused: false), .downloading)
         XCTAssertEqual(ModelCatalogStatus.resolve(isDownloaded: true, isDownloading: true, isPaused: true), .paused)
-        XCTAssertEqual(ModelCatalogStatus.resolve(isDownloaded: true, isDownloading: false, isPaused: false), .downloaded)
+        XCTAssertEqual(
+            ModelCatalogStatus.resolve(isDownloaded: true, isDownloading: false, isPaused: false), .downloaded)
     }
 
     func testStateMachinePauseResumeCancelFailureAndCompletion() {
@@ -63,7 +67,11 @@ final class ModelDownloadSupportTests: XCTestCase {
             licenseURL: URL(string: "https://example.com/terms")!, attribution: "Google", conversionCredit: nil,
             checksumSHA256: nil
         )
-        XCTAssertFalse(ModelDownloadNoticePolicy.canDownload(assetID: "gemma-3-1b-it-Q4_K_M.gguf", provenance: explicitTerms, agreed: false))
-        XCTAssertTrue(ModelDownloadNoticePolicy.canDownload(assetID: "gemma-3-1b-it-Q4_K_M.gguf", provenance: explicitTerms, agreed: true))
+        XCTAssertFalse(
+            ModelDownloadNoticePolicy.canDownload(
+                assetID: "gemma-3-1b-it-Q4_K_M.gguf", provenance: explicitTerms, agreed: false))
+        XCTAssertTrue(
+            ModelDownloadNoticePolicy.canDownload(
+                assetID: "gemma-3-1b-it-Q4_K_M.gguf", provenance: explicitTerms, agreed: true))
     }
 }

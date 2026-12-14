@@ -1,5 +1,5 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 enum VocabularySortMode: String {
     case wordAsc = "wordAsc"
@@ -19,7 +19,8 @@ struct VocabularyView: View {
         self.whisperPrompt = whisperPrompt
 
         if let savedSort = UserDefaults.standard.string(forKey: "vocabularySortMode"),
-           let mode = VocabularySortMode(rawValue: savedSort) {
+            let mode = VocabularySortMode(rawValue: savedSort)
+        {
             _sortMode = State(initialValue: mode)
         }
     }
@@ -63,7 +64,10 @@ struct VocabularyView: View {
                     .onSubmit { addWords() }
 
                 InfoTip(
-                    String(localized: "Names, jargon and product names the model keeps mishearing — add them here and they are passed along as context so it knows to expect them. Separate several with commas. This only takes effect with AI enhancement on; for a guaranteed fix regardless, use a Word Replacement instead."),
+                    String(
+                        localized:
+                            "Names, jargon and product names the model keeps mishearing — add them here and they are passed along as context so it knows to expect them. Separate several with commas. This only takes effect with AI enhancement on; for a guaranteed fix regardless, use a Word Replacement instead."
+                    ),
                     doc: .dictionary
                 )
 
@@ -119,11 +123,13 @@ struct VocabularyView: View {
             Text(verbatim: alertMessage)
         }
     }
-    
+
     private func addWords() {
         let input = newWord.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !input.isEmpty else { return }
-        if let error = DictionaryService.addVocabularyWords(input, existing: Array(vocabularyWords), context: modelContext) {
+        if let error = DictionaryService.addVocabularyWords(
+            input, existing: Array(vocabularyWords), context: modelContext)
+        {
             alertMessage = error
             showAlert = true
             return
@@ -183,4 +189,4 @@ struct VocabularyWordView: View {
         }
         .shadow(color: Color.black.opacity(0.05), radius: 2, y: 1)
     }
-} 
+}

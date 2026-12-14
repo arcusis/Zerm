@@ -4,7 +4,7 @@ struct AudioInputSettingsView: View {
     @ObservedObject var audioDeviceManager = AudioDeviceManager.shared
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage("PreserveBluetoothMediaQuality") private var preserveBluetoothMediaQuality = true
-    
+
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
@@ -14,7 +14,7 @@ struct AudioInputSettingsView: View {
         }
         .background(Color(NSColor.controlBackgroundColor))
     }
-    
+
     private var mainContent: some View {
         VStack(spacing: 24) {
             selectedMicrophoneSummary
@@ -59,7 +59,7 @@ struct AudioInputSettingsView: View {
         return audioDeviceManager.availableDevices.first(where: { $0.id == currentDeviceID })?.name
             ?? String(localized: "No device available")
     }
-    
+
     private var heroSection: some View {
         CompactHeroSection(
             icon: "waveform",
@@ -74,18 +74,23 @@ struct AudioInputSettingsView: View {
                 HStack(spacing: 4) {
                     Text("Preserve Bluetooth Media Quality")
                     InfoTip(
-                        String(localized: "Keeps music and video at full headphone quality while dictating. If the chosen microphone is Bluetooth, Zerm records from the Mac's built-in microphone, or another connected non-Bluetooth microphone, without changing your system audio devices. With the lid closed the built-in microphone is off, so another microphone is needed.")
+                        String(
+                            localized:
+                                "Keeps music and video at full headphone quality while dictating. If the chosen microphone is Bluetooth, Zerm records from the Mac's built-in microphone, or another connected non-Bluetooth microphone, without changing your system audio devices. With the lid closed the built-in microphone is off, so another microphone is needed."
+                        )
                     )
                 }
             }
 
-            Text("Bluetooth cannot provide high-quality playback while its microphone is active. Turn this off only when you specifically want to record through the headset microphone.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                "Bluetooth cannot provide high-quality playback while its microphone is active. Turn this off only when you specifically want to record through the headset microphone."
+            )
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
-    
+
     private var inputModeSection: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(spacing: 4) {
@@ -94,7 +99,10 @@ struct AudioInputSettingsView: View {
                     .fontWeight(.semibold)
 
                 InfoTip(
-                    String(localized: "How Zerm picks the microphone to record from. System Default follows whatever macOS is set to, so it changes when you plug in headphones. Custom Device pins one microphone and always uses it. Prioritized keeps an ordered list and takes the first device that is actually plugged in — the right choice if you move between a desk mic and a laptop."),
+                    String(
+                        localized:
+                            "How Zerm picks the microphone to record from. System Default follows whatever macOS is set to, so it changes when you plug in headphones. Custom Device pins one microphone and always uses it. Prioritized keeps an ordered list and takes the first device that is actually plugged in — the right choice if you move between a desk mic and a laptop."
+                    ),
                     doc: .audioInput
                 )
             }
@@ -110,7 +118,7 @@ struct AudioInputSettingsView: View {
             }
         }
     }
-    
+
     private var systemDefaultSection: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(spacing: 4) {
@@ -119,7 +127,10 @@ struct AudioInputSettingsView: View {
                     .fontWeight(.semibold)
 
                 InfoTip(
-                    String(localized: "The microphone Zerm will record from. Zerm follows the macOS default unless Bluetooth media protection redirects a Bluetooth headset to a non-Bluetooth microphone. Switch to Custom Device if you want the preference pinned instead."),
+                    String(
+                        localized:
+                            "The microphone Zerm will record from. Zerm follows the macOS default unless Bluetooth media protection redirects a Bluetooth headset to a non-Bluetooth microphone. Switch to Custom Device if you want the preference pinned instead."
+                    ),
                     doc: .audioInput
                 )
             }
@@ -133,7 +144,7 @@ struct AudioInputSettingsView: View {
                         $0.id == audioDeviceManager.getCurrentDevice()
                     })?.name ?? String(localized: "No device available")
                 )
-                    .foregroundStyle(.primary)
+                .foregroundStyle(.primary)
 
                 Spacer()
 
@@ -161,7 +172,10 @@ struct AudioInputSettingsView: View {
                         .fontWeight(.semibold)
 
                     InfoTip(
-                        String(localized: "Pick the one microphone Zerm always records from. It stays selected even when macOS switches its own input, which keeps transcripts consistent if you have several devices connected. If the chosen device is unplugged, recording falls back to the system default."),
+                        String(
+                            localized:
+                                "Pick the one microphone Zerm always records from. It stays selected even when macOS switches its own input, which keeps transcripts consistent if you have several devices connected. If the chosen device is unplugged, recording falls back to the system default."
+                        ),
                         doc: .audioInput
                     )
                 }
@@ -188,7 +202,7 @@ struct AudioInputSettingsView: View {
             }
         }
     }
-    
+
     private var prioritizedDevicesSection: some View {
         VStack(alignment: .leading, spacing: 20) {
             if audioDeviceManager.availableDevices.isEmpty {
@@ -200,7 +214,7 @@ struct AudioInputSettingsView: View {
             }
         }
     }
-    
+
     private var prioritizedDevicesContent: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
@@ -210,16 +224,21 @@ struct AudioInputSettingsView: View {
                         .fontWeight(.semibold)
 
                     InfoTip(
-                        String(localized: "Your ranked list of microphones. Number 1 is used whenever it is connected, otherwise Zerm tries number 2, and so on. Use the up and down arrows to reorder, and the red minus to drop a device back to the available list."),
+                        String(
+                            localized:
+                                "Your ranked list of microphones. Number 1 is used whenever it is connected, otherwise Zerm tries number 2, and so on. Use the up and down arrows to reorder, and the red minus to drop a device back to the available list."
+                        ),
                         doc: .audioInput
                     )
                 }
-                Text("Devices will be used in order of priority. If a device is unavailable, the next one will be tried. If no prioritized device is available, the built-in microphone will be used.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(
+                    "Devices will be used in order of priority. If a device is unavailable, the next one will be tried. If no prioritized device is available, the built-in microphone will be used."
+                )
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             }
-            
+
             if audioDeviceManager.prioritizedDevices.isEmpty {
                 Text("No prioritized devices")
                     .foregroundStyle(.secondary)
@@ -229,7 +248,7 @@ struct AudioInputSettingsView: View {
             }
         }
     }
-    
+
     private var availableDevicesContent: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 4) {
@@ -238,7 +257,10 @@ struct AudioInputSettingsView: View {
                     .fontWeight(.semibold)
 
                 InfoTip(
-                    String(localized: "Microphones Zerm can see that are not yet in your priority list. Use the blue plus to add one — it joins the bottom of the list, and you can move it up from there."),
+                    String(
+                        localized:
+                            "Microphones Zerm can see that are not yet in your priority list. Use the blue plus to add one — it joins the bottom of the list, and you can move it up from there."
+                    ),
                     doc: .audioInput
                 )
             }
@@ -246,14 +268,14 @@ struct AudioInputSettingsView: View {
             availableDevicesList
         }
     }
-    
+
     private var emptyDevicesState: some View {
         VStack(spacing: 16) {
             Image(systemName: "mic.slash.circle.fill")
                 .font(.system(size: 48))
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(.secondary)
-            
+
             VStack(spacing: 8) {
                 Text("No Audio Devices")
                     .font(.headline)
@@ -266,7 +288,7 @@ struct AudioInputSettingsView: View {
         .padding(40)
         .background(CardBackground(isSelected: false))
     }
-    
+
     private var prioritizedDevicesList: some View {
         VStack(spacing: 12) {
             ForEach(audioDeviceManager.prioritizedDevices.sorted(by: { $0.priority < $1.priority })) { device in
@@ -274,7 +296,7 @@ struct AudioInputSettingsView: View {
             }
         }
     }
-    
+
     private func devicePriorityCard(for prioritizedDevice: PrioritizedDevice) -> some View {
         let device = audioDeviceManager.availableDevices.first(where: { $0.uid == prioritizedDevice.id })
         return DevicePriorityCard(
@@ -290,12 +312,12 @@ struct AudioInputSettingsView: View {
             onMoveDown: { moveDeviceDown(prioritizedDevice) }
         )
     }
-    
+
     private var availableDevicesList: some View {
         let unprioritizedDevices = audioDeviceManager.availableDevices.filter { device in
             !audioDeviceManager.prioritizedDevices.contains { $0.id == device.uid }
         }
-        
+
         return Group {
             if unprioritizedDevices.isEmpty {
                 Text("No additional devices available")
@@ -311,7 +333,9 @@ struct AudioInputSettingsView: View {
                         isAvailable: true,
                         canMoveUp: false,
                         canMoveDown: false,
-                        onTogglePriority: { audioDeviceManager.addPrioritizedDevice(uid: device.uid, name: device.name) },
+                        onTogglePriority: {
+                            audioDeviceManager.addPrioritizedDevice(uid: device.uid, name: device.name)
+                        },
                         onMoveUp: {},
                         onMoveDown: {}
                     )
@@ -319,27 +343,27 @@ struct AudioInputSettingsView: View {
             }
         }
     }
-    
+
     private func moveDeviceUp(_ device: PrioritizedDevice) {
         guard device.priority > 0,
-              let currentIndex = audioDeviceManager.prioritizedDevices.firstIndex(where: { $0.id == device.id })
+            let currentIndex = audioDeviceManager.prioritizedDevices.firstIndex(where: { $0.id == device.id })
         else { return }
-        
+
         var devices = audioDeviceManager.prioritizedDevices
         devices.swapAt(currentIndex, currentIndex - 1)
         updatePriorities(devices)
     }
-    
+
     private func moveDeviceDown(_ device: PrioritizedDevice) {
         guard device.priority < audioDeviceManager.prioritizedDevices.count - 1,
-              let currentIndex = audioDeviceManager.prioritizedDevices.firstIndex(where: { $0.id == device.id })
+            let currentIndex = audioDeviceManager.prioritizedDevices.firstIndex(where: { $0.id == device.id })
         else { return }
-        
+
         var devices = audioDeviceManager.prioritizedDevices
         devices.swapAt(currentIndex, currentIndex + 1)
         updatePriorities(devices)
     }
-    
+
     private func updatePriorities(_ devices: [PrioritizedDevice]) {
         let updatedDevices = devices.enumerated().map { index, device in
             PrioritizedDevice(id: device.id, name: device.name, priority: index)
@@ -368,7 +392,7 @@ struct InputModeCard: View {
         case .prioritized: return String(localized: "Set up device priority order")
         }
     }
-    
+
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 12) {
@@ -376,11 +400,11 @@ struct InputModeCard: View {
                     .font(.system(size: 28))
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(isSelected ? Color.accentColor : .secondary)
-                
+
                 VStack(alignment: .leading, spacing: 4) {
                     Text(LocalizedStringKey(mode.rawValue))
                         .font(.headline)
-                    
+
                     Text(verbatim: description)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -400,7 +424,7 @@ struct DeviceSelectionCard: View {
     let isSelected: Bool
     let isActive: Bool
     let action: () -> Void
-    
+
     var body: some View {
         Button(action: action) {
             HStack {
@@ -408,12 +432,12 @@ struct DeviceSelectionCard: View {
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(isSelected ? Color.accentColor : .secondary)
                     .font(.system(size: 18))
-                
+
                 Text(verbatim: name)
                     .foregroundStyle(.primary)
-                
+
                 Spacer()
-                
+
                 if isActive {
                     Label("Active", systemImage: "wave.3.right")
                         .font(.caption)
@@ -444,7 +468,7 @@ struct DevicePriorityCard: View {
     let onTogglePriority: () -> Void
     let onMoveUp: () -> Void
     let onMoveDown: () -> Void
-    
+
     var body: some View {
         HStack {
             // Priority number or dash
@@ -459,13 +483,13 @@ struct DevicePriorityCard: View {
                     .foregroundStyle(.secondary)
                     .frame(width: 24)
             }
-            
+
             // Device name
             Text(verbatim: name)
                 .foregroundStyle(isAvailable ? .primary : .secondary)
-            
+
             Spacer()
-            
+
             // Status and Controls
             HStack(spacing: 12) {
                 // Active status
@@ -490,7 +514,7 @@ struct DevicePriorityCard: View {
                                 .fill(Color(.windowBackgroundColor).opacity(0.4))
                         )
                 }
-                
+
                 // Priority controls (only show if prioritized)
                 if isPrioritized {
                     HStack(spacing: 2) {
@@ -500,7 +524,7 @@ struct DevicePriorityCard: View {
                         }
                         .disabled(!canMoveUp)
                         .accessibilityLabel(Text(verbatim: moveUpAccessibilityLabel))
-                        
+
                         Button(action: onMoveDown) {
                             Image(systemName: "chevron.down")
                                 .foregroundStyle(canMoveDown ? Color.accentColor : .secondary.opacity(0.5))
@@ -509,7 +533,7 @@ struct DevicePriorityCard: View {
                         .accessibilityLabel(Text(verbatim: moveDownAccessibilityLabel))
                     }
                 }
-                
+
                 // Toggle priority button
                 Button(action: onTogglePriority) {
                     Image(systemName: isPrioritized ? "minus.circle.fill" : "plus.circle.fill")
@@ -539,7 +563,8 @@ struct DevicePriorityCard: View {
     }
 
     private var togglePriorityAccessibilityLabel: String {
-        let format = isPrioritized
+        let format =
+            isPrioritized
             ? String(localized: "Remove %@ from microphone priority")
             : String(localized: "Add %@ to microphone priority")
         return String.localizedStringWithFormat(format, name)

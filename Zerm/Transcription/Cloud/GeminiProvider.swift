@@ -14,21 +14,24 @@ struct GeminiProvider: CloudProvider {
     /// The only Gemini model LLMkit's dedicated transcription client accepts.
     static let transcribeModelName = "gemini-3.5-transcribe"
 
-    var models: [CloudModel] {[
-        CloudModel(
-            name: Self.transcribeModelName,
-            displayName: "Gemini 3.5 Transcribe",
-            description: String(localized: "Google's dedicated speech-to-text model with custom vocabulary support"),
-            provider: .gemini,
-            speed: 0.9,
-            accuracy: 0.97,
-            isMultilingual: true,
-            supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .gemini),
-            capabilities: [.vocabulary, .languageHint, .diarization],
-            isHebrewOptimized: true,
-            isRecommended: true
-        )
-    ]}
+    var models: [CloudModel] {
+        [
+            CloudModel(
+                name: Self.transcribeModelName,
+                displayName: "Gemini 3.5 Transcribe",
+                description: String(
+                    localized: "Google's dedicated speech-to-text model with custom vocabulary support"),
+                provider: .gemini,
+                speed: 0.9,
+                accuracy: 0.97,
+                isMultilingual: true,
+                supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .gemini),
+                capabilities: [.vocabulary, .languageHint, .diarization],
+                isHebrewOptimized: true,
+                isRecommended: true
+            )
+        ]
+    }
 
     func transcribe(_ request: CloudTranscriptionRequest) async throws -> String {
         try await GeminiTranscriptionClient.transcribe(

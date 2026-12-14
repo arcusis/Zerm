@@ -14,14 +14,22 @@ struct ElevenLabsTTSProvider: TTSProvider {
     private let modelID = "eleven_v3"
 
     let voices: [TTSVoice] = [
-        TTSVoice(id: "21m00Tcm4TlvDq8ikWAM", displayName: "Rachel (calm, narration)", provider: .elevenLabs, isPremium: true),
-        TTSVoice(id: "EXAVITQu4vr4xnSDxMaL", displayName: "Bella (soft, young)", provider: .elevenLabs, isPremium: true),
-        TTSVoice(id: "AZnzlk1XvdvUeBnXmlld", displayName: "Domi (strong, confident)", provider: .elevenLabs, isPremium: true),
-        TTSVoice(id: "XB0fDUnXU5powFXDhCwa", displayName: "Charlotte (warm, expressive)", provider: .elevenLabs, isPremium: true),
-        TTSVoice(id: "pNInz6obpgDQGcFmaJgB", displayName: "Adam (deep, narration)", provider: .elevenLabs, isPremium: true),
-        TTSVoice(id: "ErXwobaYiN019PkySvjV", displayName: "Antoni (well-rounded)", provider: .elevenLabs, isPremium: true),
+        TTSVoice(
+            id: "21m00Tcm4TlvDq8ikWAM", displayName: "Rachel (calm, narration)", provider: .elevenLabs, isPremium: true),
+        TTSVoice(
+            id: "EXAVITQu4vr4xnSDxMaL", displayName: "Bella (soft, young)", provider: .elevenLabs, isPremium: true),
+        TTSVoice(
+            id: "AZnzlk1XvdvUeBnXmlld", displayName: "Domi (strong, confident)", provider: .elevenLabs, isPremium: true),
+        TTSVoice(
+            id: "XB0fDUnXU5powFXDhCwa", displayName: "Charlotte (warm, expressive)", provider: .elevenLabs,
+            isPremium: true),
+        TTSVoice(
+            id: "pNInz6obpgDQGcFmaJgB", displayName: "Adam (deep, narration)", provider: .elevenLabs, isPremium: true),
+        TTSVoice(
+            id: "ErXwobaYiN019PkySvjV", displayName: "Antoni (well-rounded)", provider: .elevenLabs, isPremium: true),
         TTSVoice(id: "TxGEqnHWrfWFTfGW9XjX", displayName: "Josh (deep, young)", provider: .elevenLabs, isPremium: true),
-        TTSVoice(id: "VR6AewLTigWG4xSOukaG", displayName: "Arnold (crisp, firm)", provider: .elevenLabs, isPremium: true)
+        TTSVoice(
+            id: "VR6AewLTigWG4xSOukaG", displayName: "Arnold (crisp, firm)", provider: .elevenLabs, isPremium: true),
     ]
 
     func synthesize(text: String, voice: TTSVoice, speed: Double, apiKey: String) async throws -> TTSAudio {
@@ -38,7 +46,7 @@ struct ElevenLabsTTSProvider: TTSProvider {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject: [
             "text": text,
-            "model_id": modelID
+            "model_id": modelID,
         ])
 
         let pcm = try await TTSHTTP.post(request)

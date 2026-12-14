@@ -149,7 +149,9 @@ class RecorderUIManager: ObservableObject {
 
     func toggleMiniRecorder(powerModeId: UUID? = nil) async {
         guard let engine = engine else { return }
-        logger.notice("toggleMiniRecorder called – visible=\(self.isMiniRecorderVisible, privacy: .public), state=\(String(describing: engine.recordingState), privacy: .public)")
+        logger.notice(
+            "toggleMiniRecorder called – visible=\(self.isMiniRecorderVisible, privacy: .public), state=\(String(describing: engine.recordingState), privacy: .public)"
+        )
 
         // If Read Aloud is using the widget, this gesture stops it (don't start a recording).
         if isReadAloudActive {
@@ -177,7 +179,8 @@ class RecorderUIManager: ObservableObject {
 
     func dismissMiniRecorder() async {
         guard let engine = engine, recorder != nil else { return }
-        logger.notice("dismissMiniRecorder called – state=\(String(describing: engine.recordingState), privacy: .public)")
+        logger.notice(
+            "dismissMiniRecorder called – state=\(String(describing: engine.recordingState), privacy: .public)")
 
         if isReadAloudActive {
             onCancelSpeaking?()

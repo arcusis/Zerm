@@ -2,13 +2,17 @@ import AVFoundation
 import Foundation
 import SwiftData
 import Testing
+
 @testable import Zerm
 
 @MainActor
 struct SherpaOnnxTranscriptionTests {
-    private let tiny = try! #require(TranscriptionModelRegistry.models.first { $0.name == "sherpa-moonshine-tiny-en" } as? SherpaOnnxModel)
-    private let base = try! #require(TranscriptionModelRegistry.models.first { $0.name == "sherpa-moonshine-base-en" } as? SherpaOnnxModel)
-    private let russian = try! #require(TranscriptionModelRegistry.models.first { $0.name == "sherpa-zipformer-ru-vosk-int8" } as? SherpaOnnxModel)
+    private let tiny = try! #require(
+        TranscriptionModelRegistry.models.first { $0.name == "sherpa-moonshine-tiny-en" } as? SherpaOnnxModel)
+    private let base = try! #require(
+        TranscriptionModelRegistry.models.first { $0.name == "sherpa-moonshine-base-en" } as? SherpaOnnxModel)
+    private let russian = try! #require(
+        TranscriptionModelRegistry.models.first { $0.name == "sherpa-zipformer-ru-vosk-int8" } as? SherpaOnnxModel)
 
     @Test func recognizerFilesUseMoonshineV1AndTransducerLayouts() throws {
         let root = URL(fileURLWithPath: "/tmp/models", isDirectory: true)
@@ -46,7 +50,8 @@ struct SherpaOnnxTranscriptionTests {
     }
 
     @Test func selectingSherpaModelRoutesToSherpaService() throws {
-        let container = try ModelContainer(for: Transcription.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let container = try ModelContainer(
+            for: Transcription.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let registry = TranscriptionServiceRegistry(
             modelProvider: WhisperModelManager(modelsDirectory: FileManager.default.temporaryDirectory),
             modelsDirectory: FileManager.default.temporaryDirectory,
@@ -57,7 +62,7 @@ struct SherpaOnnxTranscriptionTests {
 
     @Test func archiveExtractionRejectsTraversalAndPlatformPaths() throws {
         try SherpaOnnxModelManager.assertSafeArchivePaths([
-            "model/", "model/tokens.txt", "model/sub/encoder.onnx"
+            "model/", "model/tokens.txt", "model/sub/encoder.onnx",
         ])
         for path in ["../outside", "model/../../outside", "/tmp/outside", "C:\\outside", "model/./tokens.txt"] {
             #expect(throws: Error.self) {
@@ -76,7 +81,8 @@ struct SherpaOnnxTranscriptionTests {
         guard let modelDirectoryPath = ProcessInfo.processInfo.environment["ZERMSHERPA_RU_MODEL_DIR"] else { return }
         let modelDirectory = URL(fileURLWithPath: modelDirectoryPath, isDirectory: true)
         let source = modelDirectory.appendingPathComponent("test_wavs/1.wav")
-        let generatedClip = FileManager.default.temporaryDirectory.appendingPathComponent("sherpa-ru-clip-\(UUID().uuidString).wav")
+        let generatedClip = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "sherpa-ru-clip-\(UUID().uuidString).wav")
         defer { try? FileManager.default.removeItem(at: generatedClip) }
         try await Self.writeShortClip(from: source, to: generatedClip)
 
@@ -87,11 +93,14 @@ struct SherpaOnnxTranscriptionTests {
 
     @Test func optionalCorpusRunPrintsFiveClipsPerLanguage() async throws {
         guard ProcessInfo.processInfo.environment["ZERMSHERPA_RUN_CORPUS"] == "1",
-              let tinyPath = ProcessInfo.processInfo.environment["ZERMSHERPA_TINY_MODEL_DIR"],
-              let ruPath = ProcessInfo.processInfo.environment["ZERMSHERPA_RU_MODEL_DIR"] else { return }
+            let tinyPath = ProcessInfo.processInfo.environment["ZERMSHERPA_TINY_MODEL_DIR"],
+            let ruPath = ProcessInfo.processInfo.environment["ZERMSHERPA_RU_MODEL_DIR"]
+        else { return }
 
-        let englishService = SherpaOnnxTranscriptionService(modelDirectoryOverride: URL(fileURLWithPath: tinyPath, isDirectory: true))
-        let russianService = SherpaOnnxTranscriptionService(modelDirectoryOverride: URL(fileURLWithPath: ruPath, isDirectory: true))
+        let englishService = SherpaOnnxTranscriptionService(
+            modelDirectoryOverride: URL(fileURLWithPath: tinyPath, isDirectory: true))
+        let russianService = SherpaOnnxTranscriptionService(
+            modelDirectoryOverride: URL(fileURLWithPath: ruPath, isDirectory: true))
         var transcripts: [String] = []
         for index in 1...5 {
             let audio = URL(fileURLWithPath: "/tmp/fabench/corpus/s\(index).wav")
@@ -110,8 +119,10 @@ struct SherpaOnnxTranscriptionTests {
     private static func writeShortClip(from source: URL, to destination: URL) async throws {
         let samples = try await AudioProcessor().processAudioToSamples(source)
         let clipSamples = Array(samples.prefix(16_000 * 5))
-        let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
-        let file = try AVAudioFile(forWriting: destination, settings: format.settings, commonFormat: .pcmFormatFloat32, interleaved: false)
+        let format = AVAudioFormat(
+            commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
+        let file = try AVAudioFile(
+            forWriting: destination, settings: format.settings, commonFormat: .pcmFormatFloat32, interleaved: false)
         let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(clipSamples.count))!
         buffer.frameLength = AVAudioFrameCount(clipSamples.count)
         clipSamples.withUnsafeBufferPointer { samples in

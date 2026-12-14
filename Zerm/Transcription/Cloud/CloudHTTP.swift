@@ -17,7 +17,9 @@ enum CloudHTTP {
 
     /// Retry reads and explicit throttling only. A failed gateway or lost response
     /// can follow a successful, billable POST. Never submit that work twice.
-    static func send(_ request: URLRequest, timeout: TimeInterval, maxRetries: Int = 2) async throws -> (Data, HTTPURLResponse) {
+    static func send(_ request: URLRequest, timeout: TimeInterval, maxRetries: Int = 2) async throws -> (
+        Data, HTTPURLResponse
+    ) {
         var request = request
         request.timeoutInterval = timeout
         let safeToReplay = ["GET", "HEAD"].contains(request.httpMethod ?? "GET")
@@ -36,7 +38,8 @@ enum CloudHTTP {
                     throw CloudTranscriptionError.networkError(URLError(.badServerResponse))
                 }
                 if retryableStatusCodes.contains(http.statusCode), attempt < maxRetries,
-                   safeToReplay || http.statusCode == 429 {
+                    safeToReplay || http.statusCode == 429
+                {
                     attempt += 1
                     try await backoff(attempt)
                     continue
@@ -76,7 +79,9 @@ enum CloudHTTP {
     }
 
     /// Repeats `check` every `interval` seconds until it returns a value or `timeout` elapses.
-    static func poll<T>(timeout: TimeInterval, interval: TimeInterval = 1, _ check: () async throws -> T?) async throws -> T {
+    static func poll<T>(timeout: TimeInterval, interval: TimeInterval = 1, _ check: () async throws -> T?) async throws
+        -> T
+    {
         let deadline = Date().addingTimeInterval(timeout)
         while true {
             if let result = try await check() {
@@ -114,7 +119,9 @@ struct MultipartForm {
     }
 
     mutating func addFile(_ name: String, fileName: String, mimeType: String, data fileData: Data) {
-        body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"; filename=\"\(fileName)\"\r\n".utf8))
+        body.append(
+            Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"; filename=\"\(fileName)\"\r\n".utf8)
+        )
         body.append(Data("Content-Type: \(mimeType)\r\n\r\n".utf8))
         body.append(fileData)
         body.append(Data("\r\n".utf8))
@@ -138,11 +145,12 @@ enum CloudVocabulary {
         for term in terms {
             let trimmed = term.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty,
-                  trimmed.count <= maxCharacters,
-                  totalCharacters + trimmed.count <= maxTotalCharacters,
-                  trimmed.split(whereSeparator: \.isWhitespace).count <= maxWords,
-                  !trimmed.contains(where: { disallowed.contains($0) || $0.isNewline }),
-                  seen.insert(trimmed.lowercased()).inserted else {
+                trimmed.count <= maxCharacters,
+                totalCharacters + trimmed.count <= maxTotalCharacters,
+                trimmed.split(whereSeparator: \.isWhitespace).count <= maxWords,
+                !trimmed.contains(where: { disallowed.contains($0) || $0.isNewline }),
+                seen.insert(trimmed.lowercased()).inserted
+            else {
                 continue
             }
             totalCharacters += trimmed.count

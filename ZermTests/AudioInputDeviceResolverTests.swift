@@ -1,5 +1,6 @@
 import CoreAudio
 import Testing
+
 @testable import Zerm
 
 struct AudioInputDeviceResolverTests {
@@ -33,12 +34,13 @@ struct AudioInputDeviceResolverTests {
     }
 
     @Test func disabledProtectionKeepsBluetoothSelection() {
-        #expect(AudioInputDeviceResolver.resolve(
-            selectedDeviceID: bluetooth.id,
-            availableDevices: [bluetooth, builtIn],
-            preserveBluetoothMediaQuality: false,
-            isBuiltInMicrophoneUsable: true
-        ) == bluetooth.id)
+        #expect(
+            AudioInputDeviceResolver.resolve(
+                selectedDeviceID: bluetooth.id,
+                availableDevices: [bluetooth, builtIn],
+                preserveBluetoothMediaQuality: false,
+                isBuiltInMicrophoneUsable: true
+            ) == bluetooth.id)
     }
 
     @Test func closedLidSkipsSilentBuiltInMicrophone() {

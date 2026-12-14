@@ -1,5 +1,5 @@
-import SwiftUI
 import AppKit
+import SwiftUI
 
 enum ModelCatalogStatus: CaseIterable, Equatable {
     case available, downloading, paused, downloaded
@@ -162,7 +162,9 @@ private struct SherpaOnnxModelCardView: View {
                     DownloadErrorNotice(message: message)
                 }
                 if isDownloading || isPaused {
-                    ProgressView(value: manager.downloadProgress[model.name] ?? manager.downloadStates[model.name]?.fractionCompleted ?? 0)
+                    ProgressView(
+                        value: manager.downloadProgress[model.name] ?? manager.downloadStates[model.name]?
+                            .fractionCompleted ?? 0)
                     Text(progressLabel)
                         .font(.caption)
                         .foregroundStyle(.secondary)

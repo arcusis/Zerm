@@ -1,5 +1,5 @@
-import SwiftUI
 import AppKit
+import SwiftUI
 
 // MARK: - Custom Model Card View
 struct CustomModelCardView: View {
@@ -82,9 +82,12 @@ struct CustomModelCardView: View {
                 .foregroundColor(Color(.systemRed))
                 .fixedSize(horizontal: false, vertical: true)
         } else if model.verificationStatus == .failed {
-            Label("Verification failed. Edit or verify the endpoint before using this model.", systemImage: "exclamationmark.triangle.fill")
-                .font(.system(size: 11))
-                .foregroundColor(Color(.systemOrange))
+            Label(
+                "Verification failed. Edit or verify the endpoint before using this model.",
+                systemImage: "exclamationmark.triangle.fill"
+            )
+            .font(.system(size: 11))
+            .foregroundColor(Color(.systemOrange))
         } else if model.verificationStatus == .unverified {
             Label("Not verified yet. Verify the endpoint before using this model.", systemImage: "questionmark.circle")
                 .font(.system(size: 11))

@@ -30,7 +30,9 @@ struct ModelCreditsView: View {
             default:
                 downloaded = false
             }
-            if downloaded { entries.append(ModelCredit(id: model.name, name: model.displayName, provenance: provenance)) }
+            if downloaded {
+                entries.append(ModelCredit(id: model.name, name: model.displayName, provenance: provenance))
+            }
         }
         for package in LocalLLMModelManager.packages where llmManager.isDownloaded(package) {
             entries.append(ModelCredit(id: package.fileName, name: package.displayName, provenance: package.provenance))
@@ -40,11 +42,12 @@ struct ModelCreditsView: View {
             entries.append(ModelCredit(id: package.name, name: package.displayName, provenance: package.provenance))
         }
         if blueManager.isInstalled {
-            entries.append(ModelCredit(
-                id: BlueModelManager.packageName,
-                name: BlueModelManager.displayName,
-                provenance: BlueModelCatalog.provenance
-            ))
+            entries.append(
+                ModelCredit(
+                    id: BlueModelManager.packageName,
+                    name: BlueModelManager.displayName,
+                    provenance: BlueModelCatalog.provenance
+                ))
         }
         if TranscriptionModelRegistry.models.contains(where: {
             $0.provider == .fluidAudio && fluidManager.isFluidAudioModelDownloaded(named: $0.name)

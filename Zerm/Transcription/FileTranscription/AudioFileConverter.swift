@@ -13,7 +13,7 @@ enum AudioFileConverter {
     )!
 
     static let supportedExtensions: Set<String> = [
-        "wav", "mp3", "m4a", "mp4", "mov", "m4v", "flac", "ogg", "opus", "aac", "caf", "aiff", "aif", "amr", "3gp"
+        "wav", "mp3", "m4a", "mp4", "mov", "m4v", "flac", "ogg", "opus", "aac", "caf", "aiff", "aif", "amr", "3gp",
     ]
 
     enum ConversionError: LocalizedError {
@@ -77,7 +77,9 @@ enum AudioFileConverter {
 
         while input.framePosition < input.length {
             try Task.checkCancellation()
-            guard let buffer = AVAudioPCMBuffer(pcmFormat: input.processingFormat, frameCapacity: chunkFrames) else { break }
+            guard let buffer = AVAudioPCMBuffer(pcmFormat: input.processingFormat, frameCapacity: chunkFrames) else {
+                break
+            }
             try input.read(into: buffer)
             guard buffer.frameLength > 0 else { break }
 
@@ -89,7 +91,10 @@ enum AudioFileConverter {
             // enough to hand the buffer across without it being captured as shared state.
             let pending = ConversionInput(buffer: buffer)
             let status = converter.convert(to: converted, error: &error) { _, outStatus in
-                guard let next = pending.take() else { outStatus.pointee = .noDataNow; return nil }
+                guard let next = pending.take() else {
+                    outStatus.pointee = .noDataNow
+                    return nil
+                }
                 outStatus.pointee = .haveData
                 return next
             }
@@ -116,15 +121,17 @@ enum AudioFileConverter {
         } catch {
             throw ConversionError.unreadable(source.lastPathComponent)
         }
-        let trackOutput = AVAssetReaderTrackOutput(track: track, outputSettings: [
-            AVFormatIDKey: kAudioFormatLinearPCM,
-            AVSampleRateKey: targetFormat.sampleRate,
-            AVNumberOfChannelsKey: 1,
-            AVLinearPCMBitDepthKey: 16,
-            AVLinearPCMIsFloatKey: false,
-            AVLinearPCMIsBigEndianKey: false,
-            AVLinearPCMIsNonInterleaved: false
-        ])
+        let trackOutput = AVAssetReaderTrackOutput(
+            track: track,
+            outputSettings: [
+                AVFormatIDKey: kAudioFormatLinearPCM,
+                AVSampleRateKey: targetFormat.sampleRate,
+                AVNumberOfChannelsKey: 1,
+                AVLinearPCMBitDepthKey: 16,
+                AVLinearPCMIsFloatKey: false,
+                AVLinearPCMIsBigEndianKey: false,
+                AVLinearPCMIsNonInterleaved: false,
+            ])
         trackOutput.alwaysCopiesSampleData = false
         guard reader.canAdd(trackOutput) else { throw ConversionError.unreadable(source.lastPathComponent) }
         reader.add(trackOutput)
@@ -144,16 +151,19 @@ enum AudioFileConverter {
                     try Task.checkCancellation()
                     let frames = AVAudioFrameCount(CMSampleBufferGetNumSamples(sampleBuffer))
                     guard frames > 0,
-                          let buffer = AVAudioPCMBuffer(pcmFormat: targetFormat, frameCapacity: frames),
-                          let channel = buffer.int16ChannelData?[0],
-                          let blockBuffer = CMSampleBufferGetDataBuffer(sampleBuffer) else { continue }
+                        let buffer = AVAudioPCMBuffer(pcmFormat: targetFormat, frameCapacity: frames),
+                        let channel = buffer.int16ChannelData?[0],
+                        let blockBuffer = CMSampleBufferGetDataBuffer(sampleBuffer)
+                    else { continue }
                     let byteCount = min(CMBlockBufferGetDataLength(blockBuffer), Int(frames) * MemoryLayout<Int16>.size)
-                    guard CMBlockBufferCopyDataBytes(
-                        blockBuffer,
-                        atOffset: 0,
-                        dataLength: byteCount,
-                        destination: UnsafeMutableRawPointer(channel)
-                    ) == kCMBlockBufferNoErr else {
+                    guard
+                        CMBlockBufferCopyDataBytes(
+                            blockBuffer,
+                            atOffset: 0,
+                            dataLength: byteCount,
+                            destination: UnsafeMutableRawPointer(channel)
+                        ) == kCMBlockBufferNoErr
+                    else {
                         throw ConversionError.unreadable(source.lastPathComponent)
                     }
                     buffer.frameLength = AVAudioFrameCount(byteCount / MemoryLayout<Int16>.size)

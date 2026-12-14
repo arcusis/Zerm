@@ -34,19 +34,21 @@ extension FileTranscriptionQueue {
                         )
                     }
                 }
-                let transcript = if let turns {
-                    try await SpeakerTurnTranscriber(windowed: transcriber)
-                        .transcribeFile(audio, turns: turns, onProgress: onProgress)
-                } else {
-                    try await transcriber.transcribeFile(audio, onProgress: onProgress)
-                }
+                let transcript =
+                    if let turns {
+                        try await SpeakerTurnTranscriber(windowed: transcriber)
+                            .transcribeFile(audio, turns: turns, onProgress: onProgress)
+                    } else {
+                        try await transcriber.transcribeFile(audio, onProgress: onProgress)
+                    }
                 let segments = await MainActor.run {
                     transcript.segments.map { segment in
                         TranscriptSegment(
                             id: segment.id,
                             start: segment.start,
                             end: segment.end,
-                            text: WordReplacementService.shared.applyReplacements(to: segment.text, using: engine.modelContext),
+                            text: WordReplacementService.shared.applyReplacements(
+                                to: segment.text, using: engine.modelContext),
                             speakerIndex: segment.speakerIndex,
                             speakerConfidence: segment.speakerConfidence
                         )
@@ -77,7 +79,9 @@ extension FileTranscriptionQueue {
     }
 
     /// The model a job was created with, if it can still run: downloaded, or with an API key.
-    static func usableModel(named name: String, in modelManager: TranscriptionModelManager) throws -> any TranscriptionModel {
+    static func usableModel(named name: String, in modelManager: TranscriptionModelManager) throws
+        -> any TranscriptionModel
+    {
         if let model = modelManager.usableModels.first(where: { $0.name == name }) {
             return model
         }

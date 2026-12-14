@@ -8,25 +8,25 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var receivedFilesDuringLaunch = false
 
     #if DEBUG
-    private var uiTestWindowPresentationAttemptsRemaining = 40
+        private var uiTestWindowPresentationAttemptsRemaining = 40
     #endif
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         #if DEBUG
-        // LSUIElement/menu-bar launches begin life as accessory processes. SwiftUI may decide
-        // not to instantiate the default WindowGroup if that policy is still active when its
-        // scene is connected. The explicit UI-test flag is the sole exception: establish a
-        // foreground application before scene creation. Product launches never enter this path.
-        if UITestLaunchConfiguration.current.isEnabled {
-            _ = NSApplication.shared.setActivationPolicy(.regular)
-        }
+            // LSUIElement/menu-bar launches begin life as accessory processes. SwiftUI may decide
+            // not to instantiate the default WindowGroup if that policy is still active when its
+            // scene is connected. The explicit UI-test flag is the sole exception: establish a
+            // foreground application before scene creation. Product launches never enter this path.
+            if UITestLaunchConfiguration.current.isEnabled {
+                _ = NSApplication.shared.setActivationPolicy(.regular)
+            }
         #endif
     }
-    
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         if UITestLaunchConfiguration.current.isEnabled {
             #if DEBUG
-            presentUITestWindowWhenAvailable()
+                presentUITestWindowWhenAvailable()
             #endif
         } else {
             menuBarManager?.applyActivationPolicy()
@@ -53,40 +53,40 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     #if DEBUG
-    /// SwiftUI attaches the WindowGroup asynchronously after the application delegate finishes
-    /// launching. Retry for a short, bounded interval, then leave the UI assertion to report a
-    /// real launch failure rather than manufacturing a separate test window.
-    private func presentUITestWindowWhenAvailable() {
-        guard UITestLaunchConfiguration.current.isEnabled else { return }
+        /// SwiftUI attaches the WindowGroup asynchronously after the application delegate finishes
+        /// launching. Retry for a short, bounded interval, then leave the UI assertion to report a
+        /// real launch failure rather than manufacturing a separate test window.
+        private func presentUITestWindowWhenAvailable() {
+            guard UITestLaunchConfiguration.current.isEnabled else { return }
 
-        let application = NSApplication.shared
-        _ = application.setActivationPolicy(.regular)
-        // XCUIApplication.launch() waits for the process itself to become foreground before
-        // the test can send Cmd-N. Activate immediately, even if SwiftUI has not attached the
-        // WindowGroup yet; the bounded retry below will front the real window once it exists.
-        application.unhide(nil)
-        application.activate(ignoringOtherApps: true)
+            let application = NSApplication.shared
+            _ = application.setActivationPolicy(.regular)
+            // XCUIApplication.launch() waits for the process itself to become foreground before
+            // the test can send Cmd-N. Activate immediately, even if SwiftUI has not attached the
+            // WindowGroup yet; the bounded retry below will front the real window once it exists.
+            application.unhide(nil)
+            application.activate(ignoringOtherApps: true)
 
-        if let window = WindowManager.shared.currentMainWindow() {
-            window.makeKeyAndOrderFront(nil)
-            return
+            if let window = WindowManager.shared.currentMainWindow() {
+                window.makeKeyAndOrderFront(nil)
+                return
+            }
+
+            if let window = application.windows.first(where: { window in
+                window.level == .normal
+                    && window.canBecomeMain
+                    && !window.styleMask.contains(.nonactivatingPanel)
+            }) {
+                WindowManager.shared.configureWindow(window)
+                return
+            }
+
+            guard uiTestWindowPresentationAttemptsRemaining > 0 else { return }
+            uiTestWindowPresentationAttemptsRemaining -= 1
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+                self?.presentUITestWindowWhenAvailable()
+            }
         }
-
-        if let window = application.windows.first(where: { window in
-            window.level == .normal
-                && window.canBecomeMain
-                && !window.styleMask.contains(.nonactivatingPanel)
-        }) {
-            WindowManager.shared.configureWindow(window)
-            return
-        }
-
-        guard uiTestWindowPresentationAttemptsRemaining > 0 else { return }
-        uiTestWindowPresentationAttemptsRemaining -= 1
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
-            self?.presentUITestWindowWhenAvailable()
-        }
-    }
     #endif
 
     func applicationWillTerminate(_ notification: Notification) {

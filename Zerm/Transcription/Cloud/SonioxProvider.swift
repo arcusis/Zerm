@@ -13,7 +13,7 @@ struct SonioxProvider: CloudProvider {
         "de", "el", "gu", "he", "hi", "hu", "id", "it", "ja", "kn",
         "kk", "ko", "lv", "lt", "mk", "ms", "ml", "mr", "no", "fa",
         "pl", "pt", "pa", "ro", "ru", "sr", "sk", "sl", "es", "sw",
-        "sv", "tl", "ta", "te", "th", "tr", "uk", "ur", "vi", "cy"
+        "sv", "tl", "ta", "te", "th", "tr", "uk", "ur", "vi", "cy",
     ]
     let includesAutoDetect: Bool = true
     let documentationURL = URL(string: "https://soniox.com/docs/stt/models")!
@@ -21,43 +21,55 @@ struct SonioxProvider: CloudProvider {
 
     private static let base = "https://api.soniox.com/v1"
 
-    var models: [CloudModel] {[
-        CloudModel(
-            name: "stt-async-v6",
-            displayName: "Soniox V6",
-            description: String(localized: "Soniox V6 switches automatically between Hebrew and English"),
-            provider: .soniox,
-            speed: 0,
-            accuracy: 0,
-            isMultilingual: true,
-            supportsStreaming: true,
-            supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .soniox),
-            capabilities: [.prompt, .vocabulary, .languageHint, .diarization],
-            isHebrewOptimized: true,
-            isRecommended: true
-        )
-    ]}
+    var models: [CloudModel] {
+        [
+            CloudModel(
+                name: "stt-async-v6",
+                displayName: "Soniox V6",
+                description: String(localized: "Soniox V6 switches automatically between Hebrew and English"),
+                provider: .soniox,
+                speed: 0,
+                accuracy: 0,
+                isMultilingual: true,
+                supportsStreaming: true,
+                supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .soniox),
+                capabilities: [.prompt, .vocabulary, .languageHint, .diarization],
+                isHebrewOptimized: true,
+                isRecommended: true
+            )
+        ]
+    }
 
     func transcribe(_ request: CloudTranscriptionRequest) async throws -> String {
         let fileID = try await upload(request)
         defer { Task { await deleteFile(fileID, apiKey: request.apiKey) } }
 
-        let (created, _) = try await CloudHTTP.send(Self.makeCreateRequest(request, fileID: fileID), timeout: request.timeout)
+        let (created, _) = try await CloudHTTP.send(
+            Self.makeCreateRequest(request, fileID: fileID), timeout: request.timeout)
         struct Created: Decodable { let id: String }
         let transcriptionID = try CloudHTTP.decode(Created.self, from: created).id
 
-        struct Status: Decodable { let status: String; let error_message: String? }
+        struct Status: Decodable {
+            let status: String
+            let error_message: String?
+        }
         _ = try await CloudHTTP.poll(timeout: request.timeout) { () -> Bool? in
-            let (data, _) = try await CloudHTTP.send(Self.authorized("\(Self.base)/transcriptions/\(transcriptionID)", apiKey: request.apiKey), timeout: request.timeout)
+            let (data, _) = try await CloudHTTP.send(
+                Self.authorized("\(Self.base)/transcriptions/\(transcriptionID)", apiKey: request.apiKey),
+                timeout: request.timeout)
             let status = try CloudHTTP.decode(Status.self, from: data)
             switch status.status {
             case "completed": return true
-            case "error": throw CloudTranscriptionError.apiRequestFailed(statusCode: 200, message: status.error_message ?? String(localized: "Soniox transcription failed"))
+            case "error":
+                throw CloudTranscriptionError.apiRequestFailed(
+                    statusCode: 200, message: status.error_message ?? String(localized: "Soniox transcription failed"))
             default: return nil
             }
         }
 
-        let (data, _) = try await CloudHTTP.send(Self.authorized("\(Self.base)/transcriptions/\(transcriptionID)/transcript", apiKey: request.apiKey), timeout: request.timeout)
+        let (data, _) = try await CloudHTTP.send(
+            Self.authorized("\(Self.base)/transcriptions/\(transcriptionID)/transcript", apiKey: request.apiKey),
+            timeout: request.timeout)
         struct Transcript: Decodable { let text: String }
         return try CloudHTTP.decode(Transcript.self, from: data).text
     }
@@ -68,7 +80,7 @@ struct SonioxProvider: CloudProvider {
         var body: [String: Any] = [
             "file_id": fileID,
             "model": request.model,
-            "enable_language_identification": true
+            "enable_language_identification": true,
         ]
         if let language = request.language {
             body["language_hints"] = [language]

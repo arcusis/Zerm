@@ -5,7 +5,10 @@ private final class BlueORTHandle: @unchecked Sendable {
     let pointer: OpaquePointer
 
     init(directory: URL) throws {
-        let names = ["duration_predictor.onnx", "text_encoder.onnx", "vector_estimator.onnx", "vocoder.onnx", "renikud/model.onnx"]
+        let names = [
+            "duration_predictor.onnx", "text_encoder.onnx", "vector_estimator.onnx", "vocoder.onnx",
+            "renikud/model.onnx",
+        ]
         let paths = names.map { directory.appendingPathComponent($0).path }
         let error = UnsafeMutablePointer<CChar>.allocate(capacity: 2048)
         error.initialize(repeating: 0, count: 2048)
@@ -93,7 +96,9 @@ actor BlueEngine {
             let audioSeconds = Double(audio.pcm.count) / Double(audio.channels * 2) / audio.sampleRate
             let rtf = elapsedSeconds / max(audioSeconds, 0.001)
             let memoryMB = Double(blue_current_resident_memory_bytes()) / 1_048_576
-            logger.info("Blue synthesis complete: elapsed=\(elapsedSeconds, privacy: .public)s audio=\(audioSeconds, privacy: .public)s rtf=\(rtf, privacy: .public) residentMB=\(memoryMB, privacy: .public)")
+            logger.info(
+                "Blue synthesis complete: elapsed=\(elapsedSeconds, privacy: .public)s audio=\(audioSeconds, privacy: .public)s rtf=\(rtf, privacy: .public) residentMB=\(memoryMB, privacy: .public)"
+            )
             return audio
         } onCancel: {
             blue_ort_cancel(handle.pointer)
@@ -110,13 +115,18 @@ actor BlueEngine {
         let style = try JSONSerialization.jsonObject(with: styleData) as? [String: Any] ?? [:]
         styleTTL = Self.floatValues(style["style_ttl"])
         styleDP = Self.floatValues(style["style_dp"])
-        for key in ["vocab", "consonant_vocab", "vowel_vocab", "letter_consonant_constraints", "geresh_map", "cls_token_id", "sep_token_id", "vowel_cond_consonant", "stress_cond_consonant", "stress_cond_vowel", "cascade_cond"] {
+        for key in [
+            "vocab", "consonant_vocab", "vowel_vocab", "letter_consonant_constraints", "geresh_map", "cls_token_id",
+            "sep_token_id", "vowel_cond_consonant", "stress_cond_consonant", "stress_cond_vowel", "cascade_cond",
+        ] {
             if let value = Self.metadataValue(loaded.pointer, key: key) { metadata[key] = value }
         }
         handle = loaded
     }
 
-    private func synthesizeBlocking(text: String, language: String, speed: Double, handle: BlueORTHandle) throws -> TTSAudio {
+    private func synthesizeBlocking(text: String, language: String, speed: Double, handle: BlueORTHandle) throws
+        -> TTSAudio
+    {
         try Task.checkCancellation()
         let runs = BlueTextFrontend.languageRuns(in: text)
         let phonemes = try runs.map { run in
@@ -133,38 +143,46 @@ actor BlueEngine {
         logger.info("Blue text prepared: tokens=\(ids.count, privacy: .public) language=\(language, privacy: .public)")
         let tokenCount = Int64(ids.count)
         let textMask = Array(repeating: Float(1), count: ids.count)
-        let duration = try run(handle, model: 0, inputs: [
-            .integers("text_ids", ids, [1, tokenCount]),
-            .floats("style_dp", styleDP, [1, 8, 16]),
-            .floats("text_mask", textMask, [1, 1, tokenCount])
-        ], outputNames: ["duration"])[0]
+        let duration = try run(
+            handle, model: 0,
+            inputs: [
+                .integers("text_ids", ids, [1, tokenCount]),
+                .floats("style_dp", styleDP, [1, 8, 16]),
+                .floats("text_mask", textMask, [1, 1, tokenCount]),
+            ], outputNames: ["duration"])[0]
         let sampleCount = max(1, Int(Double(duration[0]) * 44_100 / max(speed, 0.01)))
         let latentCount = max(1, (sampleCount + 3_071) / 3_072)
         let tokenFrames = Int64(latentCount)
-        let textEmb = try run(handle, model: 1, inputs: [
-            .integers("text_ids", ids, [1, tokenCount]),
-            .floats("style_ttl", styleTTL, [1, Int64(styleTTL.count / 256), 256]),
-            .floats("text_mask", textMask, [1, 1, tokenCount])
-        ], outputNames: ["text_emb"])[0]
+        let textEmb = try run(
+            handle, model: 1,
+            inputs: [
+                .integers("text_ids", ids, [1, tokenCount]),
+                .floats("style_ttl", styleTTL, [1, Int64(styleTTL.count / 256), 256]),
+                .floats("text_mask", textMask, [1, 1, tokenCount]),
+            ], outputNames: ["text_emb"])[0]
         var latent = Self.gaussian(count: latentCount * 144)
         let latentMask = Array(repeating: Float(1), count: latentCount)
         for step in 0..<5 {
             try Task.checkCancellation()
             blue_ort_clear_cancel(handle.pointer)
-            latent = try run(handle, model: 2, inputs: [
-                .floats("noisy_latent", latent, [1, 144, tokenFrames]),
-                .floats("text_emb", textEmb, [1, 256, tokenCount]),
-                .floats("style_ttl", styleTTL, [1, Int64(styleTTL.count / 256), 256]),
-                .floats("latent_mask", latentMask, [1, 1, tokenFrames]),
-                .floats("text_mask", textMask, [1, 1, tokenCount]),
-                .floats("current_step", [Float(step)], [1]),
-                .floats("total_step", [5], [1]),
-                .floats("cfg_scale", [4], [1])
-            ], outputNames: ["denoised_latent"])[0]
+            latent = try run(
+                handle, model: 2,
+                inputs: [
+                    .floats("noisy_latent", latent, [1, 144, tokenFrames]),
+                    .floats("text_emb", textEmb, [1, 256, tokenCount]),
+                    .floats("style_ttl", styleTTL, [1, Int64(styleTTL.count / 256), 256]),
+                    .floats("latent_mask", latentMask, [1, 1, tokenFrames]),
+                    .floats("text_mask", textMask, [1, 1, tokenCount]),
+                    .floats("current_step", [Float(step)], [1]),
+                    .floats("total_step", [5], [1]),
+                    .floats("cfg_scale", [4], [1]),
+                ], outputNames: ["denoised_latent"])[0]
         }
-        var samples = try run(handle, model: 3, inputs: [
-            .floats("latent", latent, [1, 144, tokenFrames])
-        ], outputNames: ["waveform"])[0]
+        var samples = try run(
+            handle, model: 3,
+            inputs: [
+                .floats("latent", latent, [1, 144, tokenFrames])
+            ], outputNames: ["waveform"])[0]
         if samples.count > 6_144 { samples = Array(samples.dropFirst(3_072).dropLast(3_072)) }
         guard !samples.isEmpty else { throw TTSError.emptyAudio }
         var pcm = Data(capacity: samples.count * 2)
@@ -177,15 +195,16 @@ actor BlueEngine {
 
     private func hebrewPhonemes(_ text: String, handle: BlueORTHandle) throws -> String {
         guard let vocabData = metadata["vocab"]?.data(using: .utf8),
-              let vocab = try JSONSerialization.jsonObject(with: vocabData) as? [String: Int],
-              let consonantsData = metadata["consonant_vocab"]?.data(using: .utf8),
-              let consonants = try JSONSerialization.jsonObject(with: consonantsData) as? [String: String],
-              let vowelsData = metadata["vowel_vocab"]?.data(using: .utf8),
-              let vowels = try JSONSerialization.jsonObject(with: vowelsData) as? [String: String],
-              let constraintsData = metadata["letter_consonant_constraints"]?.data(using: .utf8),
-              let constraints = try JSONSerialization.jsonObject(with: constraintsData) as? [String: [Int]],
-              let cls = Int(metadata["cls_token_id"] ?? ""),
-              let sep = Int(metadata["sep_token_id"] ?? "") else {
+            let vocab = try JSONSerialization.jsonObject(with: vocabData) as? [String: Int],
+            let consonantsData = metadata["consonant_vocab"]?.data(using: .utf8),
+            let consonants = try JSONSerialization.jsonObject(with: consonantsData) as? [String: String],
+            let vowelsData = metadata["vowel_vocab"]?.data(using: .utf8),
+            let vowels = try JSONSerialization.jsonObject(with: vowelsData) as? [String: String],
+            let constraintsData = metadata["letter_consonant_constraints"]?.data(using: .utf8),
+            let constraints = try JSONSerialization.jsonObject(with: constraintsData) as? [String: [Int]],
+            let cls = Int(metadata["cls_token_id"] ?? ""),
+            let sep = Int(metadata["sep_token_id"] ?? "")
+        else {
             throw TTSError.notAvailable(String(localized: "Hebrew G2P metadata is missing."))
         }
         let normalized = text.decomposedStringWithCanonicalMapping.unicodeScalars
@@ -196,18 +215,21 @@ actor BlueEngine {
         ids += scalars.map { Int64(vocab[String($0)] ?? vocab["[UNK]"] ?? 0) }
         ids.append(Int64(sep))
         let attention = Array(repeating: Int64(1), count: ids.count)
-        let output = try run(handle, model: 4, inputs: [
-            .integers("input_ids", ids, [1, Int64(ids.count)]),
-            .integers("attention_mask", attention, [1, Int64(attention.count)])
-        ], outputNames: ["consonant_logits", "vowel_logits", "stress_logits"])
+        let output = try run(
+            handle, model: 4,
+            inputs: [
+                .integers("input_ids", ids, [1, Int64(ids.count)]),
+                .integers("attention_mask", attention, [1, Int64(attention.count)]),
+            ], outputNames: ["consonant_logits", "vowel_logits", "stress_logits"])
         let cLogits = output[0]
         let vLogits = output[1]
         let sLogits = output[2]
         let gereshData = (metadata["geresh_map"] ?? "{}").data(using: .utf8)!
         let geresh = (try? JSONSerialization.jsonObject(with: gereshData)) as? [String: String] ?? [:]
         guard let vowelWeights = Self.matrix(metadata["vowel_cond_consonant"], rows: 25, columns: 6),
-              let stressConsonantWeights = Self.matrix(metadata["stress_cond_consonant"], rows: 25, columns: 2),
-              let stressVowelWeights = Self.matrix(metadata["stress_cond_vowel"], rows: 6, columns: 2) else {
+            let stressConsonantWeights = Self.matrix(metadata["stress_cond_consonant"], rows: 25, columns: 2),
+            let stressVowelWeights = Self.matrix(metadata["stress_cond_vowel"], rows: 6, columns: 2)
+        else {
             return Self.greedyHebrewPhonemes(
                 scalars: scalars,
                 consonantLogits: cLogits,
@@ -223,7 +245,10 @@ actor BlueEngine {
         let vowelCount = 6
         let stressCount = 2
         let softmaxConditioning = metadata["cascade_cond"] != "argmax"
-        var energies = Array(repeating: Array(repeating: Array(repeating: -Double.greatestFiniteMagnitude, count: stressCount), count: vowelCount), count: consonantCount)
+        var energies = Array(
+            repeating: Array(
+                repeating: Array(repeating: -Double.greatestFiniteMagnitude, count: stressCount), count: vowelCount),
+            count: consonantCount)
         var bestUnstressed = Array(repeating: -Double.greatestFiniteMagnitude, count: scalars.count)
         var bestStressed = bestUnstressed
         var bestUnstressedPair = Array(repeating: (0, 0), count: scalars.count)
@@ -233,7 +258,9 @@ actor BlueEngine {
         for (offset, scalar) in scalars.enumerated() {
             let char = String(scalar)
             guard (0x05D0...0x05EA).contains(scalar.value) else {
-                consonantIDs.append(-1); vowelIDs.append(0); continue
+                consonantIDs.append(-1)
+                vowelIDs.append(0)
+                continue
             }
             let cOffset = (offset + 1) * consonantCount
             let vOffset = (offset + 1) * vowelCount
@@ -253,13 +280,17 @@ actor BlueEngine {
             for stress in 0..<stressCount {
                 var conditionedConsonant = 0.0
                 var conditionedVowel = 0.0
-                for consonant in 0..<consonantCount { conditionedConsonant += condC[consonant] * stressConsonantWeights[consonant][stress] }
+                for consonant in 0..<consonantCount {
+                    conditionedConsonant += condC[consonant] * stressConsonantWeights[consonant][stress]
+                }
                 for vowel in 0..<vowelCount { conditionedVowel += condV[vowel] * stressVowelWeights[vowel][stress] }
                 baseS[stress] = sValues[stress] - conditionedConsonant - conditionedVowel
             }
             let logC = Self.logSoftmax(cValues)
             for consonant in 0..<consonantCount {
-                for vowel in 0..<vowelCount { energies[consonant][vowel] = Array(repeating: -Double.greatestFiniteMagnitude, count: stressCount) }
+                for vowel in 0..<vowelCount {
+                    energies[consonant][vowel] = Array(repeating: -Double.greatestFiniteMagnitude, count: stressCount)
+                }
             }
             let allowed = Set(constraints[char] ?? [])
             for consonant in 0..<consonantCount where allowed.contains(consonant) {
@@ -267,9 +298,10 @@ actor BlueEngine {
                 for vowel in 0..<vowelCount { conditionalVowels[vowel] = baseV[vowel] + vowelWeights[consonant][vowel] }
                 let logV = Self.logSoftmax(conditionalVowels)
                 for vowel in 0..<vowelCount {
-                    let logS = Self.logSoftmax((0..<stressCount).map {
-                        baseS[$0] + stressConsonantWeights[consonant][$0] + stressVowelWeights[vowel][$0]
-                    })
+                    let logS = Self.logSoftmax(
+                        (0..<stressCount).map {
+                            baseS[$0] + stressConsonantWeights[consonant][$0] + stressVowelWeights[vowel][$0]
+                        })
                     for stress in 0..<stressCount where !(vowel == 0 && stress == 1) {
                         energies[consonant][vowel][stress] = logC[consonant] + logV[vowel] + logS[stress]
                     }
@@ -297,7 +329,9 @@ actor BlueEngine {
         var stressed = Set<Int>()
         for word in Self.wordRanges(scalars) {
             let candidates = word.filter { (0x05D0...0x05EA).contains(scalars[$0].value) && bestStressed[$0] > -1e8 }
-            if let index = candidates.max(by: { bestStressed[$0] - bestUnstressed[$0] < bestStressed[$1] - bestUnstressed[$1] }) {
+            if let index = candidates.max(by: {
+                bestStressed[$0] - bestUnstressed[$0] < bestStressed[$1] - bestUnstressed[$1]
+            }) {
                 stressed.insert(index)
             }
         }
@@ -320,9 +354,11 @@ actor BlueEngine {
         for (offset, scalar) in scalars.enumerated() {
             let cOffset = (offset + 1) * consonantCount
             let vOffset = (offset + 1) * vowelCount
-            let rawConsonant = (0..<consonantCount).max { consonantLogits[cOffset + $0] < consonantLogits[cOffset + $1] } ?? 0
+            let rawConsonant =
+                (0..<consonantCount).max { consonantLogits[cOffset + $0] < consonantLogits[cOffset + $1] } ?? 0
             let allowed = constraints[String(scalar)]
-            let consonant = allowed?.contains(rawConsonant) == false
+            let consonant =
+                allowed?.contains(rawConsonant) == false
                 ? (allowed?.max { consonantLogits[cOffset + $0] < consonantLogits[cOffset + $1] } ?? rawConsonant)
                 : rawConsonant
             let vowel = (0..<vowelCount).max { vowelLogits[vOffset + $0] < vowelLogits[vOffset + $1] } ?? 0
@@ -341,7 +377,9 @@ actor BlueEngine {
                 let left = (lhs + 1) * 2
                 let right = (rhs + 1) * 2
                 return stressLogits[left + 1] - stressLogits[left] < stressLogits[right + 1] - stressLogits[right]
-            }) { stressed.insert(index) }
+            }) {
+                stressed.insert(index)
+            }
         }
         return renderHebrew(scalars, consonantIDs, vowelIDs, stressed, consonants, vowels, geresh)
     }
@@ -353,11 +391,15 @@ actor BlueEngine {
         var result = ""
         for index in scalars.indices {
             let scalar = scalars[index]
-            guard consonantIDs[index] >= 0 else { result.unicodeScalars.append(scalar); continue }
+            guard consonantIDs[index] >= 0 else {
+                result.unicodeScalars.append(scalar)
+                continue
+            }
             let char = String(scalar)
             var consonantID = consonantIDs[index]
             if index + 1 < scalars.count, scalars[index + 1] == "'", let alternate = geresh[char],
-               let found = consonants.first(where: { $0.value == alternate }) {
+                let found = consonants.first(where: { $0.value == alternate })
+            {
                 consonantID = Int(found.key) ?? consonantID
             }
             let consonant = consonants[String(consonantID)] ?? "∅"
@@ -378,24 +420,36 @@ actor BlueEngine {
                 }
             }
         }
-        guard let pointer else { throw TTSError.notAvailable(String(localized: "English pronunciation data failed to load.")) }
+        guard let pointer else {
+            throw TTSError.notAvailable(String(localized: "English pronunciation data failed to load."))
+        }
         defer { blue_ort_free_string(pointer) }
         return String(cString: pointer)
     }
 
-    private func run(_ handle: BlueORTHandle, model: Int32, inputs: [BlueORTValue], outputNames: [String]) throws -> [[Float]] {
+    private func run(_ handle: BlueORTHandle, model: Int32, inputs: [BlueORTValue], outputNames: [String]) throws
+        -> [[Float]]
+    {
         var ortInputs = Array(repeating: BlueORTInput(), count: inputs.count)
         var outputPointers: [UnsafePointer<CChar>?] = []
         var outputs = Array(repeating: BlueORTOutput(), count: outputNames.count)
         let error = UnsafeMutablePointer<CChar>.allocate(capacity: 2048)
         error.initialize(repeating: 0, count: 2048)
-        defer { error.deallocate(); outputs.withUnsafeMutableBufferPointer { buffer in for index in buffer.indices { blue_ort_free_output(buffer.baseAddress!.advanced(by: index)) } } }
+        defer {
+            error.deallocate()
+            outputs.withUnsafeMutableBufferPointer { buffer in
+                for index in buffer.indices { blue_ort_free_output(buffer.baseAddress!.advanced(by: index)) }
+            }
+        }
         func output(_ index: Int) throws {
             if index == outputNames.count {
                 let status = ortInputs.withUnsafeBufferPointer { inputBuffer in
                     outputPointers.withUnsafeBufferPointer { outputBuffer in
                         outputs.withUnsafeMutableBufferPointer { outputBufferMutable in
-                            blue_ort_run(handle.pointer, model, inputBuffer.baseAddress, Int32(inputs.count), outputBuffer.baseAddress, Int32(outputNames.count), outputBufferMutable.baseAddress, error, 2048)
+                            blue_ort_run(
+                                handle.pointer, model, inputBuffer.baseAddress, Int32(inputs.count),
+                                outputBuffer.baseAddress, Int32(outputNames.count), outputBufferMutable.baseAddress,
+                                error, 2048)
                         }
                     }
                 }
@@ -409,7 +463,10 @@ actor BlueEngine {
             }
         }
         func input(_ index: Int) throws {
-            guard index < inputs.count else { try output(0); return }
+            guard index < inputs.count else {
+                try output(0)
+                return
+            }
             try inputs[index].name.withCString { name in
                 switch inputs[index] {
                 case .floats(_, let values, let dims):
@@ -428,11 +485,14 @@ actor BlueEngine {
         try input(0)
         return outputs.map { value in
             guard value.element_type == 1, let data = value.data else { return [] }
-            return Array(UnsafeBufferPointer(start: data.assumingMemoryBound(to: Float.self), count: value.element_count))
+            return Array(
+                UnsafeBufferPointer(start: data.assumingMemoryBound(to: Float.self), count: value.element_count))
         }
     }
 
-    private static func makeInput(_ name: UnsafePointer<CChar>, _ data: UnsafeRawPointer?, _ type: Int32, _ dims: [Int64]) -> BlueORTInput {
+    private static func makeInput(
+        _ name: UnsafePointer<CChar>, _ data: UnsafeRawPointer?, _ type: Int32, _ dims: [Int64]
+    ) -> BlueORTInput {
         var shape: (Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64) = (0, 0, 0, 0, 0, 0, 0, 0)
         withUnsafeMutableBytes(of: &shape) { bytes in
             let values = bytes.bindMemory(to: Int64.self)
@@ -458,7 +518,8 @@ actor BlueEngine {
 
     private static func matrix(_ value: String?, rows: Int, columns: Int) -> [[Double]]? {
         guard let value, let data = value.data(using: .utf8),
-              let root = try? JSONSerialization.jsonObject(with: data) as? [Any] else { return nil }
+            let root = try? JSONSerialization.jsonObject(with: data) as? [Any]
+        else { return nil }
         let matrix = root.map { row in (row as? [NSNumber] ?? []).map(\.doubleValue) }
         guard matrix.count == rows, matrix.allSatisfy({ $0.count == columns }) else { return nil }
         return matrix
@@ -499,8 +560,13 @@ actor BlueEngine {
         var current: [Int] = []
         for index in scalars.indices {
             if CharacterSet.whitespacesAndNewlines.contains(scalars[index]) {
-                if !current.isEmpty { result.append(current); current = [] }
-            } else { current.append(index) }
+                if !current.isEmpty {
+                    result.append(current)
+                    current = []
+                }
+            } else {
+                current.append(index)
+            }
         }
         if !current.isEmpty { result.append(current) }
         return result

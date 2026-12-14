@@ -1,6 +1,6 @@
 import Foundation
-import SwiftData
 import LLMkit
+import SwiftData
 
 /// Deepgram streaming provider wrapping `LLMkit.DeepgramStreamingClient`.
 final class DeepgramStreamingProvider: StreamingTranscriptionProvider {
@@ -41,7 +41,8 @@ final class DeepgramStreamingProvider: StreamingTranscriptionProvider {
             // Map "Auto detect" to Deepgram's multilingual "multi" for Nova-3; otherwise
             // an omitted language silently defaults to English. (VoiceInk #742)
             let resolvedLanguage = DeepgramProvider.resolvedLanguage(language, model: model.name)
-            try await client.connect(apiKey: apiKey, model: model.name, language: resolvedLanguage, customVocabulary: vocabulary)
+            try await client.connect(
+                apiKey: apiKey, model: model.name, language: resolvedLanguage, customVocabulary: vocabulary)
         } catch {
             // Clean up forwarding task on connection failure
             forwardingTask?.cancel()

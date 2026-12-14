@@ -29,7 +29,10 @@ enum ClipboardPreviewClassifier {
         let host = (url.host ?? "").lowercased().replacingOccurrences(of: "www.", with: "")
         let path = url.path.lowercased().split(separator: "/").map(String.init)
         if host == "open.spotify.com",
-           let category = path.first(where: { ["track", "album", "playlist", "episode", "show", "artist"].contains($0) }) {
+            let category = path.first(where: {
+                ["track", "album", "playlist", "episode", "show", "artist"].contains($0)
+            })
+        {
             return .spotify(category)
         }
         if host == "music.youtube.com" { return .youtubeMusic(path.first ?? "") }
@@ -38,7 +41,8 @@ enum ClipboardPreviewClassifier {
         }
         if host == "youtu.be" { return .youtube("video") }
         if host == "music.apple.com",
-           let category = path.first(where: { ["song", "album", "playlist", "artist"].contains($0) }) {
+            let category = path.first(where: { ["song", "album", "playlist", "artist"].contains($0) })
+        {
             return .appleMusic(category)
         }
         if host == "soundcloud.com" || host == "on.soundcloud.com" { return .soundCloud }
@@ -46,9 +50,12 @@ enum ClipboardPreviewClassifier {
     }
 
     static func url(from item: ClipboardItem) -> URL? {
-        let data = item.representations.first(where: { $0.type == "public.url" || $0.type == "public.utf8-plain-text" })?.data
-        guard let data, let value = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
-              let url = URL(string: value), url.scheme?.lowercased() == "https" || url.scheme?.lowercased() == "http" else { return nil }
+        let data = item.representations.first(where: { $0.type == "public.url" || $0.type == "public.utf8-plain-text" }
+        )?.data
+        guard let data,
+            let value = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
+            let url = URL(string: value), url.scheme?.lowercased() == "https" || url.scheme?.lowercased() == "http"
+        else { return nil }
         return url
     }
 }
@@ -89,7 +96,8 @@ struct ClipboardOEmbed: Decodable, Equatable, Sendable {
     }
 
     func metadata(thumbnail: Data? = nil) -> ClipboardLinkMetadata {
-        ClipboardLinkMetadata(title: title, siteName: providerName, author: authorName, iconData: nil, imageData: thumbnail)
+        ClipboardLinkMetadata(
+            title: title, siteName: providerName, author: authorName, iconData: nil, imageData: thumbnail)
     }
 }
 
@@ -149,7 +157,9 @@ struct DefaultClipboardLinkMetadataFetcher: ClipboardLinkMetadataFetching {
 
     init(
         http: ClipboardPreviewHTTPClient = ClipboardPreviewHTTPClient(),
-        makeProvider: @escaping @MainActor @Sendable () -> any ClipboardLinkPresentationProviding = { SystemClipboardLinkPresentationProvider() }
+        makeProvider: @escaping @MainActor @Sendable () -> any ClipboardLinkPresentationProviding = {
+            SystemClipboardLinkPresentationProvider()
+        }
     ) {
         self.http = http
         self.makeProvider = makeProvider
@@ -157,8 +167,9 @@ struct DefaultClipboardLinkMetadataFetcher: ClipboardLinkMetadataFetching {
 
     func fetch(_ url: URL, kind: ClipboardPreviewLinkKind) async throws -> ClipboardLinkMetadata {
         if let endpoint = oEmbedEndpoint(for: url, kind: kind),
-           let data = try? await http.data(from: endpoint),
-           let response = try? JSONDecoder().decode(ClipboardOEmbed.self, from: data) {
+            let data = try? await http.data(from: endpoint),
+            let response = try? JSONDecoder().decode(ClipboardOEmbed.self, from: data)
+        {
             var artwork: Data?
             if let thumbnailURL = response.thumbnailURL { artwork = try? await http.data(from: thumbnailURL) }
             let metadata = response.metadata(thumbnail: artwork)
@@ -177,7 +188,9 @@ struct DefaultClipboardLinkMetadataFetcher: ClipboardLinkMetadataFetching {
         }
         guard let endpoint else { return nil }
         var components = URLComponents(url: endpoint, resolvingAgainstBaseURL: false)
-        components?.queryItems = [URLQueryItem(name: "url", value: url.absoluteString), URLQueryItem(name: "format", value: "json")]
+        components?.queryItems = [
+            URLQueryItem(name: "url", value: url.absoluteString), URLQueryItem(name: "format", value: "json"),
+        ]
         return components?.url
     }
 
@@ -187,9 +200,13 @@ struct DefaultClipboardLinkMetadataFetcher: ClipboardLinkMetadataFetching {
         let metadata = try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<LPLinkMetadata, Error>) in
                 provider.startFetchingMetadata(for: url) { metadata, error in
-                    if let error { continuation.resume(throwing: error) }
-                    else if let metadata { continuation.resume(returning: metadata) }
-                    else { continuation.resume(throwing: URLError(.unknown)) }
+                    if let error {
+                        continuation.resume(throwing: error)
+                    } else if let metadata {
+                        continuation.resume(returning: metadata)
+                    } else {
+                        continuation.resume(throwing: URLError(.unknown))
+                    }
                 }
             }
         } onCancel: {
@@ -197,7 +214,9 @@ struct DefaultClipboardLinkMetadataFetcher: ClipboardLinkMetadataFetching {
         }
         async let icon = Self.loadImageData(metadata.iconProvider)
         async let image = Self.loadImageData(metadata.imageProvider)
-        return ClipboardLinkMetadata(title: metadata.title, siteName: metadata.url?.host, author: nil, iconData: await icon, imageData: await image)
+        return ClipboardLinkMetadata(
+            title: metadata.title, siteName: metadata.url?.host, author: nil, iconData: await icon,
+            imageData: await image)
     }
 
     nonisolated private static func loadImageData(_ provider: NSItemProvider?) async -> Data? {
@@ -205,7 +224,9 @@ struct DefaultClipboardLinkMetadataFetcher: ClipboardLinkMetadataFetching {
         let cancellation = ClipboardPreviewProgress()
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
-                let progress = provider.loadDataRepresentation(forTypeIdentifier: "public.image") { data, _ in continuation.resume(returning: data) }
+                let progress = provider.loadDataRepresentation(forTypeIdentifier: "public.image") { data, _ in
+                    continuation.resume(returning: data)
+                }
                 cancellation.set(progress)
             }
         } onCancel: {
@@ -224,11 +245,20 @@ actor ClipboardLinkPreviewCache {
     private let encryption: ClipboardHistoryEncryption
     private let maximumBytes: Int
 
-    init(directory: URL = AppStoragePaths.root.appendingPathComponent("ClipboardHistory/Previews", isDirectory: true), keyData: Data? = nil, maximumBytes: Int = 20 * 1_024 * 1_024) throws {
+    init(
+        directory: URL = AppStoragePaths.root.appendingPathComponent("ClipboardHistory/Previews", isDirectory: true),
+        keyData: Data? = nil, maximumBytes: Int = 20 * 1_024 * 1_024
+    ) throws {
         let resolvedKey: Data
-        if let keyData { resolvedKey = keyData }
-        else if let existing = KeychainService.shared.getData(forKey: "clipboardHistoryEncryptionKey", syncable: false) { resolvedKey = existing }
-        else { throw ClipboardHistoryError.keychainUnavailable }
+        if let keyData {
+            resolvedKey = keyData
+        } else if let existing = KeychainService.shared.getData(
+            forKey: "clipboardHistoryEncryptionKey", syncable: false)
+        {
+            resolvedKey = existing
+        } else {
+            throw ClipboardHistoryError.keychainUnavailable
+        }
         self.directory = directory
         encryption = try ClipboardHistoryEncryption(keyData: resolvedKey)
         self.maximumBytes = max(0, maximumBytes)
@@ -239,7 +269,8 @@ actor ClipboardLinkPreviewCache {
     func metadata(for url: URL) -> ClipboardLinkMetadata? {
         let file = cacheURL(for: url)
         guard let bytes = try? Data(contentsOf: file), let clear = try? encryption.open(bytes),
-              let entry = try? JSONDecoder().decode(Entry.self, from: clear) else { return nil }
+            let entry = try? JSONDecoder().decode(Entry.self, from: clear)
+        else { return nil }
         let lifetime: TimeInterval = entry.metadata.hasPreviewContent ? 30 * 24 * 60 * 60 : 5 * 60
         guard Date().timeIntervalSince(entry.storedAt) < lifetime else {
             try? FileManager.default.removeItem(at: file)
@@ -251,7 +282,8 @@ actor ClipboardLinkPreviewCache {
 
     func store(_ metadata: ClipboardLinkMetadata, for url: URL, storedAt: Date = Date()) {
         guard let data = try? JSONEncoder().encode(Entry(metadata: metadata, storedAt: storedAt)),
-              let sealed = try? encryption.seal(data) else { return }
+            let sealed = try? encryption.seal(data)
+        else { return }
         do {
             try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
             try sealed.write(to: cacheURL(for: url), options: .atomic)
@@ -269,9 +301,14 @@ actor ClipboardLinkPreviewCache {
     }
 
     private func evictIfNeeded() {
-        guard let files = try? FileManager.default.contentsOfDirectory(at: directoryURL, includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey]) else { return }
+        guard
+            let files = try? FileManager.default.contentsOfDirectory(
+                at: directoryURL, includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey])
+        else { return }
         var entries = files.compactMap { file -> (URL, Int, Date)? in
-            guard let values = try? file.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]) else { return nil }
+            guard let values = try? file.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]) else {
+                return nil
+            }
             return (file, values.fileSize ?? 0, values.contentModificationDate ?? .distantPast)
         }.sorted { $0.2 < $1.2 }
         var total = entries.reduce(0) { $0 + $1.1 }
@@ -290,13 +327,18 @@ actor LinkPreviewService {
     private let cache: ClipboardLinkPreviewCache?
     private var inFlight: [URL: Task<ClipboardLinkMetadata?, Never>] = [:]
 
-    init(fetcher: any ClipboardLinkMetadataFetching = DefaultClipboardLinkMetadataFetcher(), cache: ClipboardLinkPreviewCache? = try? ClipboardLinkPreviewCache()) {
+    init(
+        fetcher: any ClipboardLinkMetadataFetching = DefaultClipboardLinkMetadataFetcher(),
+        cache: ClipboardLinkPreviewCache? = try? ClipboardLinkPreviewCache()
+    ) {
         self.fetcher = fetcher
         self.cache = cache
     }
 
     func preview(for url: URL) async -> ClipboardLinkMetadata? {
-        guard UserDefaults.standard.object(forKey: "clipboardHistoryLinkPreviewsEnabled") as? Bool ?? true else { return nil }
+        guard UserDefaults.standard.object(forKey: "clipboardHistoryLinkPreviewsEnabled") as? Bool ?? true else {
+            return nil
+        }
         if let cached = await cache?.metadata(for: url) { return cached }
         if let inFlight = inFlight[url] { return await inFlight.value }
         let kind = ClipboardPreviewClassifier.linkKind(for: url)
@@ -304,8 +346,7 @@ actor LinkPreviewService {
         let task = Task<ClipboardLinkMetadata?, Never> {
             await withTaskGroup(of: ClipboardLinkMetadata?.self) { group in
                 group.addTask {
-                    do { return try await fetcher.fetch(url, kind: kind) }
-                    catch { return nil }
+                    do { return try await fetcher.fetch(url, kind: kind) } catch { return nil }
                 }
                 group.addTask {
                     try? await Task.sleep(for: .seconds(10))
@@ -342,31 +383,50 @@ struct ClipboardColorDetails: Equatable, Sendable {
 
     static func parse(_ value: String) -> ClipboardColorDetails? {
         let token = ClipboardDetection.colorToken(in: value) ?? value.trimmingCharacters(in: .whitespacesAndNewlines)
-        let red: Int, green: Int, blue: Int
+        let red: Int
+        let green: Int
+        let blue: Int
         let hex = token.hasPrefix("#") ? String(token.dropFirst()) : token
         if [3, 4, 6, 8].contains(hex.count), let number = UInt64(hex, radix: 16) {
             if hex.count == 3 {
-                red = Int((number >> 8) & 0xF) * 17; green = Int((number >> 4) & 0xF) * 17; blue = Int(number & 0xF) * 17
+                red = Int((number >> 8) & 0xF) * 17
+                green = Int((number >> 4) & 0xF) * 17
+                blue = Int(number & 0xF) * 17
             } else if hex.count == 4 {
-                red = Int((number >> 12) & 0xF) * 17; green = Int((number >> 8) & 0xF) * 17; blue = Int((number >> 4) & 0xF) * 17
+                red = Int((number >> 12) & 0xF) * 17
+                green = Int((number >> 8) & 0xF) * 17
+                blue = Int((number >> 4) & 0xF) * 17
             } else if hex.count == 8 {
-                red = Int((number >> 24) & 0xFF); green = Int((number >> 16) & 0xFF); blue = Int((number >> 8) & 0xFF)
+                red = Int((number >> 24) & 0xFF)
+                green = Int((number >> 16) & 0xFF)
+                blue = Int((number >> 8) & 0xFF)
             } else {
-                red = Int((number >> 16) & 0xFF); green = Int((number >> 8) & 0xFF); blue = Int(number & 0xFF)
+                red = Int((number >> 16) & 0xFF)
+                green = Int((number >> 8) & 0xFF)
+                blue = Int(number & 0xFF)
             }
-        } else if token.lowercased().hasPrefix("rgb"), let components = functionComponents(token), components.count >= 3 {
+        } else if token.lowercased().hasPrefix("rgb"), let components = functionComponents(token), components.count >= 3
+        {
             func channel(_ component: String) -> Int? {
                 let percent = component.hasSuffix("%")
-                guard let value = Double(component.replacingOccurrences(of: "%", with: "")), value.isFinite else { return nil }
+                guard let value = Double(component.replacingOccurrences(of: "%", with: "")), value.isFinite else {
+                    return nil
+                }
                 return Int((max(0, min(percent ? 100 : 255, value)) * (percent ? 2.55 : 1)).rounded())
             }
-            guard let r = channel(components[0]), let g = channel(components[1]), let b = channel(components[2]) else { return nil }
-            red = r; green = g; blue = b
-        } else if token.lowercased().hasPrefix("hsl"), let components = functionComponents(token), components.count >= 3,
-                  let rawHue = Double(components[0].replacingOccurrences(of: "deg", with: "")),
-                  let rawSaturation = Double(components[1].replacingOccurrences(of: "%", with: "")),
-                  let rawLightness = Double(components[2].replacingOccurrences(of: "%", with: "")),
-                  rawHue.isFinite, rawSaturation.isFinite, rawLightness.isFinite {
+            guard let r = channel(components[0]), let g = channel(components[1]), let b = channel(components[2]) else {
+                return nil
+            }
+            red = r
+            green = g
+            blue = b
+        } else if token.lowercased().hasPrefix("hsl"), let components = functionComponents(token),
+            components.count >= 3,
+            let rawHue = Double(components[0].replacingOccurrences(of: "deg", with: "")),
+            let rawSaturation = Double(components[1].replacingOccurrences(of: "%", with: "")),
+            let rawLightness = Double(components[2].replacingOccurrences(of: "%", with: "")),
+            rawHue.isFinite, rawSaturation.isFinite, rawLightness.isFinite
+        {
             let hue = (rawHue.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360) / 60
             let saturation = max(0, min(100, rawSaturation)) / 100
             let lightness = max(0, min(100, rawLightness)) / 100
@@ -382,26 +442,42 @@ struct ClipboardColorDetails: Equatable, Sendable {
             case 4: values = (secondary, 0, chroma)
             default: values = (chroma, 0, secondary)
             }
-            red = Int(((values.0 + match) * 255).rounded()); green = Int(((values.1 + match) * 255).rounded()); blue = Int(((values.2 + match) * 255).rounded())
+            red = Int(((values.0 + match) * 255).rounded())
+            green = Int(((values.1 + match) * 255).rounded())
+            blue = Int(((values.2 + match) * 255).rounded())
         } else {
             return nil
         }
-        let r = Double(red) / 255, g = Double(green) / 255, b = Double(blue) / 255
-        let maxC = max(r, g, b), minC = min(r, g, b), delta = maxC - minC
+        let r = Double(red) / 255
+        let g = Double(green) / 255
+        let b = Double(blue) / 255
+        let maxC = max(r, g, b)
+        let minC = min(r, g, b)
+        let delta = maxC - minC
         var hue = 0.0
         if delta != 0 {
-            if maxC == r { hue = 60 * (((g - b) / delta).truncatingRemainder(dividingBy: 6)) }
-            else if maxC == g { hue = 60 * ((b - r) / delta + 2) }
-            else { hue = 60 * ((r - g) / delta + 4) }
+            if maxC == r {
+                hue = 60 * (((g - b) / delta).truncatingRemainder(dividingBy: 6))
+            } else if maxC == g {
+                hue = 60 * ((b - r) / delta + 2)
+            } else {
+                hue = 60 * ((r - g) / delta + 4)
+            }
         }
         if hue < 0 { hue += 360 }
         let lightness = (maxC + minC) / 2
         let saturation = delta == 0 ? 0 : delta / (1 - abs(2 * lightness - 1))
-        let luminance = [r, g, b].map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }.enumerated().reduce(0.0) { $0 + $1.element * [0.2126, 0.7152, 0.0722][$1.offset] }
-        let contrast = (1.05 / (luminance + 0.05)) >= 4.5 ? String(localized: "Light text") : String(localized: "Dark text")
+        let luminance = [r, g, b].map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }.enumerated()
+            .reduce(0.0) { $0 + $1.element * [0.2126, 0.7152, 0.0722][$1.offset] }
+        let contrast =
+            (1.05 / (luminance + 0.05)) >= 4.5 ? String(localized: "Light text") : String(localized: "Dark text")
         let rgb = String.localizedStringWithFormat(String(localized: "RGB %lld, %lld, %lld"), red, green, blue)
-        let hsl = String.localizedStringWithFormat(String(localized: "HSL %lld°, %lld%%, %lld%%"), Int(hue.rounded()), Int((saturation * 100).rounded()), Int((lightness * 100).rounded()))
-        return ClipboardColorDetails(hex: String(format: "#%02X%02X%02X", red, green, blue), rgb: rgb, hsl: hsl, contrast: contrast, red: red, green: green, blue: blue)
+        let hsl = String.localizedStringWithFormat(
+            String(localized: "HSL %lld°, %lld%%, %lld%%"), Int(hue.rounded()), Int((saturation * 100).rounded()),
+            Int((lightness * 100).rounded()))
+        return ClipboardColorDetails(
+            hex: String(format: "#%02X%02X%02X", red, green, blue), rgb: rgb, hsl: hsl, contrast: contrast, red: red,
+            green: green, blue: blue)
     }
 
     private static func functionComponents(_ value: String) -> [String]? {
@@ -422,16 +498,21 @@ struct ClipboardFilePreview: @unchecked Sendable {
 
     static func load(_ url: URL, size: CGSize = CGSize(width: 160, height: 120)) async -> ClipboardFilePreview {
         let task = Task.detached(priority: .utility) {
-            let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey, .localizedTypeDescriptionKey, .contentModificationDateKey])
+            let values = try? url.resourceValues(forKeys: [
+                .isDirectoryKey, .fileSizeKey, .localizedTypeDescriptionKey, .contentModificationDateKey,
+            ])
             let exists = FileManager.default.fileExists(atPath: url.path)
-            let folderCount = values?.isDirectory == true ? (try? FileManager.default.contentsOfDirectory(atPath: url.path).count) : nil
+            let folderCount =
+                values?.isDirectory == true
+                ? (try? FileManager.default.contentsOfDirectory(atPath: url.path).count) : nil
             var image: NSImage?
             if exists {
                 let date = values?.contentModificationDate?.timeIntervalSince1970 ?? 0
                 let cacheKey = "\(url.standardizedFileURL.path):\(date):\(Int(size.width))x\(Int(size.height))"
                 image = ClipboardPreviewImageCache.cachedImage(for: cacheKey)
                 if image == nil {
-                    let request = QLThumbnailGenerator.Request(fileAt: url, size: size, scale: 2, representationTypes: .thumbnail)
+                    let request = QLThumbnailGenerator.Request(
+                        fileAt: url, size: size, scale: 2, representationTypes: .thumbnail)
                     let generator = QLThumbnailGenerator.shared
                     let thumbnail = await withTaskCancellationHandler {
                         try? await generator.generateBestRepresentation(for: request)
@@ -442,7 +523,11 @@ struct ClipboardFilePreview: @unchecked Sendable {
                     if let image { ClipboardPreviewImageCache.store(image, for: cacheKey) }
                 }
             }
-            return ClipboardFilePreview(name: url.lastPathComponent, size: Self.byteString(values?.fileSize, isDirectory: values?.isDirectory == true), kind: values?.localizedTypeDescription ?? String(localized: "File"), folderCount: folderCount, missing: !exists, thumbnail: image)
+            return ClipboardFilePreview(
+                name: url.lastPathComponent,
+                size: Self.byteString(values?.fileSize, isDirectory: values?.isDirectory == true),
+                kind: values?.localizedTypeDescription ?? String(localized: "File"), folderCount: folderCount,
+                missing: !exists, thumbnail: image)
         }
         return await withTaskCancellationHandler {
             await task.value

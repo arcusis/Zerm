@@ -1,6 +1,6 @@
 import Foundation
-import SwiftData
 import OSLog
+import SwiftData
 
 @MainActor
 final class TranscriptionAutoCleanupService {
@@ -95,7 +95,8 @@ final class TranscriptionAutoCleanupService {
         }
 
         guard let transcription = notification.object as? Transcription,
-              let modelContext = self.modelContext else {
+            let modelContext = self.modelContext
+        else {
             logger.error("Invalid transcription or missing model context")
             return
         }
@@ -168,11 +169,13 @@ final class TranscriptionAutoCleanupService {
             descriptor.propertiesToFetch = [\.id, \.audioFileURL]
 
             let transcriptions = try backgroundContext.fetch(descriptor)
-            var referencedFiles = Set(transcriptions.compactMap { transcription -> String? in
-                guard let urlString = transcription.audioFileURL,
-                      let url = URL(string: urlString) else { return nil }
-                return url.lastPathComponent
-            })
+            var referencedFiles = Set(
+                transcriptions.compactMap { transcription -> String? in
+                    guard let urlString = transcription.audioFileURL,
+                        let url = URL(string: urlString)
+                    else { return nil }
+                    return url.lastPathComponent
+                })
             // File transcriptions keep their structured transcript beside the audio.
             referencedFiles.formUnion(transcriptions.map { FileTranscriptStore.fileName(for: $0.id) })
 
@@ -189,9 +192,13 @@ final class TranscriptionAutoCleanupService {
                 if RecordingAudioStore.isWithinOrphanGrace(fileURL) { continue }
                 let suffix = fileName.hasSuffix(".segments.json") ? ".segments.json" : ".wav"
                 guard fileName.hasSuffix(suffix),
-                      let id = UUID(uuidString: String(fileName.dropLast(suffix.count)).replacingOccurrences(of: "retranscribed_", with: "")),
-                      !FileManager.default.fileExists(atPath: FileTranscriptStore(directory: recordingsDirectory).pendingURL(id).path),
-                      try fileURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else { continue }
+                    let id = UUID(
+                        uuidString: String(fileName.dropLast(suffix.count)).replacingOccurrences(
+                            of: "retranscribed_", with: "")),
+                    !FileManager.default.fileExists(
+                        atPath: FileTranscriptStore(directory: recordingsDirectory).pendingURL(id).path),
+                    try fileURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
+                else { continue }
                 do {
                     try FileManager.default.removeItem(at: fileURL)
                     deletedCount += 1

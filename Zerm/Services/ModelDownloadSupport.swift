@@ -88,8 +88,15 @@ struct ModelDownloadStateMachine: Equatable, Sendable {
 
     mutating func pause() { state.transition(to: .paused) }
     mutating func cancel() { state = ModelDownloadState(phase: .queued) }
-    mutating func fail(_ message: String) { state.phase = .failed; state.message = message }
-    mutating func complete() { state.phase = .completed; state.fractionCompleted = 1; state.message = nil }
+    mutating func fail(_ message: String) {
+        state.phase = .failed
+        state.message = message
+    }
+    mutating func complete() {
+        state.phase = .completed
+        state.fractionCompleted = 1
+        state.message = nil
+    }
 }
 
 struct ModelDownloadStateStore {
@@ -158,7 +165,9 @@ struct ModelDownloadAcceptanceStore {
 }
 
 enum ModelDownloadPolicy {
-    static func requiresExplicitAgreement(assetID: String) -> Bool { assetID == "gemma-3-1b-it-Q4_K_M.gguf" || assetID == "gemma-3-27b-it-Q4_K_M.gguf" }
+    static func requiresExplicitAgreement(assetID: String) -> Bool {
+        assetID == "gemma-3-1b-it-Q4_K_M.gguf" || assetID == "gemma-3-27b-it-Q4_K_M.gguf"
+    }
 
     static func licenseVersion(for provenance: ModelProvenance) -> String {
         provenance.licenseSPDX ?? provenance.licenseName

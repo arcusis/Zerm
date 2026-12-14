@@ -79,10 +79,11 @@ enum WhisperLanguageCandidateSelector {
         primaryProbability: Float = 0
     ) -> Bool {
         guard selectedLanguage == LanguagePreference.autoCode,
-              shouldConsiderHebrew,
-              detectedLanguage != "he",
-              durationSeconds > 0.25,
-              durationSeconds <= 6 else {
+            shouldConsiderHebrew,
+            detectedLanguage != "he",
+            durationSeconds > 0.25,
+            durationSeconds <= 6
+        else {
             return false
         }
 
@@ -98,7 +99,8 @@ enum WhisperLanguageCandidateSelector {
         // Running forced-`he` on Russian (or French, …) is how Hebrew leaked into
         // speech that never contained it.
         if isIdentifiedNonEnglishLanguage(detectedLanguage),
-           primaryProbability >= 0.70 {
+            primaryProbability >= 0.70
+        {
             return false
         }
 
@@ -106,9 +108,10 @@ enum WhisperLanguageCandidateSelector {
 
         // Confident multi-word English is not a Hebrew-transliteration miss.
         if detectedLanguage == "en",
-           primaryProbability >= 0.88,
-           wordCount(in: trimmed) >= 8,
-           latinLetterRatio(in: trimmed) >= 0.90 {
+            primaryProbability >= 0.88,
+            wordCount(in: trimmed) >= 8,
+            latinLetterRatio(in: trimmed) >= 0.90
+        {
             return false
         }
 
@@ -134,11 +137,13 @@ enum WhisperLanguageCandidateSelector {
         }
 
         if isIdentifiedNonEnglishLanguage(primary.languageCode),
-           primary.averageTokenProbability >= 0.70 {
+            primary.averageTokenProbability >= 0.70
+        {
             return primary
         }
 
-        let primaryLooksLikeTransliteration = looksLikeLatinLetterTranscript(primaryText)
+        let primaryLooksLikeTransliteration =
+            looksLikeLatinLetterTranscript(primaryText)
             && primary.averageTokenProbability < 0.85
             && wordCount(in: primaryText) <= 12
 
@@ -163,7 +168,8 @@ enum WhisperLanguageCandidateSelector {
     }
 
     private static func arabicLetterRatio(in text: String) -> Double {
-        letterRatio(in: text, matching: { (0x0600...0x06FF).contains($0.value) || (0x0750...0x077F).contains($0.value) })
+        letterRatio(
+            in: text, matching: { (0x0600...0x06FF).contains($0.value) || (0x0750...0x077F).contains($0.value) })
     }
 
     private static func isIdentifiedNonEnglishLanguage(_ code: String?) -> Bool {
@@ -261,8 +267,9 @@ enum DictationLanguages {
         let candidates = allowed.compactMap { code in probabilities[code].map { (code, $0) } }
         guard let best = candidates.max(by: { $0.1 < $1.1 }) else { return nil }
         if let keyboardLanguage,
-           let keyboard = candidates.first(where: { $0.0 == keyboardLanguage }),
-           keyboard.1 + keyboardMargin >= best.1 {
+            let keyboard = candidates.first(where: { $0.0 == keyboardLanguage }),
+            keyboard.1 + keyboardMargin >= best.1
+        {
             return keyboard.0
         }
         return best.0

@@ -52,7 +52,7 @@ enum EnhancementLanguageGuard {
             "as an ai", "from deepmind", "open weights model", "open-weights model",
             "how can i help", "i'm here to help", "i am here to help",
             "as a large language", "ai assistant", "how can i assist",
-            "i am qwen", "i'm qwen"
+            "i am qwen", "i'm qwen",
         ]
         if markers.contains(where: { lower.contains($0) && !source.contains($0) }) {
             return true
@@ -72,7 +72,8 @@ enum EnhancementLanguageGuard {
             // A short name can be the only use of a script in a long sentence.
             // Ratios alone missed "דנה" being transliterated to "Danna".
             if script != .other, originalLetters.counts[script, default: 0] >= 2,
-               enhancedLetters.counts[script, default: 0] == 0 {
+                enhancedLetters.counts[script, default: 0] == 0
+            {
                 return false
             }
             // A script the speaker barely used must not appear as a real share of the output.
@@ -130,7 +131,8 @@ enum EnhancementLanguageGuard {
             || (0x0750...0x077F).contains(value)
             || (0x08A0...0x08FF).contains(value)
             || (0xFB50...0xFDFF).contains(value)
-            || (0xFE70...0xFEFF).contains(value) {
+            || (0xFE70...0xFEFF).contains(value)
+        {
             return .arabic
         }
         if (0x0400...0x04FF).contains(value) || (0x0500...0x052F).contains(value) {
@@ -141,7 +143,8 @@ enum EnhancementLanguageGuard {
             || (0x3400...0x4DBF).contains(value)
             || (0x4E00...0x9FFF).contains(value)
             || (0xF900...0xFAFF).contains(value)
-            || (0xAC00...0xD7AF).contains(value) {
+            || (0xAC00...0xD7AF).contains(value)
+        {
             return .cjk
         }
         if (0x0041...0x005A).contains(value)
@@ -149,7 +152,8 @@ enum EnhancementLanguageGuard {
             || (0x00C0...0x024F).contains(value)
             || (0x1E00...0x1EFF).contains(value)
             || (0x2C60...0x2C7F).contains(value)
-            || (0xA720...0xA7FF).contains(value) {
+            || (0xA720...0xA7FF).contains(value)
+        {
             return .latin
         }
         return .other

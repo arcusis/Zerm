@@ -1,5 +1,5 @@
-import SwiftUI
 import KeyboardShortcuts
+import SwiftUI
 
 struct ConfigurationView: View {
     let mode: ConfigurationMode
@@ -49,8 +49,9 @@ struct ConfigurationView: View {
     private var modelChoices: [any TranscriptionModel] {
         var models = transcriptionModelManager.usableModels
         if let name = selectedTranscriptionModelName,
-           !models.contains(where: { $0.name == name }),
-           let saved = transcriptionModelManager.allAvailableModels.first(where: { $0.name == name }) {
+            !models.contains(where: { $0.name == name }),
+            let saved = transcriptionModelManager.allAvailableModels.first(where: { $0.name == name })
+        {
             models.append(saved)
         }
         return models
@@ -67,8 +68,8 @@ struct ConfigurationView: View {
     private var filteredApps: [(url: URL, name: String, bundleId: String, icon: NSImage)] {
         if searchText.isEmpty { return installedApps }
         return installedApps.filter { app in
-            app.name.localizedCaseInsensitiveContains(searchText) ||
-            app.bundleId.localizedCaseInsensitiveContains(searchText)
+            app.name.localizedCaseInsensitiveContains(searchText)
+                || app.bundleId.localizedCaseInsensitiveContains(searchText)
         }
     }
 
@@ -113,7 +114,8 @@ struct ConfigurationView: View {
             _isDefault = State(initialValue: latestConfig.isDefault)
             _selectedAIProvider = State(initialValue: latestConfig.selectedAIProvider)
             let provider = latestConfig.selectedAIProvider.flatMap(AIProvider.init(rawValue:))
-            _selectedAIModel = State(initialValue: latestConfig.selectedAIModel.map { provider?.supportedModel($0) ?? $0 })
+            _selectedAIModel = State(
+                initialValue: latestConfig.selectedAIModel.map { provider?.supportedModel($0) ?? $0 })
         }
     }
 
@@ -177,7 +179,10 @@ struct ConfigurationView: View {
                         HStack {
                             Text("Applications")
                             InfoTip(
-                                String(localized: "This mode switches on whenever one of these apps is the one you are working in. Apps are matched exactly, so adding Mail here has no effect while you are in a browser reading webmail — use a website trigger for that."),
+                                String(
+                                    localized:
+                                        "This mode switches on whenever one of these apps is the one you are working in. Apps are matched exactly, so adding Mail here has no effect while you are in a browser reading webmail — use a website trigger for that."
+                                ),
                                 doc: .powerMode
                             )
                             Spacer()
@@ -199,10 +204,14 @@ struct ConfigurationView: View {
                                 .foregroundColor(.secondary)
                                 .font(.subheadline)
                         } else {
-                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 44, maximum: 50), spacing: 10)], spacing: 10) {
+                            LazyVGrid(
+                                columns: [GridItem(.adaptive(minimum: 44, maximum: 50), spacing: 10)], spacing: 10
+                            ) {
                                 ForEach(selectedAppConfigs) { appConfig in
                                     ZStack(alignment: .topTrailing) {
-                                        if let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: appConfig.bundleIdentifier) {
+                                        if let appURL = NSWorkspace.shared.urlForApplication(
+                                            withBundleIdentifier: appConfig.bundleIdentifier)
+                                        {
                                             Image(nsImage: NSWorkspace.shared.icon(forFile: appURL.path))
                                                 .resizable()
                                                 .aspectRatio(contentMode: .fill)
@@ -241,7 +250,10 @@ struct ConfigurationView: View {
                         HStack {
                             Text("Websites")
                             InfoTip(
-                                String(localized: "Matching is a substring test, not an exact one. Both the address you are on and the entry you type here are lowercased and stripped of \"https://\", \"http://\" and \"www.\" first, then Zerm checks whether the address contains your entry. So \"github.com\" matches every page on the site, and \"github.com/arcusis\" narrows it to one account. The first time this runs, macOS asks to let Zerm control your browser — that is how it reads the current address."),
+                                String(
+                                    localized:
+                                        "Matching is a substring test, not an exact one. Both the address you are on and the entry you type here are lowercased and stripped of \"https://\", \"http://\" and \"www.\" first, then Zerm checks whether the address contains your entry. So \"github.com\" matches every page on the site, and \"github.com/arcusis\" narrows it to one account. The first time this runs, macOS asks to let Zerm control your browser — that is how it reads the current address."
+                                ),
                                 doc: .powerMode
                             )
                         }
@@ -261,7 +273,9 @@ struct ConfigurationView: View {
                                 .foregroundColor(.secondary)
                                 .font(.subheadline)
                         } else {
-                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 140, maximum: 220), spacing: 10)], spacing: 10) {
+                            LazyVGrid(
+                                columns: [GridItem(.adaptive(minimum: 140, maximum: 220), spacing: 10)], spacing: 10
+                            ) {
                                 ForEach(websiteConfigs) { urlConfig in
                                     HStack(spacing: 6) {
                                         Image(systemName: "globe")
@@ -293,8 +307,10 @@ struct ConfigurationView: View {
 
                 Section {
                     if transcriptionModelManager.usableModels.isEmpty {
-                        Text("No transcription models available. Please connect to a cloud service or download a local model in the AI Models tab.")
-                            .foregroundColor(.secondary)
+                        Text(
+                            "No transcription models available. Please connect to a cloud service or download a local model in the AI Models tab."
+                        )
+                        .foregroundColor(.secondary)
                     } else {
                         Picker(selection: $selectedTranscriptionModelName) {
                             Text("Use global setting").tag(String?.none)
@@ -304,7 +320,11 @@ struct ConfigurationView: View {
                         } label: {
                             HStack(spacing: 4) {
                                 Text("Model")
-                                InfoTip(String(localized: "The transcription model used while this mode is active. \"Use global setting\" always follows the model selected in Dictation Models."))
+                                InfoTip(
+                                    String(
+                                        localized:
+                                            "The transcription model used while this mode is active. \"Use global setting\" always follows the model selected in Dictation Models."
+                                    ))
                             }
                         }
 
@@ -328,7 +348,11 @@ struct ConfigurationView: View {
                         } label: {
                             HStack(spacing: 4) {
                                 Text("Language")
-                                InfoTip(String(localized: "The model above works out the language on its own, so there is nothing to choose here. Switch to a different model if you need to pin one language."))
+                                InfoTip(
+                                    String(
+                                        localized:
+                                            "The model above works out the language on its own, so there is nothing to choose here. Switch to a different model if you need to pin one language."
+                                    ))
                             }
                         }
                     } else if let modelInfo = effectiveModel, !modelInfo.isMultilingualModel {
@@ -341,23 +365,30 @@ struct ConfigurationView: View {
                     } else if let modelInfo = effectiveModel, modelInfo.isMultilingualModel {
                         Picker(selection: $selectedLanguage) {
                             Text("Use global setting").tag(String?.none)
-                            ForEach(modelInfo.supportedLanguages.sorted(by: {
-                                if $0.key == "auto" { return true }
-                                if $1.key == "auto" { return false }
-                                return $0.value < $1.value
-                            }), id: \.key) { key, value in
+                            ForEach(
+                                modelInfo.supportedLanguages.sorted(by: {
+                                    if $0.key == "auto" { return true }
+                                    if $1.key == "auto" { return false }
+                                    return $0.value < $1.value
+                                }), id: \.key
+                            ) { key, value in
                                 // Auto-detect here replaces a language fixed in Settings for this
                                 // mode's apps; say so, it read like "use the global setting" (#370).
                                 if key == LanguagePreference.autoCode {
                                     Text("Auto-detect (overrides Settings)").tag(key as String?)
                                 } else {
-                                    Text(verbatim: FileTranscriptionOptionsView.languageName(key, for: modelInfo)).tag(key as String?)
+                                    Text(verbatim: FileTranscriptionOptionsView.languageName(key, for: modelInfo)).tag(
+                                        key as String?)
                                 }
                             }
                         } label: {
                             HStack(spacing: 4) {
                                 Text("Language")
-                                InfoTip(String(localized: "The language you speak while this mode is active. \"Use global setting\" follows the language chosen in Dictation Models."))
+                                InfoTip(
+                                    String(
+                                        localized:
+                                            "The language you speak while this mode is active. \"Use global setting\" follows the language chosen in Dictation Models."
+                                    ))
                             }
                         }
                     }
@@ -387,10 +418,12 @@ struct ConfigurationView: View {
                 }
 
                 Section {
-                    Picker(selection: Binding<DictationOutputMode?>(
-                        get: { outputMode == .instantRefine ? .instant : outputMode },
-                        set: { outputMode = $0 }
-                    )) {
+                    Picker(
+                        selection: Binding<DictationOutputMode?>(
+                            get: { outputMode == .instantRefine ? .instant : outputMode },
+                            set: { outputMode = $0 }
+                        )
+                    ) {
                         Text("Use global setting").tag(DictationOutputMode?.none)
                         ForEach([DictationOutputMode.instant, .enhanced]) { mode in
                             Text(verbatim: mode.title).tag(DictationOutputMode?.some(mode))
@@ -399,7 +432,10 @@ struct ConfigurationView: View {
                         HStack(spacing: 4) {
                             Text("Output")
                             InfoTip(
-                                String(localized: "Whether this Power Mode pastes instantly or uses AI enhancement. \"Use global setting\" follows the Output setting in Enhancement."),
+                                String(
+                                    localized:
+                                        "Whether this Power Mode pastes instantly or uses AI enhancement. \"Use global setting\" follows the Output setting in Enhancement."
+                                ),
                                 learnMoreURL: Links.docString(.powerMode)
                             )
                         }
@@ -408,14 +444,18 @@ struct ConfigurationView: View {
 
                     Toggle("Token efficiency", isOn: $tokenEfficiency)
                     if tokenEfficiency {
-                        Text("Trim spoken filler for coding agents. Instant uses local rules. AI modes also request a shorter prompt and check the result before using it.")
-                            .font(.caption).foregroundStyle(.secondary)
+                        Text(
+                            "Trim spoken filler for coding agents. Instant uses local rules. AI modes also request a shorter prompt and check the result before using it."
+                        )
+                        .font(.caption).foregroundStyle(.secondary)
                     }
                     if (outputMode ?? enhancementService.outputMode).pastesImmediately {
-                        Toggle("Refine after pasting", isOn: Binding(
-                            get: { (outputMode ?? enhancementService.outputMode).usesEnhancement },
-                            set: { outputMode = $0 ? .instantRefine : .instant }
-                        ))
+                        Toggle(
+                            "Refine after pasting",
+                            isOn: Binding(
+                                get: { (outputMode ?? enhancementService.outputMode).usesEnhancement },
+                                set: { outputMode = $0 ? .instantRefine : .instant }
+                            ))
                     }
                     if (outputMode ?? enhancementService.outputMode).usesEnhancement {
                         Picker(selection: $selectedAIProvider) {
@@ -426,7 +466,11 @@ struct ConfigurationView: View {
                         } label: {
                             HStack(spacing: 4) {
                                 Text("AI Provider")
-                                InfoTip(String(localized: "Which connected service enhances transcripts in this mode. Handy for keeping work text on a local provider while using a cloud one elsewhere. Only providers you have already connected appear here."))
+                                InfoTip(
+                                    String(
+                                        localized:
+                                            "Which connected service enhances transcripts in this mode. Handy for keeping work text on a local provider while using a cloud one elsewhere. Only providers you have already connected appear here."
+                                    ))
                             }
                         }
                         .onChange(of: selectedAIProvider) { _, _ in
@@ -434,7 +478,8 @@ struct ConfigurationView: View {
                         }
 
                         if let provider = selectedAIProvider.flatMap({ AIProvider(rawValue: $0) }),
-                           provider != .custom {
+                            provider != .custom
+                        {
                             let models = aiService.availableModels(for: provider)
                             if models.isEmpty {
                                 LabeledContent("AI Model") {
@@ -451,7 +496,11 @@ struct ConfigurationView: View {
                                 } label: {
                                     HStack(spacing: 4) {
                                         Text("AI Model")
-                                        InfoTip(String(localized: "The specific model from that provider. Smaller models return faster and cost less, which suits quick messages; larger ones handle long or carefully worded text better."))
+                                        InfoTip(
+                                            String(
+                                                localized:
+                                                    "The specific model from that provider. Smaller models return faster and cost less, which suits quick messages; larger ones handle long or carefully worded text better."
+                                            ))
                                     }
                                 }
 
@@ -474,7 +523,10 @@ struct ConfigurationView: View {
                                 HStack(spacing: 4) {
                                     Text("Enhancement Prompt")
                                     InfoTip(
-                                        String(localized: "The instructions the AI follows in this mode — this is what makes a Power Mode feel tailored. Pick your email prompt for the mail app, a terse one for chat, a note-taking one for your editor."),
+                                        String(
+                                            localized:
+                                                "The instructions the AI follows in this mode — this is what makes a Power Mode feel tailored. Pick your email prompt for the mail app, a terse one for chat, a note-taking one for your editor."
+                                        ),
                                         doc: .enhancement
                                     )
                                 }
@@ -485,7 +537,10 @@ struct ConfigurationView: View {
                             HStack(spacing: 4) {
                                 Text("Context Awareness")
                                 InfoTip(
-                                    String(localized: "Screen text can be sent to your AI provider. Needs Screen Recording permission. Enable background screen context separately for Instant + Refine."),
+                                    String(
+                                        localized:
+                                            "Screen text can be sent to your AI provider. Needs Screen Recording permission. Enable background screen context separately for Instant + Refine."
+                                    ),
                                     doc: .contextualAwareness
                                 )
                             }
@@ -499,7 +554,11 @@ struct ConfigurationView: View {
                     Toggle(isOn: $isDefault) {
                         HStack(spacing: 6) {
                             Text("Set as default")
-                            InfoTip(String(localized: "Default power mode is used when no specific app or website matches are found."))
+                            InfoTip(
+                                String(
+                                    localized:
+                                        "Default power mode is used when no specific app or website matches are found.")
+                            )
                         }
                     }
 
@@ -510,13 +569,21 @@ struct ConfigurationView: View {
                     } label: {
                         HStack(spacing: 6) {
                             Text("Auto Send")
-                            InfoTip(String(localized: "Automatically presses a key combination after pasting text. Useful for chat applications or forms that use different send shortcuts."))
+                            InfoTip(
+                                String(
+                                    localized:
+                                        "Automatically presses a key combination after pasting text. Useful for chat applications or forms that use different send shortcuts."
+                                ))
                         }
                     }
 
                     HStack {
                         Text("Keyboard Shortcut")
-                        InfoTip(String(localized: "Assign a unique keyboard shortcut to instantly activate this Power Mode and start recording."))
+                        InfoTip(
+                            String(
+                                localized:
+                                    "Assign a unique keyboard shortcut to instantly activate this Power Mode and start recording."
+                            ))
 
                         Spacer()
 
@@ -540,10 +607,12 @@ struct ConfigurationView: View {
                         onDismiss()
                     }
                 }
-                Button("Cancel", role: .cancel) { }
+                Button("Cancel", role: .cancel) {}
             } message: {
                 if case .edit(let config) = mode {
-                    Text("Are you sure you want to delete the '\(config.name)' power mode? This action cannot be undone.")
+                    Text(
+                        "Are you sure you want to delete the '\(config.name)' power mode? This action cannot be undone."
+                    )
                 }
             }
             .powerModeValidationAlert(errors: validationErrors, isPresented: $showValidationAlert)
@@ -639,9 +708,10 @@ struct ConfigurationView: View {
 
         installedApps = allApps.compactMap { url in
             guard let bundle = Bundle(url: url),
-                  let bundleId = bundle.bundleIdentifier,
-                  let name = (bundle.infoDictionary?["CFBundleName"] as? String) ??
-                            (bundle.infoDictionary?["CFBundleDisplayName"] as? String) else {
+                let bundleId = bundle.bundleIdentifier,
+                let name = (bundle.infoDictionary?["CFBundleName"] as? String)
+                    ?? (bundle.infoDictionary?["CFBundleDisplayName"] as? String)
+            else {
                 return nil
             }
             let icon = NSWorkspace.shared.icon(forFile: url.path)
@@ -666,11 +736,13 @@ struct ConfigurationView: View {
         var seenPaths = Set<String>()
 
         for appDirectory in appDirectories {
-            guard let enumerator = fileManager.enumerator(
-                at: appDirectory,
-                includingPropertiesForKeys: [.isApplicationKey, .isSymbolicLinkKey],
-                options: [.skipsHiddenFiles, .skipsPackageDescendants]
-            ) else { continue }
+            guard
+                let enumerator = fileManager.enumerator(
+                    at: appDirectory,
+                    includingPropertiesForKeys: [.isApplicationKey, .isSymbolicLinkKey],
+                    options: [.skipsHiddenFiles, .skipsPackageDescendants]
+                )
+            else { continue }
 
             for item in enumerator {
                 guard let url = item as? URL else { continue }
@@ -690,8 +762,10 @@ struct ConfigurationView: View {
                     continue
                 }
 
-                guard values?.isApplication == true
-                        || url.pathExtension.caseInsensitiveCompare("app") == .orderedSame else {
+                guard
+                    values?.isApplication == true
+                        || url.pathExtension.caseInsensitiveCompare("app") == .orderedSame
+                else {
                     continue
                 }
 

@@ -18,8 +18,12 @@ struct CartesiaTTSProvider: TTSProvider {
         TTSVoice(id: "f786b574-daa5-4673-aa0c-cbe3e8534c02", displayName: "Katie (US, female)", provider: .cartesia),
         TTSVoice(id: "db6b0ed5-d5d3-463d-ae85-518a07d3c2b4", displayName: "Skylar (US, female)", provider: .cartesia),
         TTSVoice(id: "a5136bf9-224c-4d76-b823-52bd5efcffcc", displayName: "Jameson (US, male)", provider: .cartesia),
-        TTSVoice(id: "62ae83ad-4f6a-430b-af41-a9bede9286ca", displayName: "Gemma (UK, female)", provider: .cartesia, language: "en"),
-        TTSVoice(id: "ef191366-f52f-447a-a398-ed8c0f2943a1", displayName: "Archie (UK, male)", provider: .cartesia, language: "en")
+        TTSVoice(
+            id: "62ae83ad-4f6a-430b-af41-a9bede9286ca", displayName: "Gemma (UK, female)", provider: .cartesia,
+            language: "en"),
+        TTSVoice(
+            id: "ef191366-f52f-447a-a398-ed8c0f2943a1", displayName: "Archie (UK, male)", provider: .cartesia,
+            language: "en"),
     ]
 
     func synthesize(text: String, voice: TTSVoice, speed: Double, apiKey: String) async throws -> TTSAudio {
@@ -30,14 +34,14 @@ struct CartesiaTTSProvider: TTSProvider {
             "transcript": text,
             "voice": [
                 "mode": "id",
-                "id": voice.id
+                "id": voice.id,
             ],
             "output_format": [
                 "container": "raw",
                 "encoding": "pcm_s16le",
-                "sample_rate": 24000
+                "sample_rate": 24000,
             ],
-            "language": voice.language
+            "language": voice.language,
         ]
 
         var request = URLRequest(url: URL(string: "https://api.cartesia.ai/tts/bytes")!)

@@ -1,6 +1,7 @@
 import AVFoundation
 import Foundation
 import Testing
+
 @testable import Zerm
 
 /// The reusable long-file pieces: format conversion, windowed transcription with overlap
@@ -124,7 +125,7 @@ struct FileTranscriptionTests {
         let segment = TranscriptSegment(start: 0, end: 4, text: "one two three four five six")
         let turns = [
             SpeakerTurn(speakerIndex: 0, start: 0, end: 2),
-            SpeakerTurn(speakerIndex: 1, start: 2, end: 4)
+            SpeakerTurn(speakerIndex: 1, start: 2, end: 4),
         ]
 
         let attributed = SpeakerAttributor.split([segment], using: turns)
@@ -163,7 +164,7 @@ struct FileTranscriptionTests {
             (speakerID: "S3", start: 5, end: 8),
             (speakerID: "S1", start: 0, end: 5),
             (speakerID: "S3", start: 9, end: 9),
-            (speakerID: "S1", start: 8, end: 12)
+            (speakerID: "S1", start: 8, end: 12),
         ])
 
         #expect(turns.map(\.speakerIndex) == [0, 1, 0])
@@ -207,10 +208,11 @@ struct FileTranscriptionTests {
         #expect(abs(convertedDuration - 1.0) < 0.1, "1s in, \(convertedDuration)s out")
 
         // The audio survived, rather than a correctly shaped file of silence.
-        let read = try #require(AVAudioPCMBuffer(
-            pcmFormat: converted.processingFormat,
-            frameCapacity: AVAudioFrameCount(converted.length)
-        ))
+        let read = try #require(
+            AVAudioPCMBuffer(
+                pcmFormat: converted.processingFormat,
+                frameCapacity: AVAudioFrameCount(converted.length)
+            ))
         try converted.read(into: read)
         var sum = 0.0
         if let channel = read.floatChannelData {

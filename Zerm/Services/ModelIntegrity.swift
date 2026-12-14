@@ -1,5 +1,5 @@
-import Foundation
 import CryptoKit
+import Foundation
 
 /// Integrity pinning for downloaded model files.
 ///
@@ -61,43 +61,55 @@ enum ModelIntegrity {
         "parakeet-tdt-0.6b-v3": "7dd20fe6b1797d35f5e3307e8b1732d9a178edfe",
         "parakeet-tdt-0.6b-ultra": "95eaa59a39d4394f047a4dc5cce480388a60d1b6",
         "parakeet-unified-en-0.6b": "d32e972dd4315f1dc3f6be28fb2aab0ab3e80358",
-        "parakeet-tdt-ctc-110m": "9bc92ead6e8f17eca92a869fd578ae76842b82ba"
+        "parakeet-tdt-ctc-110m": "9bc92ead6e8f17eca92a869fd578ae76842b82ba",
     ]
 
     /// HF LFS SHA-256 pins for primary FluidAudio encoder weights, queried from the repo tree API.
     static let fluidAudioSHA256: [String: String] = [
         "parakeet-tdt-0.6b-v2": "4adc7ad44f9d05e1bffeb2b06d3bb02861a5c7602dff63a6b494aed3bf8a6c3e",
-        "parakeet-tdt-0.6b-redux": "adbb5550dc6488717d3a1407b53122fbdb1af5e99c330ee20f8d8cfd9ec49252"
+        "parakeet-tdt-0.6b-redux": "adbb5550dc6488717d3a1407b53122fbdb1af5e99c330ee20f8d8cfd9ec49252",
     ]
 
     /// HF LFS SHA-256 values for every binary file in the newly catalogued FluidAudio packages.
     static let fluidAudioLFSFileSHA256: [String: [String: String]] = [
         "parakeet-tdt-0.6b-v2": [
-            "Decoder.mlmodelc/analytics/coremldata.bin": "46de1a6fe2e49d19a2125bc91acf020df7f2aea84ba821532aade8427a440b05",
+            "Decoder.mlmodelc/analytics/coremldata.bin":
+                "46de1a6fe2e49d19a2125bc91acf020df7f2aea84ba821532aade8427a440b05",
             "Decoder.mlmodelc/coremldata.bin": "d200ca07694a347f6d02a3886a062ae839831e094e443222f2e48a14945966a8",
             "Decoder.mlmodelc/weights/weight.bin": "27d26890221d82322c1092fd99d7b40578e435d5cf4b83c887c42603caf97aba",
-            "Encoder.mlmodelc/analytics/coremldata.bin": "42e638870d73f26b332918a3496ce36793fbb413a81cbd3d16ba01328637a105",
+            "Encoder.mlmodelc/analytics/coremldata.bin":
+                "42e638870d73f26b332918a3496ce36793fbb413a81cbd3d16ba01328637a105",
             "Encoder.mlmodelc/coremldata.bin": "4def7aa848599ad0e17a8b9a982edcdbf33cf92e1f4b798de32e2ca0bc74b030",
             "Encoder.mlmodelc/weights/weight.bin": "4adc7ad44f9d05e1bffeb2b06d3bb02861a5c7602dff63a6b494aed3bf8a6c3e",
-            "JointDecision.mlmodelc/analytics/coremldata.bin": "f1183ba213bb94a918c8d2cad19ab045320618f97f6ca662245b3936d7b090f7",
+            "JointDecision.mlmodelc/analytics/coremldata.bin":
+                "f1183ba213bb94a918c8d2cad19ab045320618f97f6ca662245b3936d7b090f7",
             "JointDecision.mlmodelc/coremldata.bin": "e2c6752f1c8cf2d3f6f26ec93195c9bfa759ad59edf9f806696a138154f96f11",
-            "JointDecision.mlmodelc/weights/weight.bin": "ca22a65903a05e64137677da608077578a8606090a598abf4875fa6199aaa19d",
-            "Melspectogram.mlmodelc/analytics/coremldata.bin": "6271a1b89644607c3ab203f79b33c86a286c041c75cb9c203332322223a398d3"
+            "JointDecision.mlmodelc/weights/weight.bin":
+                "ca22a65903a05e64137677da608077578a8606090a598abf4875fa6199aaa19d",
+            "Melspectogram.mlmodelc/analytics/coremldata.bin":
+                "6271a1b89644607c3ab203f79b33c86a286c041c75cb9c203332322223a398d3",
         ],
         "parakeet-tdt-0.6b-redux": [
-            "Decoder.mlmodelc/analytics/coremldata.bin": "7f24e7248d57024c6f1c5a2ea306f4a6a89db45a363218523bb6410c4b1aecf0",
+            "Decoder.mlmodelc/analytics/coremldata.bin":
+                "7f24e7248d57024c6f1c5a2ea306f4a6a89db45a363218523bb6410c4b1aecf0",
             "Decoder.mlmodelc/coremldata.bin": "422da51d983e93a3e48cd6d46a17d6c32844452414c8e242fb0caaca2b8af5ed",
             "Decoder.mlmodelc/weights/weight.bin": "6c6c88c23ee5492a6b229e8cc636ddadb2b01ae0dd559d9cb63123bebf507d77",
-            "Encoder.mlmodelc/analytics/coremldata.bin": "7862e972e09315df099d4bfd320743bf106acbf7fe4343317f9de45b0635d7b7",
+            "Encoder.mlmodelc/analytics/coremldata.bin":
+                "7862e972e09315df099d4bfd320743bf106acbf7fe4343317f9de45b0635d7b7",
             "Encoder.mlmodelc/coremldata.bin": "ca0b212fe3c06c3ccd35e508fa61e4dfaad19dd0c55b82e4f5bf8711e7758fd9",
             "Encoder.mlmodelc/weights/weight.bin": "adbb5550dc6488717d3a1407b53122fbdb1af5e99c330ee20f8d8cfd9ec49252",
-            "JointDecisionv3.mlmodelc/analytics/coremldata.bin": "fc857a756b8c9c9f31aa9e1062766cc0a82ac035ef369d6e1cbe97184921479c",
-            "JointDecisionv3.mlmodelc/coremldata.bin": "611ea653e2adede7cc1cfe70da36296844f97e95e2c7dd961d45230e5599389d",
-            "JointDecisionv3.mlmodelc/weights/weight.bin": "73b0288acd115fc4c36038f66b6cbf49233182488febf5d8c787bea4009535f7",
-            "Preprocessor.mlmodelc/analytics/coremldata.bin": "c9beeb989c8d66f8be11df59bc6df277ec76cee404f6865b46243835ef562f6d",
+            "JointDecisionv3.mlmodelc/analytics/coremldata.bin":
+                "fc857a756b8c9c9f31aa9e1062766cc0a82ac035ef369d6e1cbe97184921479c",
+            "JointDecisionv3.mlmodelc/coremldata.bin":
+                "611ea653e2adede7cc1cfe70da36296844f97e95e2c7dd961d45230e5599389d",
+            "JointDecisionv3.mlmodelc/weights/weight.bin":
+                "73b0288acd115fc4c36038f66b6cbf49233182488febf5d8c787bea4009535f7",
+            "Preprocessor.mlmodelc/analytics/coremldata.bin":
+                "c9beeb989c8d66f8be11df59bc6df277ec76cee404f6865b46243835ef562f6d",
             "Preprocessor.mlmodelc/coremldata.bin": "dbde3f2300842c1fd51ef3ff948a0bcffe65ffd2dca10707f2509f32c1d65b1d",
-            "Preprocessor.mlmodelc/weights/weight.bin": "129b76e3aeafa8afa3ea76d995b964b145fe83700d579f6ff42c4c38fa0968ea"
-        ]
+            "Preprocessor.mlmodelc/weights/weight.bin":
+                "129b76e3aeafa8afa3ea76d995b964b145fe83700d579f6ff42c4c38fa0968ea",
+        ],
     ]
 
     /// SHA-256 of each pinned `<name>-encoder.mlmodelc.zip`, keyed by model name.
@@ -112,7 +124,7 @@ enum ModelIntegrity {
         "ggml-small": "de43fb9fed471e95c19e60ae67575c2bf09e8fb607016da171b06ddad313988b",
         "ggml-small.en": "b2ef1c506378b825b4b4341979a93e1656b5d6c129f17114cfb8fb78aabc2f89",
         "ggml-tiny": "c88cbd2648e1f5415092bcf5256add463a0f19943e6938f46e8d4ffdebd47739",
-        "ggml-tiny.en": "82b32eef73c94bb0c432a776a047b757d9525c26d84038a15d8798d7c8d1ee58"
+        "ggml-tiny.en": "82b32eef73c94bb0c432a776a047b757d9525c26d84038a15d8798d7c8d1ee58",
     ]
 
     /// SHA-256 of each pinned `<name>.bin`, keyed by model name.
@@ -145,7 +157,7 @@ enum ModelIntegrity {
         "ggml-large-v3-turbo-q5_0": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
         "ggml-distil-large-v3": "2883a11b90fb10ed592d826edeaee7d2929bf1ab985109fe9e1e7b4d2b69a298",
         "ivrit-large-v3-turbo": "c8090411113357097bfafc2b8e228ec1639fa7f5fe4ecb5d054ac0ccef8641b1",
-        "ivrit-large-v3": "09e66ec67b2e00c6933afab6684cbf78fe023e8ad153c1848f62000e4335a07f"
+        "ivrit-large-v3": "09e66ec67b2e00c6933afab6684cbf78fe023e8ad153c1848f62000e4335a07f",
     ]
 
     // MARK: - Verification

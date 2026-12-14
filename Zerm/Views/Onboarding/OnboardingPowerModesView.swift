@@ -1,5 +1,5 @@
-import SwiftUI
 import AppKit
+import SwiftUI
 
 /// Onboarding step that creates Power Modes from templates, bound only to apps on this Mac.
 struct OnboardingPowerModesView: View {
@@ -97,11 +97,13 @@ struct OnboardingPowerModesView: View {
                 .fontWeight(.bold)
                 .foregroundColor(.white)
 
-            Text("Zerm adapts to the app you are dictating into. Pick the modes you want; you can change them anytime on the Power Mode page.")
-                .font(.body)
-                .foregroundColor(.white.opacity(0.7))
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                "Zerm adapts to the app you are dictating into. Pick the modes you want; you can change them anytime on the Power Mode page."
+            )
+            .font(.body)
+            .foregroundColor(.white.opacity(0.7))
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -202,7 +204,9 @@ private struct FlowRow: View {
         WrappingLayout(spacing: 6) {
             ForEach(apps, id: \.bundleIdentifier) { app in
                 let isSelected = selected.contains(app.bundleIdentifier)
-                Button { toggle(app.bundleIdentifier) } label: {
+                Button {
+                    toggle(app.bundleIdentifier)
+                } label: {
                     HStack(spacing: 5) {
                         Image(nsImage: AppIconCache.icon(for: app.bundleIdentifier))
                             .resizable()
@@ -213,7 +217,8 @@ private struct FlowRow: View {
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
                     .foregroundColor(isSelected ? .white : .white.opacity(0.5))
-                    .background(Capsule().fill(isSelected ? Color.accentColor.opacity(0.35) : Color.white.opacity(0.06)))
+                    .background(
+                        Capsule().fill(isSelected ? Color.accentColor.opacity(0.35) : Color.white.opacity(0.06)))
                 }
                 .buttonStyle(.plain)
             }
@@ -255,7 +260,8 @@ private struct WrappingLayout: Layout {
         var rows = [Row()]
         for index in subviews.indices {
             let size = subviews[index].sizeThatFits(.unspecified)
-            let needed = rows[rows.count - 1].indices.isEmpty ? size.width : rows[rows.count - 1].width + spacing + size.width
+            let needed =
+                rows[rows.count - 1].indices.isEmpty ? size.width : rows[rows.count - 1].width + spacing + size.width
             if needed > maxWidth, !rows[rows.count - 1].indices.isEmpty {
                 rows.append(Row())
             }
@@ -276,7 +282,8 @@ private enum AppIconCache {
 
     static func icon(for bundleIdentifier: String) -> NSImage {
         if let icon = icons[bundleIdentifier] { return icon }
-        let icon = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier)
+        let icon =
+            NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier)
             .map { NSWorkspace.shared.icon(forFile: $0.path) } ?? NSImage()
         icons[bundleIdentifier] = icon
         return icon

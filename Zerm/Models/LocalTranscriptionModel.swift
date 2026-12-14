@@ -29,7 +29,6 @@ extension FluidAudioModel: LocalTranscriptionModel {
     var runtime: LocalModelRuntime { .fluidAudio }
 }
 
-
 extension NativeAppleModel: LocalTranscriptionModel {
     var runtime: LocalModelRuntime { .appleSpeech }
     /// The speech model lives in a system process; Zerm only holds the audio.

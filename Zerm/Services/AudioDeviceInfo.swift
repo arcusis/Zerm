@@ -24,7 +24,8 @@ enum AudioDeviceInfo {
     }
 
     static func transportName(of deviceID: AudioDeviceID) -> String {
-        guard let transportType = AudioObjectProperty.uint32(deviceID, selector: kAudioDevicePropertyTransportType) else {
+        guard let transportType = AudioObjectProperty.uint32(deviceID, selector: kAudioDevicePropertyTransportType)
+        else {
             return "Unknown"
         }
         switch transportType {

@@ -4,13 +4,13 @@ struct LicenseManagementView: View {
     @StateObject private var licenseViewModel = LicenseViewModel()
     @Environment(\.colorScheme) private var colorScheme
     let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Unknown"
-    
+
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
                 // Hero Section
                 heroSection
-                
+
                 // Main Content
                 VStack(spacing: 32) {
                     if case .licensed = licenseViewModel.licenseState {
@@ -24,36 +24,37 @@ struct LicenseManagementView: View {
         }
         .background(Color(NSColor.controlBackgroundColor))
     }
-    
+
     private var heroSection: some View {
         VStack(spacing: 24) {
             // App Icon
             AppIconView()
-            
+
             // Title Section
             VStack(spacing: 16) {
                 HStack(spacing: 16) {
                     Image(systemName: "checkmark.seal.fill")
                         .font(.system(size: 32))
                         .foregroundStyle(.blue)
-                    
-                    HStack(alignment: .lastTextBaseline, spacing: 8) { 
+
+                    HStack(alignment: .lastTextBaseline, spacing: 8) {
                         Text(licenseViewModel.licenseState == .licensed ? "Zerm Pro" : "Upgrade to Pro")
                             .font(.system(size: 32, weight: .bold))
-                        
+
                         Text("v\(appVersion)")
                             .font(.subheadline)
                             .foregroundColor(.secondary)
                             .padding(.bottom, 4)
                     }
                 }
-                
-                Text(licenseViewModel.licenseState == .licensed ?
-                     "Thank you for supporting Zerm" :
-                     "Transcribe what you say to text instantly with AI")
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+
+                Text(
+                    licenseViewModel.licenseState == .licensed
+                        ? "Thank you for supporting Zerm" : "Transcribe what you say to text instantly with AI"
+                )
+                .font(.title3)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
 
                 if case .licensed = licenseViewModel.licenseState {
                     HStack(spacing: 40) {
@@ -65,7 +66,7 @@ struct LicenseManagementView: View {
                             featureItem(icon: "list.bullet.clipboard.fill", title: "Changelog", color: .blue)
                         }
                         .buttonStyle(.plain)
-                        
+
                         Button {
                             if let url = URL(string: "https://discord.gg/xryDy57nYD") {
                                 NSWorkspace.shared.open(url)
@@ -74,14 +75,14 @@ struct LicenseManagementView: View {
                             featureItem(icon: "bubble.left.and.bubble.right.fill", title: "Discord", color: .purple)
                         }
                         .buttonStyle(.plain)
-                        
+
                         Button {
                             EmailSupport.openSupportEmail()
                         } label: {
                             featureItem(icon: "envelope.fill", title: "Email Support", color: .orange)
                         }
                         .buttonStyle(.plain)
-                        
+
                         Button {
                             if let url = Optional(Links.docs) {
                                 NSWorkspace.shared.open(url)
@@ -90,7 +91,7 @@ struct LicenseManagementView: View {
                             featureItem(icon: "book.fill", title: "Docs", color: .indigo)
                         }
                         .buttonStyle(.plain)
-                        
+
                         Button {
                             if let url = URL(string: "https://buymeacoffee.com/arcusis") {
                                 NSWorkspace.shared.open(url)
@@ -106,7 +107,7 @@ struct LicenseManagementView: View {
         }
         .padding(.vertical, 60)
     }
-    
+
     private var purchaseContent: some View {
         VStack(spacing: 40) {
             // Purchase Card
@@ -123,8 +124,8 @@ struct LicenseManagementView: View {
                 .padding(.horizontal, 16)
                 .background(Color.blue.opacity(0.1))
                 .cornerRadius(12)
-                
-                // Purchase Button 
+
+                // Purchase Button
                 Button(action: {
                     if let url = Optional(Links.site) {
                         NSWorkspace.shared.open(url)
@@ -136,7 +137,7 @@ struct LicenseManagementView: View {
                         .padding(.vertical, 12)
                 }
                 .buttonStyle(.borderedProminent)
-                
+
                 // Features Grid
                 HStack(spacing: 40) {
                     featureItem(icon: "bubble.left.and.bubble.right.fill", title: "Priority Support", color: .purple)
@@ -154,13 +155,13 @@ struct LicenseManagementView: View {
             VStack(spacing: 20) {
                 Text("Already have a license?")
                     .font(.headline)
-                
+
                 HStack(spacing: 12) {
                     TextField("Enter your license key", text: $licenseViewModel.licenseKey)
                         .textFieldStyle(.roundedBorder)
                         .font(.system(.body, design: .monospaced))
                         .textCase(.uppercase)
-                    
+
                     Button(action: {
                         Task { await licenseViewModel.validateLicense() }
                     }) {
@@ -175,7 +176,7 @@ struct LicenseManagementView: View {
                     .buttonStyle(.borderedProminent)
                     .disabled(licenseViewModel.isValidating)
                 }
-                
+
                 if let message = licenseViewModel.validationMessage {
                     Text(message)
                         .foregroundColor(licenseViewModel.validationSuccess ? .green : .red)
@@ -186,7 +187,7 @@ struct LicenseManagementView: View {
             .padding(32)
             .background(CardBackground(isSelected: false))
             .shadow(color: .black.opacity(0.05), radius: 10)
-            
+
             // Already Purchased Section
             VStack(spacing: 20) {
                 Text("Already purchased?")
@@ -214,7 +215,7 @@ struct LicenseManagementView: View {
             .shadow(color: .black.opacity(0.05), radius: 10)
         }
     }
-    
+
     private var activatedContent: some View {
         VStack(spacing: 32) {
             // Status Card
@@ -233,9 +234,9 @@ struct LicenseManagementView: View {
                         .background(Capsule().fill(.green))
                         .foregroundStyle(.white)
                 }
-                
+
                 Divider()
-                
+
                 if licenseViewModel.activationsLimit > 0 {
                     Text("This license can be activated on up to \(licenseViewModel.activationsLimit) devices")
                         .font(.subheadline)
@@ -249,15 +250,18 @@ struct LicenseManagementView: View {
             .padding(32)
             .background(CardBackground(isSelected: false))
             .shadow(color: .black.opacity(0.05), radius: 10)
-            
+
             // Deactivation Card
             VStack(alignment: .leading, spacing: 16) {
                 Text("License Management")
                     .font(.headline)
 
-                Button(role: .destructive, action: {
-                    licenseViewModel.removeLicense()
-                }) {
+                Button(
+                    role: .destructive,
+                    action: {
+                        licenseViewModel.removeLicense()
+                    }
+                ) {
                     Label("Deactivate License", systemImage: "xmark.circle.fill")
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
@@ -269,21 +273,21 @@ struct LicenseManagementView: View {
             .shadow(color: .black.opacity(0.05), radius: 10)
         }
     }
-    
+
     private func featureItem(icon: String, title: String, color: Color) -> some View {
         HStack(spacing: 8) {
             Image(systemName: icon)
                 .font(.system(size: 16, weight: .medium))
                 .foregroundStyle(color)
-            
+
             Text(title)
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(.primary)
         }
     }
-    
+
     @State private var heartPulse = false
-    
+
     private func animatedTipJarItem() -> some View {
         HStack(spacing: 8) {
             Image(systemName: "heart.fill")
@@ -298,12 +302,10 @@ struct LicenseManagementView: View {
                 .onAppear {
                     heartPulse = true
                 }
-            
+
             Text("Tip Jar")
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(.primary)
         }
     }
 }
-
-

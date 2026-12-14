@@ -33,7 +33,8 @@ enum ClipboardHistoryRenderSupport {
     ) async throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let rightToLeft = Locale.Language(identifier: locale.identifier).characterDirection == .rightToLeft
-        let root = view
+        let root =
+            view
             .environment(\.locale, locale)
             .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
             .environment(\.colorScheme, appearance.colorScheme)
@@ -56,7 +57,8 @@ enum ClipboardHistoryRenderSupport {
         while Date() < deadline {
             window.displayIfNeeded()
             guard let content = window.contentView,
-                  let bitmap = content.bitmapImageRepForCachingDisplay(in: content.bounds) else {
+                let bitmap = content.bitmapImageRepForCachingDisplay(in: content.bounds)
+            else {
                 try await Task.sleep(for: .milliseconds(40))
                 continue
             }
@@ -105,16 +107,20 @@ enum ClipboardHistoryRenderSupport {
         @discardableResult
         func visit(_ element: Any) -> [String] {
             guard let object = element as? NSAccessibilityProtocol,
-                  visited.insert(ObjectIdentifier(object as AnyObject)).inserted else { return [] }
+                visited.insert(ObjectIdentifier(object as AnyObject)).inserted
+            else { return [] }
             var childLabels: [String] = []
             for child in object.accessibilityChildren() ?? [] { childLabels.append(contentsOf: visit(child)) }
             guard let role = object.accessibilityRole()?.rawValue else { return childLabels }
-            let label = [object.accessibilityLabel(), object.accessibilityTitle()]
+            let label =
+                [object.accessibilityLabel(), object.accessibilityTitle()]
                 .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
                 .first(where: { !$0.isEmpty }) ?? ""
             let subrole = object.accessibilitySubrole()?.rawValue ?? ""
-            let isWindowChrome = ["AXCloseButton", "AXMinimizeButton", "AXZoomButton", "AXFullScreenButton"].contains(subrole)
-            let effectiveLabel = label.isEmpty && ["AXRow", "AXCell"].contains(role) ? childLabels.joined(separator: ", ") : label
+            let isWindowChrome = ["AXCloseButton", "AXMinimizeButton", "AXZoomButton", "AXFullScreenButton"].contains(
+                subrole)
+            let effectiveLabel =
+                label.isEmpty && ["AXRow", "AXCell"].contains(role) ? childLabels.joined(separator: ", ") : label
             if !isWindowChrome { elements.append((role, effectiveLabel)) }
             return effectiveLabel.isEmpty ? childLabels : [effectiveLabel]
         }
@@ -132,7 +138,10 @@ struct ClipboardHistoryPanelTests {
     @MainActor
     @Test func emptyFilteredPageKeepsRecoveryAndClearFiltersRestoresHistory() async throws {
         try await withPanelModel { model, store, _ in
-            let item = try #require(ClipboardItem.capture(representations: [text("Keep this history item")], sourceApp: .init(bundleIdentifier: "test.editor", name: "Editor")))
+            let item = try #require(
+                ClipboardItem.capture(
+                    representations: [text("Keep this history item")],
+                    sourceApp: .init(bundleIdentifier: "test.editor", name: "Editor")))
             _ = try await store.capture(item)
             await model.loadItems()
             model.query = "no-such-text"
@@ -155,7 +164,9 @@ struct ClipboardHistoryPanelTests {
     @MainActor
     @Test func removedItemCannotSilentlyDiscardEditorDraft() async throws {
         try await withPanelModel { model, store, _ in
-            let item = try #require(ClipboardItem.capture(representations: [text("Original")], sourceApp: .init(bundleIdentifier: nil, name: nil)))
+            let item = try #require(
+                ClipboardItem.capture(
+                    representations: [text("Original")], sourceApp: .init(bundleIdentifier: nil, name: nil)))
             _ = try await store.capture(item)
             await model.loadItems()
             await model.beginEditing(item)
@@ -174,7 +185,9 @@ struct ClipboardHistoryPanelTests {
     @Test func copyAndEditLoadFullPayloadInsteadOfTruncatedMetadata() async throws {
         try await withPanelModel { model, store, _ in
             let value = String(repeating: "long clipboard text ", count: 60) + "end-marker"
-            let item = try #require(ClipboardItem.capture(representations: [text(value)], sourceApp: .init(bundleIdentifier: "test.editor", name: "Editor")))
+            let item = try #require(
+                ClipboardItem.capture(
+                    representations: [text(value)], sourceApp: .init(bundleIdentifier: "test.editor", name: "Editor")))
             _ = try await store.capture(item)
             await model.loadItems()
             let row = try #require(model.items.first)
@@ -197,7 +210,9 @@ struct ClipboardHistoryPanelTests {
     @MainActor
     @Test func failedCopyPreservesExistingClipboardAndReportsError() async throws {
         try await withPanelModel { model, _, _ in
-            let missing = ClipboardItem(contentHash: "missing", kind: .plainText, representations: [], preview: "missing", sourceApp: .init(bundleIdentifier: nil, name: nil))
+            let missing = ClipboardItem(
+                contentHash: "missing", kind: .plainText, representations: [], preview: "missing",
+                sourceApp: .init(bundleIdentifier: nil, name: nil))
             let pasteboard = NSPasteboard.withUniqueName()
             defer { pasteboard.releaseGlobally() }
             pasteboard.setString("keep this", forType: .string)
@@ -213,10 +228,15 @@ struct ClipboardHistoryPanelTests {
             defaults.set(1000, forKey: ClipboardHistorySettings.Keys.retentionCount)
             let now = Date()
             let value = String(repeating: "older document ", count: 60) + "unique-deep-marker"
-            let older = try #require(ClipboardItem.capture(representations: [text(value)], sourceApp: .init(bundleIdentifier: "test.old-app", name: "Old App")))
+            let older = try #require(
+                ClipboardItem.capture(
+                    representations: [text(value)], sourceApp: .init(bundleIdentifier: "test.old-app", name: "Old App"))
+            )
             _ = try await store.capture(older, now: now.addingTimeInterval(-60))
             let newer = (0..<150).map { index in
-                ClipboardItem(contentHash: "newer-\(index)", kind: .plainText, representations: [text("recent \(index)")], preview: "recent \(index)", sourceApp: .init(bundleIdentifier: "test.editor", name: "Editor"))
+                ClipboardItem(
+                    contentHash: "newer-\(index)", kind: .plainText, representations: [text("recent \(index)")],
+                    preview: "recent \(index)", sourceApp: .init(bundleIdentifier: "test.editor", name: "Editor"))
             }
             _ = try await store.captureBatch(newer, now: now)
             await model.loadItems()
@@ -233,7 +253,9 @@ struct ClipboardHistoryPanelTests {
             model.dateFilter = .today
             model.railFilter = .favorites
             model.clearFilters()
-            #expect(model.query.isEmpty && model.appFilter == nil && model.dateFilter == .anytime && model.railFilter == .history)
+            #expect(
+                model.query.isEmpty && model.appFilter == nil && model.dateFilter == .anytime
+                    && model.railFilter == .history)
             await model.loadItems()
             #expect(model.visibleItems.count == 100)
             #expect(model.canLoadMore)
@@ -243,8 +265,13 @@ struct ClipboardHistoryPanelTests {
     @MainActor
     @Test func detailAndMultiPastePayloadsPreserveFullContentAndOrder() async throws {
         try await withPanelModel { model, store, _ in
-            let first = try #require(ClipboardItem.capture(representations: [text(String(repeating: "first ", count: 150))], sourceApp: .init(bundleIdentifier: nil, name: nil)))
-            let second = try #require(ClipboardItem.capture(representations: [text("second")], sourceApp: .init(bundleIdentifier: nil, name: nil)))
+            let first = try #require(
+                ClipboardItem.capture(
+                    representations: [text(String(repeating: "first ", count: 150))],
+                    sourceApp: .init(bundleIdentifier: nil, name: nil)))
+            let second = try #require(
+                ClipboardItem.capture(
+                    representations: [text("second")], sourceApp: .init(bundleIdentifier: nil, name: nil)))
             _ = try await store.captureBatch([first, second])
             await model.loadItems()
             let rows = [second, first].compactMap { item in model.items.first(where: { $0.id == item.id }) }
@@ -262,7 +289,10 @@ struct ClipboardHistoryPanelTests {
         let panel = ClipboardHistoryPanel(contentRect: NSRect(x: -4000, y: -4000, width: 820, height: 444))
         let other = NSWindow(contentRect: .zero, styleMask: [], backing: .buffered, defer: false)
         other.isReleasedWhenClosed = false
-        defer { panel.close(); other.close() }
+        defer {
+            panel.close()
+            other.close()
+        }
         #expect(ClipboardHistoryPanelController.shouldHandleKeyEvent(in: panel, panel: panel, isEditing: false))
         #expect(!ClipboardHistoryPanelController.shouldHandleKeyEvent(in: panel, panel: panel, isEditing: true))
         #expect(!ClipboardHistoryPanelController.shouldHandleKeyEvent(in: other, panel: panel, isEditing: false))
@@ -273,18 +303,29 @@ struct ClipboardHistoryPanelTests {
     @Test func mergeSplitAndCopyMergeKeepTextBeyondPreviewLimit() async throws {
         try await withPanelModel { _, store, _ in
             let longLine = String(repeating: "long line ", count: 100)
-            let first = try #require(ClipboardItem.capture(representations: [text(longLine + "\nlast line")], sourceApp: .init(bundleIdentifier: nil, name: nil)))
-            let second = try #require(ClipboardItem.capture(representations: [text("second")], sourceApp: .init(bundleIdentifier: nil, name: nil)))
+            let first = try #require(
+                ClipboardItem.capture(
+                    representations: [text(longLine + "\nlast line")],
+                    sourceApp: .init(bundleIdentifier: nil, name: nil)))
+            let second = try #require(
+                ClipboardItem.capture(
+                    representations: [text("second")], sourceApp: .init(bundleIdentifier: nil, name: nil)))
             _ = try await store.captureBatch([first, second])
             let parts = try await store.split(first.id)
             let partPayloads = try await store.itemWithPayload(try #require(parts.first).id)
-            #expect(ClipboardPanelText.plainText(from: partPayloads.representations, fallback: partPayloads.preview) == longLine)
+            #expect(
+                ClipboardPanelText.plainText(from: partPayloads.representations, fallback: partPayloads.preview)
+                    == longLine)
             let merged = try #require(try await store.merge([first.id, second.id]))
             let payload = try await store.itemWithPayload(merged.id)
-            #expect(ClipboardPanelText.plainText(from: payload.representations, fallback: payload.preview) == longLine + "\nlast line\nsecond")
+            #expect(
+                ClipboardPanelText.plainText(from: payload.representations, fallback: payload.preview) == longLine
+                    + "\nlast line\nsecond")
             let appended = try #require(try await store.appendCopyToPreviousText("tail"))
             let appendedPayload = try await store.itemWithPayload(appended.id)
-            #expect(ClipboardPanelText.plainText(from: appendedPayload.representations, fallback: appendedPayload.preview).hasSuffix("\ntail"))
+            #expect(
+                ClipboardPanelText.plainText(from: appendedPayload.representations, fallback: appendedPayload.preview)
+                    .hasSuffix("\ntail"))
             #expect((appendedPayload.representations.first?.data.count ?? 0) > 1000)
         }
     }
@@ -416,14 +457,16 @@ struct ClipboardHistoryPanelTests {
     @MainActor
     @Test func commandAvailabilityTracksSelectionAndRegistersEveryTransform() async throws {
         try await withPanelModel { model, store, defaults in
-            let first = try #require(ClipboardItem.capture(
-                representations: [text("first")],
-                sourceApp: ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Test Editor")
-            ))
-            let second = try #require(ClipboardItem.capture(
-                representations: [text("second")],
-                sourceApp: ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Test Editor")
-            ))
+            let first = try #require(
+                ClipboardItem.capture(
+                    representations: [text("first")],
+                    sourceApp: ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Test Editor")
+                ))
+            let second = try #require(
+                ClipboardItem.capture(
+                    representations: [text("second")],
+                    sourceApp: ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Test Editor")
+                ))
             _ = try await store.capture(first)
             _ = try await store.capture(second)
             await model.loadItems()
@@ -435,9 +478,10 @@ struct ClipboardHistoryPanelTests {
             #expect(model.registry.command(withID: "merge", for: twoItems) != nil)
             #expect(model.registry.command(withID: "transform.uppercase", for: oneItem) != nil)
             #expect(model.registry.command(withID: "transform.uppercase", for: []) == nil)
-            #expect(ClipboardTextTransform.allCases.allSatisfy {
-                model.registry.command(withID: "transform.\($0.rawValue)", for: oneItem) != nil
-            })
+            #expect(
+                ClipboardTextTransform.allCases.allSatisfy {
+                    model.registry.command(withID: "transform.\($0.rawValue)", for: oneItem) != nil
+                })
         }
     }
 
@@ -445,10 +489,13 @@ struct ClipboardHistoryPanelTests {
     @Test func codeItemCanFormatJSONAndOpenEditorThroughCommands() async throws {
         try await withPanelModel { model, store, _ in
             let value = "{\"value\":1}"
-            let code = ClipboardItem(contentHash: "code-actions", kind: .code, representations: [text(value)], preview: value, sourceApp: .init(bundleIdentifier: "test.editor", name: "Editor"))
+            let code = ClipboardItem(
+                contentHash: "code-actions", kind: .code, representations: [text(value)], preview: value,
+                sourceApp: .init(bundleIdentifier: "test.editor", name: "Editor"))
             _ = try await store.capture(code)
             await model.loadItems()
-            let command = try #require(model.registry.command(withID: "transform.jsonPrettyPrint", for: model.selection))
+            let command = try #require(
+                model.registry.command(withID: "transform.jsonPrettyPrint", for: model.selection))
             command.perform(model.selection)
             await eventually { model.selectedItem?.id != nil && model.selectedItem?.id != code.id }
             let formatted = try #require(model.selectedItem)
@@ -468,10 +515,13 @@ struct ClipboardHistoryPanelTests {
     @Test func invalidJSONTransformExplainsFailureAndPreservesOriginal() async throws {
         try await withPanelModel { model, store, _ in
             let value = "{invalid JSON}"
-            let code = ClipboardItem(contentHash: "invalid-json-actions", kind: .code, representations: [text(value)], preview: value, sourceApp: .init(bundleIdentifier: "test.editor", name: "Editor"))
+            let code = ClipboardItem(
+                contentHash: "invalid-json-actions", kind: .code, representations: [text(value)], preview: value,
+                sourceApp: .init(bundleIdentifier: "test.editor", name: "Editor"))
             _ = try await store.capture(code)
             await model.loadItems()
-            let command = try #require(model.registry.command(withID: "transform.jsonPrettyPrint", for: model.selection))
+            let command = try #require(
+                model.registry.command(withID: "transform.jsonPrettyPrint", for: model.selection))
             command.perform(model.selection)
             await eventually { model.errorMessage != nil }
             #expect(model.errorMessage == String(localized: "This transform cannot be applied to the selected text."))
@@ -484,18 +534,20 @@ struct ClipboardHistoryPanelTests {
     @MainActor
     @Test func feedUpdatesOpenModelAndPropagatesRemovalAndClear() async throws {
         try await withPanelModel { model, store, defaults in
-            let first = try #require(ClipboardItem.capture(
-                representations: [text("selected item")],
-                sourceApp: ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Test Editor")
-            ))
+            let first = try #require(
+                ClipboardItem.capture(
+                    representations: [text("selected item")],
+                    sourceApp: ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Test Editor")
+                ))
             _ = try await store.capture(first)
             await model.loadItems()
             model.select(try #require(model.items.first))
 
-            let second = try #require(ClipboardItem.capture(
-                representations: [text("live copy")],
-                sourceApp: ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Test Editor")
-            ))
+            let second = try #require(
+                ClipboardItem.capture(
+                    representations: [text("live copy")],
+                    sourceApp: ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Test Editor")
+                ))
             _ = try await store.capture(second)
             await eventually { model.items.first?.id == second.id }
             #expect(model.items.first?.id == second.id)
@@ -587,10 +639,11 @@ struct ClipboardHistoryPanelTests {
     @MainActor
     @Test func transformCommandCreatesExpectedClipboardItem() async throws {
         try await withPanelModel { model, store, defaults in
-            let item = try #require(ClipboardItem.capture(
-                representations: [text("Mixed Case")],
-                sourceApp: ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Test Editor")
-            ))
+            let item = try #require(
+                ClipboardItem.capture(
+                    representations: [text("Mixed Case")],
+                    sourceApp: ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Test Editor")
+                ))
             _ = try await store.capture(item)
             await model.loadItems()
             model.select(try #require(model.items.first))
@@ -618,8 +671,11 @@ struct ClipboardHistoryPanelTests {
     @Test func panelPositionRoundTripsThroughSettingsKey() {
         let previousValue = UserDefaults.standard.object(forKey: ClipboardHistorySettings.Keys.windowPosition)
         defer {
-            if let previousValue { UserDefaults.standard.set(previousValue, forKey: ClipboardHistorySettings.Keys.windowPosition) }
-            else { UserDefaults.standard.removeObject(forKey: ClipboardHistorySettings.Keys.windowPosition) }
+            if let previousValue {
+                UserDefaults.standard.set(previousValue, forKey: ClipboardHistorySettings.Keys.windowPosition)
+            } else {
+                UserDefaults.standard.removeObject(forKey: ClipboardHistorySettings.Keys.windowPosition)
+            }
         }
 
         ClipboardHistorySettings.panelPosition = .pointer
@@ -634,7 +690,8 @@ struct ClipboardHistoryPanelTests {
 
         let attributed = NSAttributedString(string: fullText)
         let range = NSRange(location: 0, length: (fullText as NSString).length)
-        let rtfData = try? attributed.data(from: range, documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf])
+        let rtfData = try? attributed.data(
+            from: range, documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf])
         if let rtfData {
             let rtf = ClipboardRepresentation(type: "public.rtf", data: rtfData)
             #expect(ClipboardPanelText.plainText(from: [rtf], fallback: preview) == fullText)
@@ -738,17 +795,21 @@ struct ClipboardHistoryPanelTests {
     @Test func accessibilityLabelsArePresentOnPanelAndLibrary() async throws {
         try await withPanelModel { _, store, _ in
             let source = ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Test Editor")
-            let item = try #require(ClipboardItem.capture(
-                representations: [text("Accessible clipboard sample")],
-                sourceApp: source
-            ))
+            let item = try #require(
+                ClipboardItem.capture(
+                    representations: [text("Accessible clipboard sample")],
+                    sourceApp: source
+                ))
             _ = try await store.capture(item)
 
             let panelModel = ClipboardHistoryPanelModel(store: store, initialItems: [item])
             panelModel.select(item)
             panelModel.isShowingQuickPasteBadges = true
-            let panelView = ClipboardHistoryPanelView(model: panelModel, linkService: LinkPreviewService(fetcher: PanelPreviewFetcher(), cache: nil))
-            let panelWindow = NSWindow(contentRect: NSRect(x: -3_200, y: -2_200, width: 1_040, height: 650), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
+            let panelView = ClipboardHistoryPanelView(
+                model: panelModel, linkService: LinkPreviewService(fetcher: PanelPreviewFetcher(), cache: nil))
+            let panelWindow = NSWindow(
+                contentRect: NSRect(x: -3_200, y: -2_200, width: 1_040, height: 650), styleMask: [.titled, .resizable],
+                backing: .buffered, defer: false)
             panelWindow.isReleasedWhenClosed = false
             panelWindow.title = "Clipboard History Accessibility Audit Panel"
             panelWindow.contentView = NSHostingView(rootView: panelView)
@@ -766,7 +827,9 @@ struct ClipboardHistoryPanelTests {
             await libraryModel.start()
             libraryModel.selectedIDs = [item.id]
             await libraryModel.select(item.id)
-            let libraryWindow = NSWindow(contentRect: NSRect(x: -3_200, y: -2_200, width: 1_120, height: 720), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
+            let libraryWindow = NSWindow(
+                contentRect: NSRect(x: -3_200, y: -2_200, width: 1_120, height: 720), styleMask: [.titled, .resizable],
+                backing: .buffered, defer: false)
             libraryWindow.isReleasedWhenClosed = false
             libraryWindow.title = "Clipboard History Accessibility Audit Library"
             libraryWindow.contentView = NSHostingView(rootView: ClipboardLibraryView(model: libraryModel))
@@ -801,10 +864,19 @@ struct ClipboardHistoryPanelTests {
                         model.isDetailsVisible = details
                         let host = NSHostingController(rootView: ClipboardHistoryPanelView(model: model))
                         let fitting = host.sizeThatFits(in: .zero)
-                        #expect(fitting.width <= minimum.width, "collapsed \(collapsed), preview \(preview), details \(details): needs \(fitting.width) pt")
-                        #expect(fitting.height <= minimum.height, "collapsed \(collapsed), preview \(preview), details \(details): needs \(fitting.height) pt tall")
+                        #expect(
+                            fitting.width <= minimum.width,
+                            "collapsed \(collapsed), preview \(preview), details \(details): needs \(fitting.width) pt")
+                        #expect(
+                            fitting.height <= minimum.height,
+                            "collapsed \(collapsed), preview \(preview), details \(details): needs \(fitting.height) pt tall"
+                        )
                         if RenderSnapshots.isEnabled {
-                            try renderToggleState(model, name: "toggle-sidebar\(collapsed ? "Collapsed" : "Open")-preview\(preview)-details\(details)", size: minimum)
+                            try renderToggleState(
+                                model,
+                                name:
+                                    "toggle-sidebar\(collapsed ? "Collapsed" : "Open")-preview\(preview)-details\(details)",
+                                size: minimum)
                         }
                     }
                 }
@@ -814,7 +886,8 @@ struct ClipboardHistoryPanelTests {
 
     @MainActor
     private func renderToggleState(_ model: ClipboardHistoryPanelModel, name: String, size: NSSize) throws {
-        let panel = ClipboardHistoryPanel(contentRect: NSRect(x: -4000, y: -4000, width: size.width, height: size.height))
+        let panel = ClipboardHistoryPanel(
+            contentRect: NSRect(x: -4000, y: -4000, width: size.width, height: size.height))
         panel.contentView = NSHostingView(rootView: ClipboardHistoryPanelView(model: model))
         panel.contentView?.frame = NSRect(origin: .zero, size: size)
         panel.contentView?.layoutSubtreeIfNeeded()
@@ -824,7 +897,8 @@ struct ClipboardHistoryPanelTests {
         view.cacheDisplay(in: view.bounds, to: bitmap)
         let directory = URL(fileURLWithPath: "/tmp/zerm-work/414-shots/toggles", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        try #require(bitmap.representation(using: .png, properties: [:])).write(to: directory.appendingPathComponent("\(name).png"))
+        try #require(bitmap.representation(using: .png, properties: [:])).write(
+            to: directory.appendingPathComponent("\(name).png"))
         panel.close()
     }
 
@@ -835,13 +909,24 @@ struct ClipboardHistoryPanelTests {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let source = ClipboardSourceApp(bundleIdentifier: "com.apple.finder", name: "Finder")
             let sampleImage = try pngRepresentation()
-            let rtf = ClipboardRepresentation(type: "public.rtf", data: Data("{\\rtf1\\ansi Rich clipboard sample}".utf8))
+            let rtf = ClipboardRepresentation(
+                type: "public.rtf", data: Data("{\\rtf1\\ansi Rich clipboard sample}".utf8))
             let samples: [(String, ClipboardItem)] = [
                 ("plain-text", panelItem(.plainText, "Release checklist", [text("Release checklist")], source: source)),
                 ("rich-text", panelItem(.richText, "Formatted clipboard sample", [rtf], source: source)),
                 ("image", panelItem(.image, "Copied image", [sampleImage], source: source)),
-                ("file", panelItem(.fileURLs, "release-notes.txt", [fileRepresentation("/tmp/zerm-work/414-shots/release-notes.txt")], source: source)),
-                ("link", panelItem(.url, "https://example.test/guide", [text("https://example.test/guide", type: "public.url")], source: source)),
+                (
+                    "file",
+                    panelItem(
+                        .fileURLs, "release-notes.txt",
+                        [fileRepresentation("/tmp/zerm-work/414-shots/release-notes.txt")], source: source)
+                ),
+                (
+                    "link",
+                    panelItem(
+                        .url, "https://example.test/guide", [text("https://example.test/guide", type: "public.url")],
+                        source: source)
+                ),
                 ("email", panelItem(.email, "person@example.test", [text("person@example.test")], source: source)),
                 ("color", panelItem(.color, "#336699", [text("#336699")], source: source)),
                 ("other", panelItem(.other, "Other clipboard data", [], source: source)),
@@ -858,12 +943,15 @@ struct ClipboardHistoryPanelTests {
             await emptyModel.loadItems()
             try await savePanelShot("empty", model: emptyModel, service: previewService, to: directory)
 
-            let noMatchModel = ClipboardHistoryPanelModel(store: store, defaults: defaults, initialItems: [samples[0].1])
+            let noMatchModel = ClipboardHistoryPanelModel(
+                store: store, defaults: defaults, initialItems: [samples[0].1])
             noMatchModel.query = "kind:url no-result"
             try await savePanelShot("no-matches", model: noMatchModel, service: previewService, to: directory)
 
             let longItems = (0..<240).map { index in
-                panelItem(.plainText, "Long history row \(index) with searchable release notes", [text("Long history row \(index) with searchable release notes")], source: source)
+                panelItem(
+                    .plainText, "Long history row \(index) with searchable release notes",
+                    [text("Long history row \(index) with searchable release notes")], source: source)
             }
             let longModel = ClipboardHistoryPanelModel(store: store, defaults: defaults, initialItems: longItems)
             longModel.select(longItems[118])
@@ -910,16 +998,36 @@ struct ClipboardHistoryPanelTests {
             let directory = URL(fileURLWithPath: "/tmp/zerm-work/414-shots/panel", isDirectory: true)
             let source = ClipboardSourceApp(bundleIdentifier: "com.apple.finder", name: "Finder")
             let imageData = try pngRepresentation()
-            let rtf = ClipboardRepresentation(type: "public.rtf", data: Data("{\\rtf1\\ansi Rich clipboard sample}".utf8))
+            let rtf = ClipboardRepresentation(
+                type: "public.rtf", data: Data("{\\rtf1\\ansi Rich clipboard sample}".utf8))
             let samples: [(String, ClipboardItem)] = [
-                ("text", panelItem(.plainText, "Weekly release checklist", [text("Weekly release checklist")], source: source)),
+                (
+                    "text",
+                    panelItem(
+                        .plainText, "Weekly release checklist", [text("Weekly release checklist")], source: source)
+                ),
                 ("rich-text", panelItem(.richText, "Formatted clipboard sample", [rtf], source: source)),
                 ("image", panelItem(.image, "Neutral blue image", [imageData], source: source)),
-                ("link", panelItem(.url, "https://example.test/guide", [text("https://example.test/guide", type: "public.url")], source: source)),
-                ("file", panelItem(.fileURLs, "release-notes.txt", [fileRepresentation("/tmp/zerm-work/414-shots/release-notes.txt")], source: source)),
+                (
+                    "link",
+                    panelItem(
+                        .url, "https://example.test/guide", [text("https://example.test/guide", type: "public.url")],
+                        source: source)
+                ),
+                (
+                    "file",
+                    panelItem(
+                        .fileURLs, "release-notes.txt",
+                        [fileRepresentation("/tmp/zerm-work/414-shots/release-notes.txt")], source: source)
+                ),
                 ("color", panelItem(.color, "#336699", [text("#336699")], source: source)),
                 ("email", panelItem(.email, "reader@example.test", [text("reader@example.test")], source: source)),
-                ("code", panelItem(.code, "func answer() {\n  return 42\n}", [text("func answer() {\n  return 42\n}")], source: source)),
+                (
+                    "code",
+                    panelItem(
+                        .code, "func answer() {\n  return 42\n}", [text("func answer() {\n  return 42\n}")],
+                        source: source)
+                ),
                 ("other", panelItem(.other, "Other clipboard data", [], source: source)),
             ]
             let service = LinkPreviewService(fetcher: PanelPreviewFetcher(imageData: imageData.data), cache: nil)
@@ -939,17 +1047,23 @@ struct ClipboardHistoryPanelTests {
             let noMatches = ClipboardHistoryPanelModel(store: store, defaults: defaults, initialItems: [samples[0].1])
             noMatches.query = "kind:url no-match"
             let longItems = (0..<240).map { index in
-                panelItem(.plainText, "History row \(index) with searchable release notes", [text("History row \(index) with searchable release notes")], source: source)
+                panelItem(
+                    .plainText, "History row \(index) with searchable release notes",
+                    [text("History row \(index) with searchable release notes")], source: source)
             }
             let longList = ClipboardHistoryPanelModel(store: store, defaults: defaults, initialItems: longItems)
             longList.select(longItems[118])
-            let appFiltered = ClipboardHistoryPanelModel(store: store, defaults: defaults, initialItems: [samples[0].1, samples[1].1])
+            let appFiltered = ClipboardHistoryPanelModel(
+                store: store, defaults: defaults, initialItems: [samples[0].1, samples[1].1])
             appFiltered.appFilter = "com.apple.finder"
             let commands = ClipboardHistoryPanelModel(store: store, defaults: defaults, initialItems: [samples[0].1])
             commands.select(samples[0].1)
             commands.isCommandPaletteVisible = true
 
-            for (name, model) in [("empty", empty), ("no-matches", noMatches), ("sidebar-app-filter", appFiltered), ("long-list", longList), ("commands", commands)] {
+            for (name, model) in [
+                ("empty", empty), ("no-matches", noMatches), ("sidebar-app-filter", appFiltered),
+                ("long-list", longList), ("commands", commands),
+            ] {
                 try await ClipboardHistoryRenderSupport.renderMatrix(
                     ClipboardHistoryPanelView(model: model, linkService: service),
                     screen: "panel-\(name)",
@@ -1014,7 +1128,8 @@ struct ClipboardHistoryPanelTests {
         let defaults = try #require(UserDefaults(suiteName: suite))
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
             suite, isDirectory: true)
-        let store = try ClipboardHistoryStore(directoryURL: directory, keyData: Data(repeating: 7, count: 32), defaults: defaults)
+        let store = try ClipboardHistoryStore(
+            directoryURL: directory, keyData: Data(repeating: 7, count: 32), defaults: defaults)
         let model = ClipboardHistoryPanelModel(store: store, defaults: defaults)
         defer {
             defaults.removePersistentDomain(forName: suite)
@@ -1023,7 +1138,9 @@ struct ClipboardHistoryPanelTests {
         try await body(model, store, defaults)
     }
 
-    private func text(_ value: String, type: String = NSPasteboard.PasteboardType.string.rawValue) -> ClipboardRepresentation {
+    private func text(_ value: String, type: String = NSPasteboard.PasteboardType.string.rawValue)
+        -> ClipboardRepresentation
+    {
         ClipboardRepresentation(type: type, data: Data(value.utf8))
     }
 
@@ -1045,6 +1162,7 @@ private actor PanelPreviewFetcher: ClipboardLinkMetadataFetching {
     init(imageData: Data? = nil) { self.imageData = imageData }
 
     func fetch(_ url: URL, kind: ClipboardPreviewLinkKind) async throws -> ClipboardLinkMetadata {
-        ClipboardLinkMetadata(title: "Guide preview", siteName: "Example", author: "Sample publisher", imageData: imageData)
+        ClipboardLinkMetadata(
+            title: "Guide preview", siteName: "Example", author: "Sample publisher", imageData: imageData)
     }
 }

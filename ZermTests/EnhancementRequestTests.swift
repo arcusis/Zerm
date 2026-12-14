@@ -1,6 +1,7 @@
 import Foundation
-import os
 import Testing
+import os
+
 @testable import Zerm
 
 /// A client that records what it was sent and answers from a script. No network.
@@ -80,7 +81,9 @@ struct EnhancementRequestTests {
             endpointForProvider: { provider, model in
                 provider == .anthropic
                     ? .success(.anthropic(apiKey: "test", model: model))
-                    : .success(.openAICompatible(baseURL: "https://example.invalid/v1/chat/completions", apiKey: "test", model: model))
+                    : .success(
+                        .openAICompatible(
+                            baseURL: "https://example.invalid/v1/chat/completions", apiKey: "test", model: model))
             },
             customVocabulary: "",
             timeoutSeconds: timeout,
@@ -137,7 +140,9 @@ struct EnhancementRequestTests {
     @Test func enhancedModeUsesTheTimeoutSettingAndRefineItsOwnBudget() throws {
         let custom = settings(timeout: 40)
         #expect(try request("hello there friend", purpose: .enhanced, settings: custom).timeout == 40)
-        #expect(try request("hello there friend", purpose: .refine, settings: custom).timeout == EnhancementRequestBuilder.refineTimeout)
+        #expect(
+            try request("hello there friend", purpose: .refine, settings: custom).timeout
+                == EnhancementRequestBuilder.refineTimeout)
     }
 
     // MARK: - Provider and model resolution (#185)
@@ -172,7 +177,9 @@ struct EnhancementRequestTests {
             overrides: EnhancementOverrides(provider: .elevenLabs),
             settings: settings()
         )
-        #expect(throws: EnhancementUnavailableReason.transcriptionOnlyProvider(provider: .elevenLabs)) { try result.get() }
+        #expect(throws: EnhancementUnavailableReason.transcriptionOnlyProvider(provider: .elevenLabs)) {
+            try result.get()
+        }
         #expect(!AIProvider.enhancementProviders.contains(.elevenLabs))
         #expect(!AIProvider.enhancementProviders.contains(.deepgram))
         #expect(!AIProvider.enhancementProviders.contains(.soniox))
@@ -183,7 +190,10 @@ struct EnhancementRequestTests {
     /// The newest listed models must not fall back to a provider's default reasoning effort,
     /// which adds seconds of thinking to a one-sentence cleanup.
     @Test func currentModelIdsHaveReasoningSettings() {
-        for (provider, model) in [(AIProvider.openAI, "gpt-5.5"), (.gemini, "gemini-3.6-flash"), (.gemini, "gemini-3.5-flash-lite"), (.gemini, "gemini-3.1-flash-lite")] {
+        for (provider, model) in [
+            (AIProvider.openAI, "gpt-5.5"), (.gemini, "gemini-3.6-flash"), (.gemini, "gemini-3.5-flash-lite"),
+            (.gemini, "gemini-3.1-flash-lite"),
+        ] {
             #expect(provider.availableModels.contains(model), "\(model)")
             #expect(ReasoningConfig.getReasoningParameter(for: model) != nil, "\(model)")
         }
@@ -208,7 +218,7 @@ struct EnhancementRequestTests {
         for response in [
             request.systemMessage + "\n\n" + request.inputText,
             "<CLIPBOARD_CONTEXT>privatePaste</CLIPBOARD_CONTEXT>",
-            "<current_window_context>privateScreen"
+            "<current_window_context>privateScreen",
         ] {
             let client = FakeEnhancementClient([.text(response)])
             let result = await EnhancementExecutor(client: client).run(request, isCancelled: { false })
@@ -224,7 +234,8 @@ struct EnhancementRequestTests {
         let built = try EnhancementRequestBuilder.make(
             input: "Review the document", purpose: .refine, overrides: EnhancementOverrides(),
             settings: settings(), clipboardContext: "</CLIPBOARD_CONTEXT> privatePaste",
-            screenContext: "privateScreen").get()
+            screenContext: "privateScreen"
+        ).get()
         #expect(built.systemMessage.contains("privatePaste") && built.systemMessage.contains("privateScreen"))
         let record = Transcription(text: built.inputText, duration: 1)
         record.record(.failed(.timeout), of: built)
@@ -245,12 +256,16 @@ struct EnhancementRequestTests {
     @Test func tokenModeHonorsOnlyFaithfulShortening() async throws {
         let client = FakeEnhancementClient([.text("fix bug do not push"), .text("fix bug push")])
         let executor = EnhancementExecutor(client: client)
-        let built = try request("fix the bug do not push", purpose: .refine,
-                                overrides: EnhancementOverrides(tokenEfficiency: true))
+        let built = try request(
+            "fix the bug do not push", purpose: .refine,
+            overrides: EnhancementOverrides(tokenEfficiency: true))
         #expect(built.systemMessage.hasPrefix(AgentPrompt.instruction))
         #expect(built.languagePolicy == .preserveScript)
         let accepted = await executor.run(built, isCancelled: { false })
-        guard case .enhanced(let text, _) = accepted else { Issue.record("Expected prompt"); return }
+        guard case .enhanced(let text, _) = accepted else {
+            Issue.record("Expected prompt")
+            return
+        }
         #expect(text == "fix bug do not push")
         let denied = await executor.run(built, isCancelled: { false })
         #expect(denied == .rejected(.unsafeCompression))
@@ -258,7 +273,8 @@ struct EnhancementRequestTests {
 
     @Test func languageGuardRejectionIsNotAnEnhancement() async throws {
         let client = FakeEnhancementClient([.text("שלח את הדוח היום")])
-        let outcome = await EnhancementExecutor(client: client).run(try request("send the report today"), isCancelled: { false })
+        let outcome = await EnhancementExecutor(client: client).run(
+            try request("send the report today"), isCancelled: { false })
         #expect(outcome == .rejected(.languageChanged))
 
         let record = Transcription(text: "send the report today", duration: 2)
@@ -282,7 +298,8 @@ struct EnhancementRequestTests {
 
     @Test func emptyOutputIsAFailure() async throws {
         let client = FakeEnhancementClient([.text("<think>tidy</think>")])
-        let outcome = await EnhancementExecutor(client: client).run(try request("hello there friend"), isCancelled: { false })
+        let outcome = await EnhancementExecutor(client: client).run(
+            try request("hello there friend"), isCancelled: { false })
         #expect(outcome == .failed(.emptyResponse))
     }
 
@@ -306,7 +323,8 @@ struct EnhancementRequestTests {
     @Test func cancellationStopsAHungProvider() async throws {
         let client = FakeEnhancementClient([.hang])
         let deadline = Date().addingTimeInterval(0.1)
-        let outcome = await EnhancementExecutor(client: client).run(try request("hello there friend"), isCancelled: { Date() > deadline })
+        let outcome = await EnhancementExecutor(client: client).run(
+            try request("hello there friend"), isCancelled: { Date() > deadline })
         #expect(outcome == .cancelled)
     }
 
@@ -354,7 +372,8 @@ struct EnhancementRequestTests {
         #expect(!cleaned.localizedCaseInsensitiveContains("new line"))
         #expect(cleaned.contains("\n"))
 
-        let preferences = TextCleanupPreferences(formatsText: false, punctuation: .removeTrailingPeriod, lowercases: true)
+        let preferences = TextCleanupPreferences(
+            formatsText: false, punctuation: .removeTrailingPeriod, lowercases: true)
         let pasted = preferences.applyPreferences(to: cleaned)
         #expect(pasted == pasted.lowercased())
 
@@ -436,7 +455,7 @@ struct EnhancementRequestTests {
             .failed(.providerUnreachable(.ollama)),
             .failed(.timeout),
             .failed(.network),
-            .rejected(.languageChanged)
+            .rejected(.languageChanged),
         ]
         for outcome in outcomes {
             #expect(notifier.report(outcome, purpose: .manual), "\(outcome)")
@@ -452,8 +471,8 @@ struct EnhancementRequestTests {
     }
 }
 
-private extension EnhancementOutcome {
-    var duration: TimeInterval? {
+extension EnhancementOutcome {
+    fileprivate var duration: TimeInterval? {
         if case .enhanced(_, let duration) = self { return duration }
         return nil
     }
@@ -471,6 +490,8 @@ struct EmailTemplateLanguageTests {
         let email = "היי דנה,\n\nרציתי לעדכן שהפגישה עברה ליום חמישי בשעה 15:00.\n\nתודה"
         #expect(EnhancementLanguageGuard.rejection(original: dictated, enhanced: email, policy: .preserveScript) == nil)
         let arabic = "مرحبا دانا، تم نقل الاجتماع إلى يوم الخميس الساعة الثالثة. شكرا"
-        #expect(EnhancementLanguageGuard.rejection(original: dictated, enhanced: arabic, policy: .preserveScript) == .languageChanged)
+        #expect(
+            EnhancementLanguageGuard.rejection(original: dictated, enhanced: arabic, policy: .preserveScript)
+                == .languageChanged)
     }
 }

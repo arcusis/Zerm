@@ -55,9 +55,10 @@ struct InfoTip: View {
                         }
                         .font(.callout.weight(.medium))
                     }
-                    .simultaneousGesture(TapGesture().onEnded {
-                        isShowingTip = false
-                    })
+                    .simultaneousGesture(
+                        TapGesture().onEnded {
+                            isShowingTip = false
+                        })
                 }
             }
             .frame(width: width, alignment: .leading)

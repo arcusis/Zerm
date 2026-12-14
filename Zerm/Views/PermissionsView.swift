@@ -1,8 +1,8 @@
-import SwiftUI
 import AVFoundation
 import Cocoa
 import KeyboardShortcuts
 import ScreenCaptureKit
+import SwiftUI
 
 class PermissionManager: ObservableObject {
     @Published var audioPermissionStatus = AVCaptureDevice.authorizationStatus(for: .audio)
@@ -207,12 +207,15 @@ struct PermissionCard: View {
 
             Spacer(minLength: 8)
 
-            Label(isGranted ? "Granted" : (statusTitle ?? "Blocked"), systemImage: isGranted ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                .font(.caption.weight(.medium))
-                .foregroundStyle(isGranted ? Color.green : Color.orange)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background((isGranted ? Color.green : Color.orange).opacity(0.1), in: Capsule())
+            Label(
+                isGranted ? "Granted" : (statusTitle ?? "Blocked"),
+                systemImage: isGranted ? "checkmark.circle.fill" : "exclamationmark.circle.fill"
+            )
+            .font(.caption.weight(.medium))
+            .foregroundStyle(isGranted ? Color.green : Color.orange)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background((isGranted ? Color.green : Color.orange).opacity(0.1), in: Capsule())
 
             if !isGranted {
                 Button(buttonTitle, action: buttonAction)
@@ -230,7 +233,7 @@ struct PermissionCard: View {
 struct PermissionsView: View {
     @EnvironmentObject private var hotkeyManager: HotkeyManager
     @StateObject private var permissionManager = PermissionManager()
-    
+
     var body: some View {
         ScrollView {
             VStack(spacing: 32) {
@@ -240,7 +243,7 @@ struct PermissionsView: View {
                     title: String(localized: "App Permissions"),
                     description: String(localized: "Zerm requires the following permissions to function properly")
                 )
-                
+
                 // Permission Cards
                 HStack {
                     Spacer()
@@ -298,7 +301,10 @@ struct PermissionsView: View {
                 statusTitle: permissionManager.audioPermissionStatus == .notDetermined ? "Not requested" : nil,
                 buttonTitle: "Open System Settings",
                 buttonAction: { openPrivacySettings("Privacy_Microphone") },
-                infoTipMessage: String(localized: "The one permission Zerm cannot work without — no microphone access means no audio to transcribe. macOS only asks once, so if you declined the first time you have to grant it in System Settings under Privacy & Security › Microphone."),
+                infoTipMessage: String(
+                    localized:
+                        "The one permission Zerm cannot work without — no microphone access means no audio to transcribe. macOS only asks once, so if you declined the first time you have to grant it in System Settings under Privacy & Security › Microphone."
+                ),
                 infoTipLink: Links.docString(.permissions)
             )
         case .accessibility:
@@ -307,7 +313,10 @@ struct PermissionsView: View {
                 description: "Allow Zerm to paste transcribed text directly at your cursor position",
                 isGranted: isGranted(permission), buttonTitle: "Open System Settings",
                 buttonAction: { permissionManager.openAccessibilitySettings(promptIfNeeded: true) },
-                infoTipMessage: String(localized: "Zerm uses Accessibility permissions to paste the transcribed text directly into other applications at your cursor's position. This allows for a seamless dictation experience across your Mac. After enabling Zerm in System Settings, use the refresh button — if it stays red, fully quit Zerm (Cmd+Q) and reopen."),
+                infoTipMessage: String(
+                    localized:
+                        "Zerm uses Accessibility permissions to paste the transcribed text directly into other applications at your cursor's position. This allows for a seamless dictation experience across your Mac. After enabling Zerm in System Settings, use the refresh button — if it stays red, fully quit Zerm (Cmd+Q) and reopen."
+                ),
                 infoTipLink: Links.docString(.permissions)
             )
         case .keyboardMonitoring:
@@ -320,7 +329,10 @@ struct PermissionsView: View {
                 isGranted: isGranted(permission),
                 buttonTitle: "Open System Settings",
                 buttonAction: { permissionManager.openAccessibilitySettings(promptIfNeeded: true) },
-                infoTipMessage: String(localized: "Global keyboard monitoring lets push-to-talk receive key releases while another app is active. Zerm also checks key state locally to stop recordings if a release event is missed."),
+                infoTipMessage: String(
+                    localized:
+                        "Global keyboard monitoring lets push-to-talk receive key releases while another app is active. Zerm also checks key state locally to stop recordings if a release event is missed."
+                ),
                 infoTipLink: Links.docString(.permissions)
             )
         case .screenRecording:
@@ -331,12 +343,19 @@ struct PermissionsView: View {
                     : "Allow Zerm to understand context from your screen for transcript Enhancement",
                 isGranted: isGranted(permission),
                 statusTitle: permissionManager.screenRecordingNeedsRelaunch ? "Relaunch required" : nil,
-                buttonTitle: permissionManager.screenRecordingNeedsRelaunch ? "Quit Zerm to Finish" : "Open System Settings",
+                buttonTitle: permissionManager.screenRecordingNeedsRelaunch
+                    ? "Quit Zerm to Finish" : "Open System Settings",
                 buttonAction: {
-                    if permissionManager.screenRecordingNeedsRelaunch { NSApp.terminate(nil) }
-                    else { permissionManager.requestScreenRecordingPermission() }
+                    if permissionManager.screenRecordingNeedsRelaunch {
+                        NSApp.terminate(nil)
+                    } else {
+                        permissionManager.requestScreenRecordingPermission()
+                    }
                 },
-                infoTipMessage: String(localized: "Zerm can read on-screen text when Screen Context is enabled. Zerm does not save that captured text to disk, but enhancement requests can send it to your configured enhancement provider. Choose an on-device provider to keep it on your Mac. After enabling Screen Recording, fully quit and reopen Zerm if this check stays red."),
+                infoTipMessage: String(
+                    localized:
+                        "Zerm can read on-screen text when Screen Context is enabled. Zerm does not save that captured text to disk, but enhancement requests can send it to your configured enhancement provider. Choose an on-device provider to keep it on your Mac. After enabling Screen Recording, fully quit and reopen Zerm if this check stays red."
+                ),
                 infoTipLink: Links.docString(.contextualAwareness)
             )
         case .shortcut:
@@ -350,7 +369,10 @@ struct PermissionsView: View {
                         userInfo: ["destination": "Settings"]
                     )
                 },
-                infoTipMessage: String(localized: "Not a macOS permission — this is simply whether you have picked a key to start dictation with. Without one there is no way to open the recorder except from the menu bar. Configure Shortcut takes you to the Settings pane where you choose it."),
+                infoTipMessage: String(
+                    localized:
+                        "Not a macOS permission — this is simply whether you have picked a key to start dictation with. Without one there is no way to open the recorder except from the menu bar. Configure Shortcut takes you to the Settings pane where you choose it."
+                ),
                 infoTipLink: Links.docString(.shortcuts)
             )
         }
@@ -371,4 +393,4 @@ struct PermissionsView: View {
 
 #Preview {
     PermissionsView()
-} 
+}

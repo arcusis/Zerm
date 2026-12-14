@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import Zerm
 
 struct UsageStatsTests {
@@ -8,9 +9,10 @@ struct UsageStatsTests {
         calendar.timeZone = try #require(TimeZone(identifier: "America/New_York"))
         let first = try #require(calendar.date(from: DateComponents(year: 2026, month: 3, day: 8)))
         let second = try #require(calendar.date(byAdding: .day, value: 1, to: first))
-        let series = UsageChartSeries(buckets: [first, second].map {
-            UsageBucket(start: $0, totals: UsageTotals(sessions: 1, words: 19384, recordedSeconds: 6200))
-        }, unit: .day, calendar: calendar)
+        let series = UsageChartSeries(
+            buckets: [first, second].map {
+                UsageBucket(start: $0, totals: UsageTotals(sessions: 1, words: 19384, recordedSeconds: 6200))
+            }, unit: .day, calendar: calendar)
         #expect(series.labelDates == series.centers)
         #expect(series.center(for: first) == first.addingTimeInterval(11.5 * 3600))
         #expect(series.start(containing: second.addingTimeInterval(-1)) == first)
@@ -19,7 +21,6 @@ struct UsageStatsTests {
         #expect(series.rateTicks == [160, 170, 180, 190, 200])
         #expect(UsageChartSeries.empty.labelDates.isEmpty)
     }
-
 
     /// Fixed zone so the midnight boundary is the same wherever the suite runs.
     private static var calendar: Calendar {
@@ -113,7 +114,8 @@ struct UsageStatsTests {
         let days = wordsByAge.map { age, words in
             UsageDay(
                 day: Self.calendar.date(byAdding: .day, value: -age, to: Self.date(2026, 3, 15))!,
-                totals: .session(words: words, recordedSeconds: 60, transcribeSeconds: 1, enhanceSeconds: 0, wasEnhanced: false)
+                totals: .session(
+                    words: words, recordedSeconds: 60, transcribeSeconds: 1, enhanceSeconds: 0, wasEnhanced: false)
             )
         }
 
@@ -138,10 +140,13 @@ struct UsageStatsTests {
 
     @Test func rangeTotalsAreEmptyWhenNothingFallsInside() {
         let today = Self.date(2026, 3, 15)
-        let days = [UsageDay(
-            day: Self.date(2025, 1, 1),
-            totals: .session(words: 500, recordedSeconds: 60, transcribeSeconds: 1, enhanceSeconds: 0, wasEnhanced: false)
-        )]
+        let days = [
+            UsageDay(
+                day: Self.date(2025, 1, 1),
+                totals: .session(
+                    words: 500, recordedSeconds: 60, transcribeSeconds: 1, enhanceSeconds: 0, wasEnhanced: false)
+            )
+        ]
 
         #expect(Self.rangeTotals(.week, days: days, today: today) == UsageTotals())
         #expect(Self.rangeTotals(.month, days: days, today: today) == UsageTotals())
@@ -155,7 +160,7 @@ struct UsageStatsTests {
         let activeDays: Set<Date> = [
             Self.date(2026, 3, 15),
             Self.date(2026, 3, 14),
-            Self.date(2026, 3, 13)
+            Self.date(2026, 3, 13),
         ]
 
         #expect(UsageStatsService.currentStreak(activeDays: activeDays, today: today, calendar: Self.calendar) == 3)
@@ -168,7 +173,7 @@ struct UsageStatsTests {
             Self.date(2026, 3, 14),
             // 13th missed
             Self.date(2026, 3, 12),
-            Self.date(2026, 3, 11)
+            Self.date(2026, 3, 11),
         ]
 
         #expect(UsageStatsService.currentStreak(activeDays: activeDays, today: today, calendar: Self.calendar) == 2)
@@ -178,7 +183,7 @@ struct UsageStatsTests {
         let today = Self.date(2026, 3, 15, 9, 0)
         let activeDays: Set<Date> = [
             Self.date(2026, 3, 14),
-            Self.date(2026, 3, 13)
+            Self.date(2026, 3, 13),
         ]
 
         #expect(UsageStatsService.currentStreak(activeDays: activeDays, today: today, calendar: Self.calendar) == 2)
@@ -188,7 +193,7 @@ struct UsageStatsTests {
         let today = Self.date(2026, 3, 15)
         let activeDays: Set<Date> = [
             Self.date(2026, 3, 13),
-            Self.date(2026, 3, 12)
+            Self.date(2026, 3, 12),
         ]
 
         #expect(UsageStatsService.currentStreak(activeDays: activeDays, today: today, calendar: Self.calendar) == 0)
@@ -203,7 +208,7 @@ struct UsageStatsTests {
             Self.date(2026, 3, 4),
             // gap
             Self.date(2026, 3, 10),
-            Self.date(2026, 3, 11)
+            Self.date(2026, 3, 11),
         ]
 
         #expect(UsageStatsService.longestStreak(activeDays: activeDays, calendar: Self.calendar) == 4)

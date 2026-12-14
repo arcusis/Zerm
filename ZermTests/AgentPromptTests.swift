@@ -1,6 +1,7 @@
-import Foundation
 import CoreFoundation
+import Foundation
 import Testing
+
 @testable import Zerm
 
 struct AgentPromptTests {
@@ -15,8 +16,10 @@ struct AgentPromptTests {
     @Test func rejectsLostOrInventedInstructions() {
         let task = "fix the bug in src/a.ts do not push --force"
         #expect(AgentPrompt.accepts("fix bug in src/a.ts do not push --force", for: task))
-        for bad in ["fix bug", "fix bug in src/a.ts do push --force", "fix bug in src/b.ts do not push --force",
-                    "commit now", "fix bug in src/a.ts do not push", "fix bug in src/a.ts do not push --force!"] {
+        for bad in [
+            "fix bug", "fix bug in src/a.ts do push --force", "fix bug in src/b.ts do not push --force",
+            "commit now", "fix bug in src/a.ts do not push", "fix bug in src/a.ts do not push --force!",
+        ] {
             #expect(!AgentPrompt.accepts(bad, for: task))
         }
         #expect(!AgentPrompt.accepts("delete b", for: "delete a b"))
@@ -35,9 +38,15 @@ struct AgentPromptTests {
 
     @Test func vocabularyUsesContextAndProtectsLiterals() {
         let terms = ["Arcusis", "Zerem", "PowerMode"]
-        #expect(DictationVocabulary.correct("arcusis uses power mode", terms: terms, coding: false) == "Arcusis uses PowerMode")
-        #expect(DictationVocabulary.correct("Anthropic cloud code agent uses A P I", terms: [], coding: true) == "Anthropic Claude Code agent uses API")
-        #expect(DictationVocabulary.correct("cloud code for video codecs", terms: [], coding: true) == "cloud code for video codecs")
+        #expect(
+            DictationVocabulary.correct("arcusis uses power mode", terms: terms, coding: false)
+                == "Arcusis uses PowerMode")
+        #expect(
+            DictationVocabulary.correct("Anthropic cloud code agent uses A P I", terms: [], coding: true)
+                == "Anthropic Claude Code agent uses API")
+        #expect(
+            DictationVocabulary.correct("cloud code for video codecs", terms: [], coding: true)
+                == "cloud code for video codecs")
         #expect(DictationVocabulary.correct("OpenAI codecs", terms: [], coding: true) == "OpenAI Codex")
         let literal = "https://arcusis.com/a_b `arcusis` src/zerem.swift \"power mode\""
         #expect(DictationVocabulary.correct(literal, terms: terms, coding: true) == literal)
@@ -88,7 +97,9 @@ struct PowerModeAgentTests {
             guard let port = CFMessagePortCreateRemote(nil, name as CFString) else { return nil }
             var data: Unmanaged<CFData>?
             let input = Data(#"{"action":"list"}"#.utf8)
-            guard CFMessagePortSendRequest(port, 1, input as CFData, 2, 5, CFRunLoopMode.defaultMode.rawValue, &data) == kCFMessagePortSuccess
+            guard
+                CFMessagePortSendRequest(port, 1, input as CFData, 2, 5, CFRunLoopMode.defaultMode.rawValue, &data)
+                    == kCFMessagePortSuccess
             else { return nil }
             return data?.takeRetainedValue() as Data?
         }.value
@@ -100,36 +111,52 @@ struct PowerModeAgentTests {
     }
 
     @Test func scopedCreateAndUpdate() throws {
-        let create = try PowerModeAgent.decode(Data(#"{"action":"create","name":"Code","apps":["com.apple.dt.Xcode"],"tokenEfficiency":true,"output":"instantRefine"}"#.utf8))
+        let create = try PowerModeAgent.decode(
+            Data(
+                #"{"action":"create","name":"Code","apps":["com.apple.dt.Xcode"],"tokenEfficiency":true,"output":"instantRefine"}"#
+                    .utf8))
         var mode = try PowerModeAgent.proposal(create, existing: nil, installed: [])
         #expect(mode.tokenEfficiency && mode.outputMode == .instantRefine)
         #expect(mode.contextAwareness == false && mode.selectedAIProvider == AIProvider.localLLM.rawValue)
         mode.selectedLanguage = "he"
         let change = PowerModeAgent.Request(action: .update, id: mode.id, enabled: false)
         let edited = try PowerModeAgent.proposal(change, existing: mode, installed: [])
-        #expect(!edited.isEnabled && edited.selectedLanguage == "he" && edited.appConfigs?.first?.bundleIdentifier == "com.apple.dt.Xcode")
-        #expect(throws: PowerModeAgent.Failure.unknownMode) { try PowerModeAgent.proposal(change, existing: nil, installed: []) }
+        #expect(
+            !edited.isEnabled && edited.selectedLanguage == "he"
+                && edited.appConfigs?.first?.bundleIdentifier == "com.apple.dt.Xcode")
+        #expect(throws: PowerModeAgent.Failure.unknownMode) {
+            try PowerModeAgent.proposal(change, existing: nil, installed: [])
+        }
     }
 
     @Test func editsIndividualTriggersWithoutLosingOtherSettings() throws {
         let editor = AppConfig(bundleIdentifier: "com.example.Editor", appName: "My Editor")
         let site = URLConfig(url: "https://www.Example.com/docs/")
         let privateSite = URLConfig(url: "https://example.com/?token=private")
-        let mode = PowerModeConfig(name: "Code", emoji: "C", appConfigs: [editor],
-                                   urlConfigs: [site, privateSite], selectedLanguage: "he")
-        let data = Data(#"{"action":"update","id":"\#(mode.id)","addApps":["com.apple.dt.Xcode"],"addWebsites":["https://www.GitHub.com/Arcusis/"]}"#.utf8)
+        let mode = PowerModeConfig(
+            name: "Code", emoji: "C", appConfigs: [editor],
+            urlConfigs: [site, privateSite], selectedLanguage: "he")
+        let data = Data(
+            #"{"action":"update","id":"\#(mode.id)","addApps":["com.apple.dt.Xcode"],"addWebsites":["https://www.GitHub.com/Arcusis/"]}"#
+                .utf8)
         let added = try PowerModeAgent.proposal(PowerModeAgent.decode(data), existing: mode, installed: [])
         #expect(added.appConfigs?.first == editor)
         #expect(added.urlConfigs?.first == site)
         #expect(added.selectedLanguage == "he")
         #expect(PowerModeAgent.Summary(added).websites == ["example.com/docs", "github.com/arcusis"])
         #expect(PowerModeManager.configuration(forApp: "com.apple.dt.Xcode", in: [added])?.id == mode.id)
-        #expect(PowerModeManager.configuration(forURL: "https://github.com/Arcusis/Zerm?tab=code", in: [added])?.id == mode.id)
-        for wrong in ["https://notgithub.com/arcusis", "https://github.com/arcusis2", "https://other.org/?next=github.com/arcusis"] {
+        #expect(
+            PowerModeManager.configuration(forURL: "https://github.com/Arcusis/Zerm?tab=code", in: [added])?.id
+                == mode.id)
+        for wrong in [
+            "https://notgithub.com/arcusis", "https://github.com/arcusis2",
+            "https://other.org/?next=github.com/arcusis",
+        ] {
             #expect(PowerModeManager.configuration(forURL: wrong, in: [added]) == nil)
         }
-        let edit = PowerModeAgent.Request(action: .update, id: mode.id, removeApps: ["com.apple.dt.Xcode"],
-                                          removeWebsites: ["github.com/arcusis"])
+        let edit = PowerModeAgent.Request(
+            action: .update, id: mode.id, removeApps: ["com.apple.dt.Xcode"],
+            removeWebsites: ["github.com/arcusis"])
         let removed = try PowerModeAgent.proposal(edit, existing: added, installed: [])
         #expect(removed.appConfigs == [editor])
         #expect(removed.urlConfigs == [site, privateSite])
@@ -145,7 +172,8 @@ struct PowerModeAgentTests {
         let host = "test-\(UUID().uuidString.lowercased()).example.org"
         manager.addConfiguration(mode)
         defer { manager.removeConfiguration(with: mode.id) }
-        let add = PowerModeAgent.Request(action: .update, id: mode.id, addApps: ["org.example.BridgeTest"], addWebsites: [host])
+        let add = PowerModeAgent.Request(
+            action: .update, id: mode.id, addApps: ["org.example.BridgeTest"], addWebsites: [host])
         let updated = try PowerModeAgent.proposal(add, existing: mode, installed: [])
         let validator = PowerModeValidator(powerModeManager: manager)
         #expect(validator.validateForSave(config: updated, mode: .edit(mode)).isEmpty)
@@ -154,35 +182,45 @@ struct PowerModeAgentTests {
         let saved = try JSONDecoder().decode([PowerModeConfig].self, from: data)
         #expect(PowerModeManager.configuration(forURL: host, in: saved)?.id == mode.id)
         #expect(PowerModeManager.configuration(forApp: "org.example.BridgeTest", in: saved)?.id == mode.id)
-        let remove = PowerModeAgent.Request(action: .update, id: mode.id, removeApps: ["org.example.BridgeTest"], removeWebsites: [host])
+        let remove = PowerModeAgent.Request(
+            action: .update, id: mode.id, removeApps: ["org.example.BridgeTest"], removeWebsites: [host])
         manager.updateConfiguration(try PowerModeAgent.proposal(remove, existing: updated, installed: []))
         #expect(manager.getConfigurationForURL(host) == nil)
         #expect(manager.getConfigurationForApp("org.example.BridgeTest") == nil)
     }
 
     @Test func refusesConflictingEditsAndSensitiveWebsites() {
-        for bad in ["*", "https://user:pass@example.com", "file:///tmp", "https://example.org/?key=secret",
-                    "https://example.org/#secret", "bad host", "www.com", "https://example.org:99999"] {
+        for bad in [
+            "*", "https://user:pass@example.com", "file:///tmp", "https://example.org/?key=secret",
+            "https://example.org/#secret", "bad host", "www.com", "https://example.org:99999",
+        ] {
             #expect(URLConfig.website(bad) == nil)
         }
         let mode = PowerModeConfig(name: "Code", emoji: "C")
-        let edit = PowerModeAgent.Request(action: .update, id: mode.id, addWebsites: ["www.github.com"],
-                                          removeWebsites: ["https://github.com/"])
+        let edit = PowerModeAgent.Request(
+            action: .update, id: mode.id, addWebsites: ["www.github.com"],
+            removeWebsites: ["https://github.com/"])
         #expect(throws: PowerModeAgent.Failure.conflictingTriggers) {
             try PowerModeAgent.proposal(edit, existing: mode, installed: [])
         }
     }
 
     @Test func rejectsUnsupportedAndSensitiveChanges() {
-        for input in [#"{"action":"delete"}"#, #"{"action":"update"}"#, #"{"action":"list","id":null}"#,
-                      #"{"action":"create","autoSendKey":"enter"}"#, #"{"action":"create","contextAwareness":true}"#,
-                      #"{"action":"create","apiKey":"fake"}"#, String(repeating: "x", count: 8193)] {
+        for input in [
+            #"{"action":"delete"}"#, #"{"action":"update"}"#, #"{"action":"list","id":null}"#,
+            #"{"action":"create","autoSendKey":"enter"}"#, #"{"action":"create","contextAwareness":true}"#,
+            #"{"action":"create","apiKey":"fake"}"#, String(repeating: "x", count: 8193),
+        ] {
             #expect(throws: PowerModeAgent.Failure.invalidRequest) { try PowerModeAgent.decode(Data(input.utf8)) }
         }
         let invalid = PowerModeAgent.Request(action: .create, name: "Code", apps: ["*"])
-        #expect(throws: PowerModeAgent.Failure.invalidApp) { try PowerModeAgent.proposal(invalid, existing: nil, installed: []) }
+        #expect(throws: PowerModeAgent.Failure.invalidApp) {
+            try PowerModeAgent.proposal(invalid, existing: nil, installed: [])
+        }
         let missing = PowerModeAgent.Request(action: .create, name: "Code", localModel: "absent")
-        #expect(throws: PowerModeAgent.Failure.missingModel) { try PowerModeAgent.proposal(missing, existing: nil, installed: []) }
+        #expect(throws: PowerModeAgent.Failure.missingModel) {
+            try PowerModeAgent.proposal(missing, existing: nil, installed: [])
+        }
     }
 }
 
@@ -200,9 +238,11 @@ struct RealtimeSpeechTests {
     }
 
     @Test func malformedOrIncompleteEventsFailClosed() {
-        for event in [#"{"type":"error"}"#, #"{"type":"response.output_audio.delta","delta":"!"}"#,
-                      #"{"type":"response.done","response":{"status":"incomplete"}}"#,
-                      #"{"type":"response.done","response":{"status":"completed"}}"#] {
+        for event in [
+            #"{"type":"error"}"#, #"{"type":"response.output_audio.delta","delta":"!"}"#,
+            #"{"type":"response.done","response":{"status":"incomplete"}}"#,
+            #"{"type":"response.done","response":{"status":"completed"}}"#,
+        ] {
             var stream = OpenAIRealtimeSpeech.Stream()
             #expect(throws: TTSError.self) { try stream.receive(Data(event.utf8)) }
         }
