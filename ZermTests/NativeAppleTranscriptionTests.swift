@@ -66,15 +66,9 @@ struct NativeAppleTranscriptionTests {
     }
 
     @Test func resultTimeoutCancelsTheUnderlyingStreamTask() async {
-        let cancellation = CancellationProbe()
         let resultTask = Task<String, Error> {
-            do {
-                try await Task.sleep(for: .seconds(60))
-                return "unexpected"
-            } catch {
-                await cancellation.markCancelled()
-                throw error
-            }
+            try await Task.sleep(for: .seconds(5))
+            return "unexpected"
         }
 
         do {
@@ -92,18 +86,15 @@ struct NativeAppleTranscriptionTests {
             Issue.record("Unexpected Native Apple timeout error: \(error.localizedDescription)")
         }
 
-        for _ in 0..<20 {
-            if await cancellation.value { break }
-            await Task.yield()
+        // The timeout can resume the caller before the stream processes cancellation.
+        // Join the task so a missed cancellation produces a bounded failure.
+        guard case .failure(let error) = await resultTask.result else {
+            Issue.record("The underlying result stream completed instead of being cancelled")
+            return
         }
-        let underlyingTaskWasCancelled = await cancellation.value
-        #expect(underlyingTaskWasCancelled)
+        #expect(error is CancellationError)
+        #expect(resultTask.isCancelled)
     }
-}
-
-private actor CancellationProbe {
-    private(set) var value = false
-    func markCancelled() { value = true }
 }
 
 /// Dictation passes base language codes, which must reach Apple Speech as a locale of that
