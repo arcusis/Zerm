@@ -41,26 +41,14 @@ final class CoreAudioRecorder: @unchecked Sendable {
     private var resampleLastSample: Float32 = 0
     private var hasResampleHistory = false
 
-    // Audio metering (thread-safe)
-    private let meterLock = NSLock()
-    private var _averagePower: Float = -160.0
-    private var _peakPower: Float = -160.0
+    private let meter = RecorderMeter()
     /// Monotonic timestamp of the last successful input callback. Lets the engine
     /// detect a silently-dropped capture: if the audio unit dies (device removed,
     /// render error) the callback stops firing while `isRecording` stays true.
     private let lastInputUptimeNanos = ManagedAtomic<UInt64>(0)
 
-    var averagePower: Float {
-        meterLock.lock()
-        defer { meterLock.unlock() }
-        return _averagePower
-    }
-
-    var peakPower: Float {
-        meterLock.lock()
-        defer { meterLock.unlock() }
-        return _peakPower
-    }
+    var averagePower: Float { meter.average }
+    var peakPower: Float { meter.peak }
 
     /// Seconds since the last input callback fired, or `nil` if none has yet.
     /// A value that keeps climbing while recording means the capture has stalled.
@@ -103,9 +91,7 @@ final class CoreAudioRecorder: @unchecked Sendable {
     private var handoffMetadata: UnsafeMutablePointer<RealtimeSlotMetadata>?
     private var handoffSamplesPerSlot = 0
 
-    // Per-session capture diagnostics. The real-time callback only touches the
-    // atomics; the session dB accumulation rides the meterLock section that is
-    // already taken on every callback.
+    // The real-time callback only updates atomic counters.
     private let statCallbacks = ManagedAtomic<UInt64>(0)
     private let statFramesRendered = ManagedAtomic<UInt64>(0)
     private let statFramesWritten = ManagedAtomic<UInt64>(0)
@@ -114,9 +100,6 @@ final class CoreAudioRecorder: @unchecked Sendable {
     private let statWriteErrors = ManagedAtomic<UInt64>(0)
     private let statLastRenderStatus = ManagedAtomic<Int32>(0)
     private let statLastWriteStatus = ManagedAtomic<Int32>(0)
-    private var _sessionPeakDb: Float = -160.0
-    private var _sessionAvgDbSum: Double = 0
-    private var _sessionMeterCount: UInt64 = 0
     private var sessionStartDate: Date?
 
     /// Called on the audio thread with raw PCM data (16-bit, 16kHz, mono) for streaming.
@@ -335,10 +318,7 @@ final class CoreAudioRecorder: @unchecked Sendable {
         recordingURL = nil
 
         // Reset meters
-        meterLock.lock()
-        _averagePower = -160.0
-        _peakPower = -160.0
-        meterLock.unlock()
+        meter.resetLevels()
         lastInputUptimeNanos.store(0, ordering: .relaxed)
     }
 
@@ -1029,7 +1009,12 @@ final class CoreAudioRecorder: @unchecked Sendable {
                     mData: handoffSamples.advanced(by: slot * handoffSamplesPerSlot)
                 )
             )
-            calculateMeters(from: &bufferList, frameCount: metadata.frames)
+            let input = bufferList.mBuffers
+            meter.measure(
+                UnsafeBufferPointer(
+                    start: input.mData?.assumingMemoryBound(to: Float.self),
+                    count: Int(input.mDataByteSize) / MemoryLayout<Float>.stride
+                ))
             convertAndWriteToFile(
                 inputBuffer: &bufferList,
                 frameCount: metadata.frames,
@@ -1097,42 +1082,6 @@ final class CoreAudioRecorder: @unchecked Sendable {
                 dropSourceSampleTimeBits: pendingDropSourceSampleTimeBits.exchange(
                     UInt64.max, ordering: .acquiringAndReleasing)
             ))
-    }
-
-    private func calculateMeters(from bufferList: inout AudioBufferList, frameCount: UInt32) {
-        guard let data = bufferList.mBuffers.mData else { return }
-        guard frameCount > 0 else { return }
-
-        let samples = data.assumingMemoryBound(to: Float32.self)
-        let channelCount = Int(deviceFormat.mChannelsPerFrame)
-        let totalSamples = Int(frameCount) * channelCount
-
-        guard totalSamples > 0 else { return }
-
-        var sum: Float = 0.0
-        var peak: Float = 0.0
-
-        for i in 0..<totalSamples {
-            let sample = abs(samples[i])
-            sum += sample * sample
-            if sample > peak {
-                peak = sample
-            }
-        }
-
-        let rms = sqrt(sum / Float(totalSamples))
-        let avgDb = 20.0 * log10(max(rms, 0.000001))
-        let peakDb = 20.0 * log10(max(peak, 0.000001))
-
-        meterLock.lock()
-        _averagePower = avgDb
-        _peakPower = peakDb
-        if peakDb > _sessionPeakDb {
-            _sessionPeakDb = peakDb
-        }
-        _sessionAvgDbSum += Double(avgDb)
-        _sessionMeterCount += 1
-        meterLock.unlock()
     }
 
     private func convertAndWriteToFile(
@@ -1256,21 +1205,14 @@ final class CoreAudioRecorder: @unchecked Sendable {
         statWriteErrors.store(0, ordering: .relaxed)
         statLastRenderStatus.store(0, ordering: .relaxed)
         statLastWriteStatus.store(0, ordering: .relaxed)
-        meterLock.lock()
-        _sessionPeakDb = -160.0
-        _sessionAvgDbSum = 0
-        _sessionMeterCount = 0
-        meterLock.unlock()
+        meter.resetSession()
         sessionStartDate = Date()
     }
 
     /// Snapshot of the current session's capture counters, safe to call from
     /// any non-realtime thread.
     func debugSessionStats() -> String {
-        meterLock.lock()
-        let peak = _sessionPeakDb
-        let avg = _sessionMeterCount > 0 ? Float(_sessionAvgDbSum / Double(_sessionMeterCount)) : -160.0
-        meterLock.unlock()
+        let (peak, avg) = meter.session
         return "callbacks=\(statCallbacks.load(ordering: .relaxed)) "
             + "framesIn=\(statFramesRendered.load(ordering: .relaxed)) "
             + "framesOut=\(statFramesWritten.load(ordering: .relaxed)) "
@@ -1318,65 +1260,6 @@ final class CoreAudioRecorder: @unchecked Sendable {
             logger.notice(
                 "🎙️ Buffer size: \(bufferSize, privacy: .public) frames, ~latency: \(String(format: "%.1f", latencyMs), privacy: .public)ms"
             )
-        }
-    }
-}
-
-// MARK: - Error Types
-
-enum CoreAudioRecorderError: LocalizedError {
-    case audioUnitNotFound
-    case audioUnitNotInitialized
-    case deviceNotAvailable
-    case invalidDeviceFormat(sampleRate: Double, channels: UInt32)
-    case failedToCreateAudioUnit(status: OSStatus)
-    case failedToEnableInput(status: OSStatus)
-    case failedToDisableOutput(status: OSStatus)
-    case failedToSetDevice(status: OSStatus)
-    case failedToGetDeviceFormat(status: OSStatus)
-    case failedToSetFormat(status: OSStatus)
-    case failedToSetCallback(status: OSStatus)
-    case failedToCreateFile(status: OSStatus)
-    case failedToSetFileFormat(status: OSStatus)
-    case failedToWriteFile(status: OSStatus)
-    case failedToInitialize(status: OSStatus)
-    case failedToStart(status: OSStatus)
-
-    var errorDescription: String? {
-        switch self {
-        case .audioUnitNotFound:
-            return String(localized: "HAL Output AudioUnit not found")
-        case .audioUnitNotInitialized:
-            return String(localized: "AudioUnit not initialized")
-        case .deviceNotAvailable:
-            return String(localized: "Audio device is no longer available")
-        case .invalidDeviceFormat(let sampleRate, let channels):
-            return String(
-                localized: "Audio device reported invalid format (rate=\(Int(sampleRate)), channels=\(Int(channels)))")
-        case .failedToCreateAudioUnit(let status):
-            return String(localized: "Failed to create AudioUnit: \(Int(status))")
-        case .failedToEnableInput(let status):
-            return String(localized: "Failed to enable input: \(Int(status))")
-        case .failedToDisableOutput(let status):
-            return String(localized: "Failed to disable output: \(Int(status))")
-        case .failedToSetDevice(let status):
-            return String(localized: "Failed to set input device: \(Int(status))")
-        case .failedToGetDeviceFormat(let status):
-            return String(localized: "Failed to get device format: \(Int(status))")
-        case .failedToSetFormat(let status):
-            return String(localized: "Failed to set audio format: \(Int(status))")
-        case .failedToSetCallback(let status):
-            return String(localized: "Failed to set input callback: \(Int(status))")
-        case .failedToCreateFile(let status):
-            return String(localized: "Failed to create audio file: \(Int(status))")
-        case .failedToSetFileFormat(let status):
-            return String(localized: "Failed to set file format: \(Int(status))")
-        case .failedToWriteFile(let status):
-            return String(localized: "The microphone audio file could not be written (status \(Int(status))).")
-        case .failedToInitialize(let status):
-            return String(localized: "Failed to initialize AudioUnit: \(Int(status))")
-        case .failedToStart(let status):
-            return String(localized: "Failed to start AudioUnit: \(Int(status))")
         }
     }
 }
