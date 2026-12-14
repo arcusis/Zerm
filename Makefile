@@ -27,13 +27,14 @@ DEV_BUNDLE_SUFFIX := .dev
 DEV_DERIVED_DATA := $(CURDIR)/.dev-build
 DEV_APP := $(DEV_DERIVED_DATA)/Zerm Dev.app
 
-.PHONY: all clean whisper sherpa llama setup build test dev-app local check healthcheck help dev run install reset-permissions release site
+.PHONY: all clean whisper sherpa llama setup build test dev-app local check healthcheck help dev run install reset-permissions release site test-tools
 
 # Default target
 all: check build
 
 # Development workflow
-dev: build run
+dev: dev-app
+	@open "$(DEV_APP)"
 
 # Prerequisites
 check:
@@ -58,17 +59,17 @@ CHECK_NO_HOME_PATHS = if find "$(1)" -type f \( -perm -u+x -o -name '*.a' \) -ex
 
 # Build process
 whisper:
-	@mkdir -p $(DEPS_DIR)
-	@if [ "$$(cat "$(FRAMEWORK_PATH)/$(PIN_STAMP)" 2>/dev/null)" != "$(WHISPER_COMMIT)" ]; then \
+	@mkdir -p "$(DEPS_DIR)"
+	@set -e; if [ "$$(cat "$(FRAMEWORK_PATH)/$(PIN_STAMP)" 2>/dev/null)" != "$(WHISPER_COMMIT)" ]; then \
 		echo "Building whisper.xcframework $(WHISPER_COMMIT) in $(DEPS_DIR)..."; \
 		rm -rf "$(FRAMEWORK_PATH)"; \
 		if [ ! -d "$(WHISPER_CPP_DIR)" ]; then \
-			git clone https://github.com/ggml-org/whisper.cpp.git $(WHISPER_CPP_DIR); \
+			git clone https://github.com/ggml-org/whisper.cpp.git "$(WHISPER_CPP_DIR)"; \
 		else \
-			(cd $(WHISPER_CPP_DIR) && git fetch origin); \
+			(cd "$(WHISPER_CPP_DIR)" && git fetch origin); \
 		fi; \
-		(cd $(WHISPER_CPP_DIR) && git checkout --quiet --force $(WHISPER_COMMIT)); \
-		(cd $(WHISPER_CPP_DIR) && $(WHISPER_MACOS_XCFRAMEWORK)) && \
+		(cd "$(WHISPER_CPP_DIR)" && git checkout --quiet --force $(WHISPER_COMMIT)); \
+		(cd "$(WHISPER_CPP_DIR)" && $(WHISPER_MACOS_XCFRAMEWORK)) && \
 		$(call CHECK_NO_HOME_PATHS,$(FRAMEWORK_PATH)) && \
 		echo "$(WHISPER_COMMIT)" > "$(FRAMEWORK_PATH)/$(PIN_STAMP)"; \
 	else \
@@ -79,17 +80,17 @@ whisper:
 # upstream build-macos.sh packages a framework module; the app includes the C header by path, so
 # repackage its merged static library and headers as a library xcframework.
 sherpa:
-	@mkdir -p $(DEPS_DIR)
-	@if [ "$$(cat "$(SHERPA_XCFRAMEWORK)/$(PIN_STAMP)" 2>/dev/null)" != "$(SHERPA_COMMIT)" ]; then \
+	@mkdir -p "$(DEPS_DIR)"
+	@set -e; if [ "$$(cat "$(SHERPA_XCFRAMEWORK)/$(PIN_STAMP)" 2>/dev/null)" != "$(SHERPA_COMMIT)" ]; then \
 		echo "Building sherpa-onnx.xcframework $(SHERPA_COMMIT) in $(DEPS_DIR)..."; \
 		rm -rf "$(SHERPA_BUILD)" "$(SHERPA_DIR)/build-macos"; \
 		if [ ! -d "$(SHERPA_DIR)/.git" ]; then \
-			git clone https://github.com/k2-fsa/sherpa-onnx.git $(SHERPA_DIR); \
+			git clone https://github.com/k2-fsa/sherpa-onnx.git "$(SHERPA_DIR)"; \
 		else \
-			(cd $(SHERPA_DIR) && git fetch origin); \
+			(cd "$(SHERPA_DIR)" && git fetch origin); \
 		fi; \
-		(cd $(SHERPA_DIR) && git checkout --quiet --force $(SHERPA_COMMIT)) && \
-		(cd $(SHERPA_DIR) && \
+		(cd "$(SHERPA_DIR)" && git checkout --quiet --force $(SHERPA_COMMIT)) && \
+		(cd "$(SHERPA_DIR)" && \
 			CC="$$(xcrun --find clang)" \
 			CXX="$$(xcrun --find clang++)" \
 			SDKROOT="$$(xcrun --sdk macosx --show-sdk-path)" \
@@ -111,17 +112,17 @@ sherpa:
 # Build llama.cpp at the exact revision used by Zerm's Objective-C++ bridge. Its current
 # upstream script accepts a macOS slice selector and no longer matches the legacy transformer.
 llama:
-	@mkdir -p $(DEPS_DIR)
-	@if [ "$$(cat "$(LLAMA_XCFRAMEWORK)/$(PIN_STAMP)" 2>/dev/null)" != "$(LLAMA_COMMIT)" ]; then \
+	@mkdir -p "$(DEPS_DIR)"
+	@set -e; if [ "$$(cat "$(LLAMA_XCFRAMEWORK)/$(PIN_STAMP)" 2>/dev/null)" != "$(LLAMA_COMMIT)" ]; then \
 		echo "Building llama.xcframework $(LLAMA_COMMIT) in $(DEPS_DIR)..."; \
 		rm -rf "$(LLAMA_XCFRAMEWORK)"; \
 		if [ ! -d "$(LLAMA_DIR)/.git" ]; then \
-			rm -rf "$(LLAMA_DIR)" && git clone https://github.com/ggml-org/llama.cpp.git $(LLAMA_DIR); \
+			git clone https://github.com/ggml-org/llama.cpp.git "$(LLAMA_DIR)"; \
 		else \
-			(cd $(LLAMA_DIR) && git fetch origin); \
+			(cd "$(LLAMA_DIR)" && git fetch origin); \
 		fi; \
-		(cd $(LLAMA_DIR) && git checkout --quiet --force $(LLAMA_COMMIT)); \
-		(cd $(LLAMA_DIR) && $(call INJECT_PREFIX_MAP,build-xcframework.sh) && bash build-xcframework.sh macos) && \
+		(cd "$(LLAMA_DIR)" && git checkout --quiet --force $(LLAMA_COMMIT)); \
+		(cd "$(LLAMA_DIR)" && $(call INJECT_PREFIX_MAP,build-xcframework.sh) && bash build-xcframework.sh macos) && \
 		$(call CHECK_NO_HOME_PATHS,$(LLAMA_XCFRAMEWORK)) && \
 		echo "$(LLAMA_COMMIT)" > "$(LLAMA_XCFRAMEWORK)/$(PIN_STAMP)"; \
 	else \
@@ -220,18 +221,19 @@ run:
 		fi; \
 	fi
 
-# Cleanup
+# Restrict cleanup to generated products in this checkout. Shared dependencies,
+# package checkouts, signed releases and installed applications are out of scope.
 clean:
-	@echo "Cleaning build artifacts..."
-	@rm -rf $(DEPS_DIR)
-	@echo "Clean complete"
+	@set -e; for root in .dev-build .local-build; do \
+		if [ -L "$$root" ]; then echo "Refusing to clean symlink: $$root" >&2; exit 1; fi; \
+		rm -rf "$$root/Build" "$$root/Index.noindex" "$$root/ModuleCache.noindex" \
+			"$$root/SDKStatCaches.noindex" "$$root/CompilationCache.noindex"; \
+	done
 
-# Run the unit tests. The scheme has always had a TestAction wired to ZermTests, but
-# nothing invoked it — no make target and no CI step — so the suite never ran.
-# Debug is required, not incidental: `@testable import Zerm` needs ENABLE_TESTABILITY,
-# which Release turns off, and the tests fail to compile without it.
-# The test host launches the whole app, so it runs under the development bundle identifier:
-# otherwise launch-time migrations would run against the installed app's data.
+test-tools:
+	node --test scripts/*.test.mjs
+
+# Debug enables @testable imports. Isolate launch migrations from the installed app.
 test: setup
 	xcodebuild test -project Zerm.xcodeproj -scheme Zerm \
 		-configuration Debug \
@@ -268,7 +270,7 @@ help:
 	@echo "Available targets:"
 	@echo "  check/healthcheck  Check if required CLI tools are installed"
 	@echo "  whisper            Clone and build whisper.cpp XCFramework"
-	@echo "  setup              Copy whisper XCFramework to Zerm project"
+	@echo "  setup              Prepare Whisper, Sherpa, ONNX Runtime and llama.cpp"
 	@echo "  build              Build the Zerm Xcode project"
 	@echo "  test               Run the ZermTests unit suite"
 	@echo "  local              Build for local use (no Apple Developer certificate needed)"
@@ -276,9 +278,11 @@ help:
 	@echo "  install            Build, install to /Applications, and reset Launchpad"
 	@echo "  reset-permissions  Reset Accessibility + Screen Recording TCC grants (run after rebuild)"
 	@echo "  run                Launch the built Zerm app"
-	@echo "  dev                Build and run the app (for development)"
+	@echo "  dev-app            Build an isolated development app"
+	@echo "  dev                Build and launch Zerm Dev"
 	@echo "  all                Run full build process (default)"
-	@echo "  clean              Remove build artifacts"
+	@echo "  clean              Remove local build products and caches"
+	@echo "  test-tools         Test site and repository tooling with Node.js"
 	@echo "  help               Show this help message"
 # Regenerate the derived site pages: changelog, notice, license, building,
 # verification, and the docs/ section from site-content/docs/*.md.

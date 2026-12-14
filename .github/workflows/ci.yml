@@ -168,6 +168,7 @@ jobs:
             -project Zerm.xcodeproj \
             -scheme Zerm \
             -configuration Debug \
+            ZERM_BUNDLE_ID_SUFFIX=.dev \
             -destination 'platform=macOS' \
             -derivedDataPath .ci-derived \
             -clonedSourcePackagesDirPath .ci-packages \
@@ -183,6 +184,7 @@ jobs:
             -project Zerm.xcodeproj \
             -scheme Zerm \
             -configuration Debug \
+            ZERM_BUNDLE_ID_SUFFIX=.dev \
             -destination 'platform=macOS' \
             -derivedDataPath .ci-derived \
             -only-testing:ZermTests \
@@ -199,6 +201,7 @@ jobs:
             -project Zerm.xcodeproj \
             -scheme Zerm \
             -configuration Debug \
+            ZERM_BUNDLE_ID_SUFFIX=.dev \
             -destination 'platform=macOS' \
             -derivedDataPath .ci-derived \
             -only-testing:ZermTests/ClipboardHistoryScaleTests \
@@ -212,6 +215,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Test site and repository tooling
+        run: make test-tools
 
       - name: Check HTML is valid (basic)
         run: |
