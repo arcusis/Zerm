@@ -59,8 +59,7 @@ struct GladiaProvider: CloudProvider {
         upload.setValue(form.contentType, forHTTPHeaderField: "Content-Type")
         upload.httpBody = form.data
         let (uploaded, _) = try await CloudHTTP.send(upload, timeout: request.timeout)
-        struct Uploaded: Decodable { let audio_url: String }
-        let audioURL = try CloudHTTP.decode(Uploaded.self, from: uploaded).audio_url
+        let audioURL = try CloudHTTP.decode(Uploaded.self, from: uploaded).audioURL
 
         let (created, _) = try await CloudHTTP.send(
             Self.makeCreateRequest(request, audioURL: audioURL), timeout: request.timeout)
@@ -68,21 +67,13 @@ struct GladiaProvider: CloudProvider {
         let id = try CloudHTTP.decode(Created.self, from: created).id
         defer { Task { await deleteJob(id, apiKey: request.apiKey) } }
 
-        struct Job: Decodable {
-            struct Result: Decodable {
-                struct Transcription: Decodable { let full_transcript: String }
-                let transcription: Transcription?
-            }
-            let status: String
-            let result: Result?
-        }
         let poll = Self.authorized("\(Self.base)/pre-recorded/\(id)", apiKey: request.apiKey)
         return try await CloudHTTP.poll(timeout: request.timeout, interval: 2) {
             let (data, _) = try await CloudHTTP.send(poll, timeout: request.timeout)
             let job = try CloudHTTP.decode(Job.self, from: data)
             switch job.status {
             case "done":
-                return job.result?.transcription?.full_transcript ?? ""
+                return job.result?.transcription?.fullTranscript ?? ""
             case "error":
                 throw CloudTranscriptionError.apiRequestFailed(
                     statusCode: 200, message: String(localized: "Gladia transcription failed"))
@@ -125,5 +116,22 @@ struct GladiaProvider: CloudProvider {
         await verifyAPIKey(key, url: URL(string: "\(Self.base)/pre-recorded?limit=1")!) {
             ["x-gladia-key": $0]
         }
+    }
+
+    struct Uploaded: Decodable {
+        let audioURL: String
+        enum CodingKeys: String, CodingKey { case audioURL = "audio_url" }
+    }
+
+    struct Job: Decodable {
+        struct Result: Decodable {
+            struct Transcription: Decodable {
+                let fullTranscript: String
+                enum CodingKeys: String, CodingKey { case fullTranscript = "full_transcript" }
+            }
+            let transcription: Transcription?
+        }
+        let status: String
+        let result: Result?
     }
 }

@@ -17,9 +17,14 @@ class PolarService {
 
     struct LicenseValidationResponse: Codable {
         let status: String
-        let limit_activations: Int?
+        let limitActivations: Int?
         let id: String?
         let activation: ActivationResponse?
+
+        enum CodingKeys: String, CodingKey {
+            case status, id, activation
+            case limitActivations = "limit_activations"
+        }
     }
 
     struct ActivationResponse: Codable {
@@ -28,19 +33,34 @@ class PolarService {
 
     struct ActivationRequest: Codable {
         let key: String
-        let organization_id: String
+        let organizationID: String
         let label: String
         let meta: [String: String]
+
+        enum CodingKeys: String, CodingKey {
+            case key, label, meta
+            case organizationID = "organization_id"
+        }
     }
 
     struct ActivationResult: Codable {
         let id: String
-        let license_key: LicenseKeyInfo
+        let licenseKey: LicenseKeyInfo
+
+        enum CodingKeys: String, CodingKey {
+            case id
+            case licenseKey = "license_key"
+        }
     }
 
     struct LicenseKeyInfo: Codable {
-        let limit_activations: Int?
+        let limitActivations: Int?
         let status: String
+
+        enum CodingKeys: String, CodingKey {
+            case status
+            case limitActivations = "limit_activations"
+        }
     }
 
     // Generate a unique device identifier using shared logic
@@ -84,11 +104,11 @@ class PolarService {
         let isValid = validationResponse.status == "granted"
 
         // If limit_activations is nil or 0, the license doesn't require activation
-        let requiresActivation = (validationResponse.limit_activations ?? 0) > 0
+        let requiresActivation = (validationResponse.limitActivations ?? 0) > 0
 
         return (
             isValid: isValid, requiresActivation: requiresActivation,
-            activationsLimit: validationResponse.limit_activations
+            activationsLimit: validationResponse.limitActivations
         )
     }
 
@@ -101,7 +121,7 @@ class PolarService {
 
         let activationRequest = ActivationRequest(
             key: key,
-            organization_id: organizationId,
+            organizationID: organizationId,
             label: hostname,
             meta: ["device_id": deviceId]
         )
@@ -131,7 +151,7 @@ class PolarService {
         let activationResult = try JSONDecoder().decode(ActivationResult.self, from: data)
 
         return (
-            activationId: activationResult.id, activationsLimit: activationResult.license_key.limit_activations ?? 0
+            activationId: activationResult.id, activationsLimit: activationResult.licenseKey.limitActivations ?? 0
         )
     }
 

@@ -185,7 +185,7 @@ class OpenAICompatibleTranscriptionService {
         append(UInt16(16))  // bits per sample
         data.append(Data("data".utf8))
         append(UInt32(byteCount))
-        samples.forEach { append($0) }
+        for sample in samples { append(sample) }
         return data
     }
 }

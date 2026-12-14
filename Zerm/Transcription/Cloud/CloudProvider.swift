@@ -31,7 +31,7 @@ extension CloudProvider {
         guard !trimmed.isEmpty else { return (false, String(localized: "API key is missing or empty.")) }
 
         var request = URLRequest(url: url)
-        headers(trimmed).forEach { request.setValue($1, forHTTPHeaderField: $0) }
+        for (name, value) in headers(trimmed) { request.setValue(value, forHTTPHeaderField: name) }
         do {
             _ = try await CloudHTTP.send(request, timeout: 15, maxRetries: 0)
             return (true, nil)

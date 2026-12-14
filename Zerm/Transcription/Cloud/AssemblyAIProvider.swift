@@ -55,8 +55,7 @@ struct AssemblyAIProvider: CloudProvider {
         upload.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
         upload.httpBody = request.audioData
         let (uploaded, _) = try await CloudHTTP.send(upload, timeout: request.timeout)
-        struct UploadResponse: Decodable { let upload_url: String }
-        let audioURL = try CloudHTTP.decode(UploadResponse.self, from: uploaded).upload_url
+        let audioURL = try CloudHTTP.decode(UploadResponse.self, from: uploaded).uploadURL
 
         let (submitted, _) = try await CloudHTTP.send(
             Self.makeSubmitRequest(request, audioURL: audioURL), timeout: request.timeout)
@@ -119,5 +118,10 @@ struct AssemblyAIProvider: CloudProvider {
         await verifyAPIKey(key, url: URL(string: "\(Self.base)/v2/transcript?limit=1")!) {
             ["authorization": $0]
         }
+    }
+
+    struct UploadResponse: Decodable {
+        let uploadURL: String
+        enum CodingKeys: String, CodingKey { case uploadURL = "upload_url" }
     }
 }

@@ -49,10 +49,6 @@ struct SonioxProvider: CloudProvider {
         struct Created: Decodable { let id: String }
         let transcriptionID = try CloudHTTP.decode(Created.self, from: created).id
 
-        struct Status: Decodable {
-            let status: String
-            let error_message: String?
-        }
         _ = try await CloudHTTP.poll(timeout: request.timeout) { () -> Bool? in
             let (data, _) = try await CloudHTTP.send(
                 Self.authorized("\(Self.base)/transcriptions/\(transcriptionID)", apiKey: request.apiKey),
@@ -62,7 +58,7 @@ struct SonioxProvider: CloudProvider {
             case "completed": return true
             case "error":
                 throw CloudTranscriptionError.apiRequestFailed(
-                    statusCode: 200, message: status.error_message ?? String(localized: "Soniox transcription failed"))
+                    statusCode: 200, message: status.errorMessage ?? String(localized: "Soniox transcription failed"))
             default: return nil
             }
         }
@@ -137,6 +133,15 @@ struct SonioxProvider: CloudProvider {
     func verifyAPIKey(_ key: String) async -> (isValid: Bool, errorMessage: String?) {
         await verifyAPIKey(key, url: URL(string: "\(Self.base)/files")!) {
             ["Authorization": "Bearer \($0)"]
+        }
+    }
+
+    struct Status: Decodable {
+        let status: String
+        let errorMessage: String?
+        enum CodingKeys: String, CodingKey {
+            case status
+            case errorMessage = "error_message"
         }
     }
 }
