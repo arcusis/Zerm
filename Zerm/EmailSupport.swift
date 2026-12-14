@@ -5,7 +5,7 @@ import SwiftUI
 struct EmailSupport {
     @MainActor
     static func generateSupportEmailURL() -> URL? {
-        let subject = "Zerm Support Request"
+        let subject = "Zerem Support Request"
         let systemInfo = SystemInfoService.shared.getSystemInfoString()
 
         let body = """

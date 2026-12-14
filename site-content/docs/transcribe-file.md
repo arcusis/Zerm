@@ -15,8 +15,8 @@ Open **Transcribe File** in the sidebar, then either:
 - **Drop files** anywhere on the page, or
 - **Choose Files…** to pick one or more.
 
-You can also start from Finder: **Open With → Zerm** on any audio or video file, or drop
-it on Zerm's Dock icon. The file joins the queue and Zerm opens Transcribe File.
+You can also start from Finder: **Open With → Zerem** on any audio or video file, or drop
+it on Zerem's Dock icon. The file joins the queue and Zerem opens Transcribe File.
 
 MP3, M4A, WAV, FLAC, MP4, MOV, and most other audio and video formats work. For a video,
 only its first audio track is transcribed. There is no length limit; hour-long files are
@@ -33,7 +33,7 @@ was added with.
   show that instead.
 - **Identify speakers** — on by default. Labels each part of the transcript with the
   voice that spoke it.
-- **Speakers** — **Detect automatically**, or tell Zerm how many people are in the
+- **Speakers** — **Detect automatically**, or tell Zerem how many people are in the
   recording, from 2 to 10. A known count helps when voices sound alike.
 
 Speaker identification runs on your Mac. Its model downloads the first time you use it.
@@ -45,7 +45,7 @@ progress — preparing audio, identifying speakers, transcribing — and a **Can
 button.
 
 A failed or cancelled file offers **Retry**. **Clear Finished** tidies the list. The
-queue is not kept when you quit Zerm, but finished transcripts are, in History.
+queue is not kept when you quit Zerem, but finished transcripts are, in History.
 
 ## The transcript
 
@@ -75,7 +75,7 @@ English mixed in one line keep their correct direction.
 
 ## Recovering an interrupted import
 
-If Zerm closes after saving both the recording and transcript but before the History entry is complete, reopen Zerm and check History before importing again. Keep the original file until you verify the result. If either saved file is missing, automatic recovery may be impossible.
+If Zerem closes after saving both the recording and transcript but before the History entry is complete, reopen Zerem and check History before importing again. Keep the original file until you verify the result. If either saved file is missing, automatic recovery may be impossible.
 
 ## History
 

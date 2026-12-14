@@ -4,7 +4,7 @@ eyebrow: Setup
 summary: Which transcription model to use, what each one costs you in speed, size and memory, and how local and cloud differ.
 ---
 
-Zerm separates the model that turns speech into text from the model that improves that
+Zerem separates the model that turns speech into text from the model that improves that
 text afterwards. This page covers the first one. For the second, see
 [AI enhancement](enhancement.html).
 
@@ -14,7 +14,7 @@ The same model list serves dictation and [Transcribe File](transcribe-file.html)
 
 The models screen has four filters:
 
-- **Recommended** — the default view. Zerm looks at your chip, memory, and macOS version
+- **Recommended** — the default view. Zerem looks at your chip, memory, and macOS version
   and picks the best fit for English, for many languages, and for Hebrew, plus the
   flagship model of every cloud provider you have added a key for.
 - **Local** — every on-device model. Narrow it with **English only**, **Multilingual**,
@@ -70,7 +70,7 @@ are pinned to official ggml-org or ivrit.ai files and verified against SHA-256. 
 models use FluidAudio's official Core ML model packages. Sherpa-ONNX model cards link to the
 upstream model page and list sherpa-onnx as the ONNX converter.
 
-Before the first download, Zerm shows a third-party model notice with creator, source, license,
+Before the first download, Zerem shows a third-party model notice with creator, source, license,
 and attribution. Downloads show progress and support pause, resume, cancel, and delete. Choose
 **Model credits** to review attribution and open source and license links for installed models.
 
@@ -86,7 +86,7 @@ With streaming, text appears in the recorder while you are still talking.
 - **Show Live Text Preview**, in Model Settings, decides whether the recorder shows that
   text as it arrives. On by default.
 
-When you stop, Zerm transcribes the complete recording once more, so the last words you
+When you stop, Zerem transcribes the complete recording once more, so the last words you
 said are never cut off by the live preview.
 
 ## Cloud models
@@ -119,7 +119,7 @@ If your provider exposes an **OpenAI-compatible transcription API**, add it unde
 **Custom** filter with **Add Model**: a display name, endpoint, key, and model name.
 Presets fill in the details for **Together AI**, **DeepInfra**, and **OpenRouter**.
 
-Zerm sends a one-second test recording before saving. If the endpoint does not answer
+Zerem sends a one-second test recording before saving. If the endpoint does not answer
 correctly, nothing is saved and the error is shown in the form. Providers with their own
 bespoke API are not supported through this path.
 
@@ -143,14 +143,14 @@ Your [dictionary](dictionary.html) terms are sent automatically to every model m
 
 ## Choosing a model
 
-**Disk and memory.** Each card shows the download size. Zerm marks a model **Heavy for
+**Disk and memory.** Each card shows the download size. Zerem marks a model **Heavy for
 this Mac** when it would use a large share of your memory, and **Unavailable** when it
 would not fit.
 
 **Language.** Set the language on the models screen. Parakeet and Gemini detect it
 themselves, and English-only models are always English. When the model you pick does not
 support your language (Parakeet, Voxtral and Grok have no Hebrew, for example), the
-language settings say so, and Zerm lets the model detect the language instead of asking it
+language settings say so, and Zerem lets the model detect the language instead of asking it
 for one it does not know. A [Power Mode](power-mode.html) can use a different model and
 language for one app.
 

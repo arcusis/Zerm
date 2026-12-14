@@ -38,7 +38,7 @@ struct LicenseManagementView: View {
                         .foregroundStyle(.blue)
 
                     HStack(alignment: .lastTextBaseline, spacing: 8) {
-                        Text(licenseViewModel.licenseState == .licensed ? "Zerm Pro" : "Upgrade to Pro")
+                        Text(licenseViewModel.licenseState == .licensed ? "Zerem Pro" : "Upgrade to Pro")
                             .font(.system(size: 32, weight: .bold))
 
                         Text("v\(appVersion)")
@@ -50,7 +50,7 @@ struct LicenseManagementView: View {
 
                 Text(
                     licenseViewModel.licenseState == .licensed
-                        ? "Thank you for supporting Zerm" : "Transcribe what you say to text instantly with AI"
+                        ? "Thank you for supporting Zerem" : "Transcribe what you say to text instantly with AI"
                 )
                 .font(.title3)
                 .foregroundStyle(.secondary)
@@ -131,7 +131,7 @@ struct LicenseManagementView: View {
                         NSWorkspace.shared.open(url)
                     }
                 }) {
-                    Text("Upgrade to Zerm Pro")
+                    Text("Upgrade to Zerem Pro")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
@@ -242,7 +242,7 @@ struct LicenseManagementView: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 } else {
-                    Text("You can use Zerm Pro on all your personal devices")
+                    Text("You can use Zerem Pro on all your personal devices")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

@@ -38,7 +38,7 @@ are not offered here.
 
 ## Prompts
 
-A prompt is the instruction the model gets alongside your transcript. Zerm ships with
+A prompt is the instruction the model gets alongside your transcript. Zerem ships with
 **Default**, **Assistant**, **Coding**, and **Chat**, and you can add your own from
 templates or from scratch.
 
@@ -85,7 +85,7 @@ whenever enhancement runs.
 Enhancement cleans the transcript. It does not translate it.
 
 Mixed-language dictation stays mixed. Hebrew stays Hebrew, English stays English,
-Russian stays Russian. Zerm discards a rewrite and keeps your original text when the
+Russian stays Russian. Zerem discards a rewrite and keeps your original text when the
 model:
 
 - returns a different writing system than you spoke,
@@ -113,11 +113,11 @@ and uses its own, much shorter limit.
 
 **On timeout** lets you choose whether to retry. Automatic timeout retries are off by default. If you enable them, Enhanced can make up to three attempts. A provider may have processed a request even if the response never arrived.
 
-Zerm can retry after a rate limit. It avoids automatically repeating cloud enhancement requests after network or server errors. If enhancement fails, check the original transcript in History.
+Zerem can retry after a rate limit. It avoids automatically repeating cloud enhancement requests after network or server errors. If enhancement fails, check the original transcript in History.
 
 ## When enhancement does not run
 
-Zerm tells you when it cannot enhance, instead of silently pasting the raw text. A
+Zerem tells you when it cannot enhance, instead of silently pasting the raw text. A
 notification explains what happened, and your original text is always kept:
 
 - **Skipped** — the provider is not set up: a model is not downloaded, an API key or

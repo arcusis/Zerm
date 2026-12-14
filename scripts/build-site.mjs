@@ -111,9 +111,9 @@ export function shell({ title, description, current, hero, body, wide = false, b
 
     <header class="topbar">
       <div class="topbar-inner">
-        <a class="brand" href="${base}" aria-label="Zerm home">
+        <a class="brand" href="${base}" aria-label="Zerem home">
           <img src="${base}icon.png" alt="" class="brand-logo" width="28" height="28" />
-          <span>Zerm</span>
+          <span>Zerem</span>
         </a>
         <nav class="topbar-nav" aria-label="Primary">
           ${nav}
@@ -134,7 +134,7 @@ ${body}
       <div class="foot-inner">
         <div class="foot-brand">
           <img src="${base}icon.png" alt="" width="24" height="24" />
-          <span>Zerm</span>
+          <span>Zerem</span>
         </div>
         <nav class="foot-links" aria-label="Footer">
           <a href="${base}#download">Download</a>
@@ -219,7 +219,7 @@ export function releaseEntry(r, latestTag, notes) {
   const stamp = r.created || r.published;
   const when = stamp ? DATE.format(new Date(stamp)) : "";
   const dmg = r.assets.find((a) => /\.dmg$/i.test(a.name));
-  const heading = (r.name || r.tag).replace(/^Zerm\s*/i, "").trim() || r.tag;
+  const heading = (r.name || r.tag).replace(/^Zere?m\s*/i, "").trim() || r.tag;
 
   const badges = [
     r.prerelease ? '<span class="rel-badge pre">Pre-release</span>' : "",
@@ -313,14 +313,14 @@ function buildChangelog() {
     .join("\n");
 
   const html = shell({
-    title: "Changelog — Zerm",
+    title: "Changelog — Zerem",
     description:
-      "Release notes for every published version of Zerm.",
+      "Release notes for every published version of Zerem.",
     current: "Changelog",
     hero: pageHero({
       eyebrow: `${published.length} releases`,
       title: "Changelog",
-      sub: "What changed in each version of Zerm, newest first.",
+      sub: "What changed in each version of Zerem, newest first.",
     }),
     body: `      <section class="rel-list">
 ${entries}
@@ -435,7 +435,7 @@ function buildDocsPages() {
 
   for (const [slug, page] of pages) {
     const html = shell({
-      title: `${page.title} — Zerm`,
+      title: `${page.title} — Zerem`,
       description: page.summary,
       current: "Docs",
       base: "../",
@@ -470,15 +470,15 @@ ${cards}
   }).join("\n");
 
   const index = shell({
-    title: "Documentation — Zerm",
+    title: "Documentation — Zerem",
     description:
-      "Guides to dictation, file transcription, read-aloud, and settings in Zerm for Mac.",
+      "Guides to dictation, file transcription, read-aloud, and settings in Zerem for Mac.",
     current: "Docs",
     base: "../",
     hero: pageHero({
       eyebrow: `${pages.size} pages`,
       title: "Documentation",
-      sub: "How to set up Zerm and what each setting does.",
+      sub: "How to set up Zerem and what each setting does.",
     }),
     body: sections,
   });
@@ -496,17 +496,17 @@ function main() {
   buildDoc({
     file: "NOTICE",
     out: "notice.html",
-    title: "Attribution — Zerm",
+    title: "Attribution — Zerem",
     pageTitle: "Attribution",
     eyebrow: "Origin",
-    sub: "Zerm is based on VoiceInk by Beingpax. The full notice file is below.",
+    sub: "Zerem is based on VoiceInk by Beingpax. The full notice file is below.",
     plain: true,
   });
 
   buildDoc({
     file: "BUILDING.md",
     out: "building.html",
-    title: "Build from source — Zerm",
+    title: "Build from source — Zerem",
     pageTitle: "Build from source",
     eyebrow: "For developers",
     sub: "Requirements, build commands, and release tooling for the native macOS app.",
@@ -515,7 +515,7 @@ function main() {
   buildDoc({
     file: "Notebook/Zerm Native Writing Layer Verification.md",
     out: "verification.html",
-    title: "Native writing layer verification — Zerm",
+    title: "Native writing layer verification — Zerem",
     pageTitle: "Native writing layer verification",
     eyebrow: "Engineering",
     sub: "How the macOS insertion, permission, and paste behaviours are verified.",
@@ -524,10 +524,10 @@ function main() {
   buildDoc({
     file: "LICENSE",
     out: "license.html",
-    title: "License — Zerm",
+    title: "License — Zerem",
     pageTitle: "GNU General Public License v3",
     eyebrow: "License",
-    sub: "Zerm is free software. The full license text follows.",
+    sub: "Zerem is free software. The full license text follows.",
     plain: true,
   });
 }

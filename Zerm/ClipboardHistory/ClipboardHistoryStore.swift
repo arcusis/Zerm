@@ -254,7 +254,7 @@ actor ClipboardHistoryStore {
                     ClipboardRepresentation(type: NSPasteboard.PasteboardType.string.rawValue, data: Data(text.utf8))
                 ],
                 sourceApp: ClipboardSourceApp(
-                    bundleIdentifier: Bundle.main.bundleIdentifier, name: String(localized: "Zerm dictation")),
+                    bundleIdentifier: Bundle.main.bundleIdentifier, name: String(localized: "Zerem dictation")),
                 createdAt: now
             )
         else { return nil }

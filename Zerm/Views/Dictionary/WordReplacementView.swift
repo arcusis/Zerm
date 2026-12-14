@@ -300,7 +300,7 @@ struct WordReplacementInfoPopover: View {
                         Text("Replacement:")
                             .font(.caption)
                             .foregroundColor(.secondary)
-                        Text(verbatim: "Zerm")
+                        Text(verbatim: "Zerem")
                             .font(.callout)
                     }
                 }

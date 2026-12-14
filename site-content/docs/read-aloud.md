@@ -5,7 +5,7 @@ summary: Select any text on your Mac and hear it back — with the markup, code 
 ---
 
 Read Aloud is the other half of the app. Highlight text anywhere in macOS, press your
-Read Aloud key, and Zerm speaks it. Press again to stop.
+Read Aloud key, and Zerem speaks it. Press again to stop.
 
 It lives under **Read Aloud** in the sidebar: **Speak** for the settings, **History** for
 what you have listened to, and **Models & Voices** for the downloads.
@@ -53,7 +53,7 @@ before it is spoken:
 | Simplify | Difficult language rewritten in simpler terms. |
 
 The AI modes run entirely on your Mac and need an on-device model downloaded. They add a
-moment before playback starts. If the model cannot produce a result, Zerm reads the
+moment before playback starts. If the model cannot produce a result, Zerem reads the
 exact text instead and tells you.
 
 Retell keeps the source writing system. A Hebrew selection stays Hebrew. A mixed
@@ -65,7 +65,7 @@ Hebrew/English selection is not rewritten as all-Hebrew.
 works offline, and it is good enough to listen to a long document without fatigue.
 Before its first download, review the source and license notice. Kokoro downloads can be
 paused, resumed, or cancelled; paused transfer data remains available after quitting and
-reopening Zerm.
+reopening Zerem.
 
 **Blue v2** is an on-device voice for Hebrew and English. Its ONNX voice and pronunciation
 models download once from their pinned sources; the download notice lists MIT, CC-BY-4.0,
@@ -84,10 +84,10 @@ does not lose your choice. **Preview voice** plays a sample before you rely on i
 
 ### Other languages
 
-Blue speaks Hebrew and English. When selected, Zerm splits mixed Hebrew and English text
+Blue speaks Hebrew and English. When selected, Zerem splits mixed Hebrew and English text
 into script runs and synthesizes each run with its matching pronunciation frontend. Blue
 keeps Russian on Apple System. Other unsupported languages use the best installed Apple
-voice for that language; if no matching voice is installed, Zerm asks you to install one
+voice for that language; if no matching voice is installed, Zerem asks you to install one
 in System Settings. When Blue is not downloaded, Hebrew uses Apple System.
 
 ## Playback
@@ -95,7 +95,7 @@ in System Settings. When Blue is not downloaded, Hebrew uses Apple System.
 **Speed** runs from 0.5× to 2×, defaulting to 1×. It applies to every provider.
 
 Reading is interruptible: pressing the key again stops playback immediately. Starting a
-dictation while Zerm is speaking is blocked rather than overlapped — one voice at a
+dictation while Zerem is speaking is blocked rather than overlapped — one voice at a
 time. Speech is synthesized in sentence chunks and queued as each chunk becomes ready, so
 playback can begin before the complete selection finishes synthesizing.
 

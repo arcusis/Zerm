@@ -85,7 +85,7 @@ struct PowerModeView: View {
                             InfoTip(
                                 String(
                                     localized:
-                                        "A Power Mode is a set of dictation settings — model, language, enhancement prompt, auto-send key — that switches itself on when you are in a particular app or on a particular website. Zerm checks the frontmost app first, then the browser's current address, and applies the first mode that matches. If none does, the mode marked as default is used."
+                                        "A Power Mode is a set of dictation settings — model, language, enhancement prompt, auto-send key — that switches itself on when you are in a particular app or on a particular website. Zerem checks the frontmost app first, then the browser's current address, and applies the first mode that matches. If none does, the mode marked as default is used."
                                 ),
                                 doc: .powerMode
                             )
@@ -203,7 +203,7 @@ struct PowerModeView: View {
             Button("Allow") { agentsEnabled = true }
         } message: {
             Text(
-                "Apps running as your Mac user can read Power Mode names, app and website assignments, and model settings. Zerm asks before applying each change."
+                "Apps running as your Mac user can read Power Mode names, app and website assignments, and model settings. Zerem asks before applying each change."
             )
         }
         .slidingPanel(

@@ -84,8 +84,8 @@ enum DictationVocabulary {
             guard key.count >= 3, spellings[key] == nil else { continue }
             spellings[key] = term
         }
-        if let spelling = spellings["zerm"] {
-            for alias in ["xerum", "zerem", "zerum"] where spellings[alias] == nil {
+        if let spelling = spellings["zerm"] ?? spellings["zerem"] {
+            for alias in ["xerum", "xerim", "zerem", "zerum", "zerm"] where spellings[alias] == nil {
                 spellings[alias] = spelling
             }
         }

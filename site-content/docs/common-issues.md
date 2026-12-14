@@ -9,15 +9,15 @@ covers what to send us.
 
 ## Text is not appearing at my cursor
 
-**Paste interrupted.** Check the destination first to avoid pasting twice. If the text is missing, copy it from History. Check [Accessibility permission](permissions.html), then quit and reopen Zerm after granting access.
+**Paste interrupted.** Check the destination first to avoid pasting twice. If the text is missing, copy it from History. Check [Accessibility permission](permissions.html), then quit and reopen Zerem after granting access.
 
-**Auto Send was skipped.** Zerm could not verify the text in the intended field. Check the inserted text and send it manually. If this happens regularly in one editor, choose **None** for Auto Send in that editor’s Power Mode.
+**Auto Send was skipped.** Zerem could not verify the text in the intended field. Check the inserted text and send it manually. If this happens regularly in one editor, choose **None** for Auto Send in that editor’s Power Mode.
 
 **It works in some apps and not others.** A few applications reject synthetic
 keystrokes. Turn on **Use AppleScript Paste** in Settings, which uses a different
 insertion path.
 
-**Text goes to the wrong place.** Zerm pastes at whatever has focus when the text is
+**Text goes to the wrong place.** Zerem pastes at whatever has focus when the text is
 ready. If you clicked elsewhere mid-recording, that is where it lands.
 
 **Nothing at all, and no error.** Check whether the recording was cancelled — pressing
@@ -34,7 +34,7 @@ a [Power Mode](power-mode.html) for those apps.
 
 Auto-stop on silence is ending a toggle-style recording. The usual cause is a microphone
 level too low for your speech to register over the threshold. Raise the input gain in
-System Settings → Sound, and check the level in Zerm's microphone test. See
+System Settings → Sound, and check the level in Zerem's microphone test. See
 [audio input](audio-input.html).
 
 If you pause for long stretches, use push to talk: releasing the key is then the only
@@ -48,7 +48,7 @@ thing that stops the recording.
   Try a different modifier.
 - **If it is bound to Fn**, note that Fn plus any other key cancels the trigger, which
   is intentional so your function row keeps working.
-- **Zerm ignores triggers while it is busy** transcribing, enhancing, or speaking. Wait
+- **Zerem ignores triggers while it is busy** transcribing, enhancing, or speaking. Wait
   for the current one to finish.
 - **The model is not downloaded.** After an update that retired your model, the Default
   Model card on the Models screen asks you to download its replacement. See
@@ -56,14 +56,14 @@ thing that stops the recording.
 
 ## My model changed after updating
 
-Zerm 2.8.6 retired Whisper Tiny, Base, and Small and Parakeet V2, and moved anyone using
+Zerem 2.8.6 retired Whisper Tiny, Base, and Small and Parakeet V2, and moved anyone using
 one to its replacement — Parakeet Unified or Large v3 Turbo (Quantized) — including in
 Power Modes. Download the replacement, or pick another model under **Recommended**. See
 [models](models.html).
 
 ## Enhancement is not running
 
-Zerm shows a notification when it skips or fails an enhancement, with the reason. If you
+Zerem shows a notification when it skips or fails an enhancement, with the reason. If you
 saw none, go through these in order:
 
 1. The **Output** is **Instant**, which never calls a model. Check both the Enhancement
@@ -91,7 +91,7 @@ to Hebrew will force Hebrew on every utterance, including English. The ivrit.ai 
 treat Auto as Hebrew; choose English on them for English-only dictation.
 
 Enhancement is not allowed to translate. Mixed Hebrew and English stays mixed. If a
-model still returns a different writing system, Zerm keeps the raw transcript and tells
+model still returns a different writing system, Zerem keeps the raw transcript and tells
 you it discarded the rewrite. A prompt meant to translate needs **May change language or
 length** turned on.
 
@@ -102,7 +102,7 @@ or leave it on **Use global setting**.
 
 ## Enhancement is slow, or times out
 
-Enhanced waits up to 15 seconds per attempt by default. If the provider needs more time, raise **Timeout duration** in Enhancement settings. Enable **Retry** only if you want to repeat timed-out requests. Cloud providers may charge for a request even if its response never reaches Zerm.
+Enhanced waits up to 15 seconds per attempt by default. If the provider needs more time, raise **Timeout duration** in Enhancement settings. Enable **Retry** only if you want to repeat timed-out requests. Cloud providers may charge for a request even if its response never reaches Zerem.
 
 Instant + Refine pastes the raw text first, so a slow model cannot block the
 cursor. If you are in Enhanced mode, you are waiting on purpose.
@@ -115,10 +115,10 @@ For consistently low latency, use a small hosted model or a fast provider.
 same app is a different identifier — remove and re-add it from the app picker.
 
 **Website triggers** need Automation permission for that specific browser. macOS asks
-once per browser; if you declined, re-enable Zerm under System Settings → Privacy &
+once per browser; if you declined, re-enable Zerem under System Settings → Privacy &
 Security → Automation. Firefox and Zen are not supported.
 
-**The browser answered too late.** Zerm waits at most half a second for the tab's URL.
+**The browser answered too late.** Zerem waits at most half a second for the tab's URL.
 A browser that is busy falls back to application triggers for that recording.
 
 **Check the website rule.** A rule for `github.com/arcusis` matches projects under that path. It does not match `github.com/arcusis-tools`. Replace older keyword rules with a hostname and optional path. See [Power Mode](power-mode.html).
@@ -128,7 +128,7 @@ above the general one.
 
 ## A Power Mode changed my global settings
 
-It no longer can. Since Zerm 2.8.6 a Power Mode applies its choices only to dictations in
+It no longer can. Since Zerem 2.8.6 a Power Mode applies its choices only to dictations in
 its own apps and websites, and every setting you have not changed shows **Use global
 setting**. If a mode still uses a model or prompt you do not want, open it and set that
 field back to **Use global setting**.
@@ -153,7 +153,7 @@ field back to **Use global setting**.
   because its model could not download. Check your connection and retry the file.
 - **The model is not downloaded, or needs an API key.** The Model picker in Options lists
   only models you can use; download one or add a key on the Models screen.
-- **"This file type is not supported."** Zerm needs an audio or video file. Convert
+- **"This file type is not supported."** Zerem needs an audio or video file. Convert
   anything else first.
 - **The queue is empty after relaunching.** The queue is not kept between launches.
   Finished transcripts are in History — use **Open Transcript**.
@@ -205,7 +205,7 @@ Turn on **Debug Logging** in Settings → Diagnostics, reproduce the problem, th
 [github.com/arcusis/Zerm/issues](https://github.com/arcusis/Zerm/issues) with:
 
 - What you did, what you expected, and what happened instead.
-- Your Zerm version, macOS version, and Mac model.
+- Your Zerem version, macOS version, and Mac model.
 - The model and provider you were using.
 - The exported log, and a short screen recording if the problem is visual.
 

@@ -5,12 +5,12 @@ summary: Press a key, talk, and the text lands at your cursor — plus everythin
 ---
 
 Dictation is the core loop: hold a shortcut, speak, release, and clean text appears
-wherever your cursor already was. It works in every app, because Zerm inserts text the
+wherever your cursor already was. It works in every app, because Zerem inserts text the
 same way you would paste it rather than integrating with anything.
 
 ## The loop
 
-1. **Start.** Press your dictation shortcut. The recorder appears and Zerm starts
+1. **Start.** Press your dictation shortcut. The recorder appears and Zerem starts
    capturing from your chosen microphone.
 2. **Speak.** On a local model, transcription runs entirely on your Mac. With a
    streaming model the words appear in the recorder as you talk — see
@@ -40,7 +40,7 @@ full list.
 
 ## Auto-stop on silence
 
-When Zerm hears nothing above the level threshold for long enough, it ends the recording
+When Zerem hears nothing above the level threshold for long enough, it ends the recording
 for you.
 
 - **Silence before stopping** — 2.5 seconds, long enough that a normal thinking pause
@@ -68,14 +68,14 @@ shortcuts while visible.
 ## Insertion
 
 Text is placed on the clipboard and pasted with a synthetic ⌘V at the current insertion
-point. That needs Accessibility permission; without it Zerm can copy but not paste. See
+point. That needs Accessibility permission; without it Zerem can copy but not paste. See
 [permissions](permissions.html).
 
-**Restore Clipboard After Paste** is off by default. When enabled, Zerm restores the previous clipboard only if you have not copied something else in the meantime.
+**Restore Clipboard After Paste** is off by default. When enabled, Zerem restores the previous clipboard only if you have not copied something else in the meantime.
 
 If a paste is interrupted, check the destination before trying again. If Auto Send cannot confirm the insertion, review the text and send it manually.
 
-While it holds the clipboard, Zerm marks the entry as transient and auto-generated, so
+While it holds the clipboard, Zerem marks the entry as transient and auto-generated, so
 well-behaved clipboard managers do not record your transcripts in their history.
 
 **Use AppleScript Paste** is an alternative insertion path for the rare app where the

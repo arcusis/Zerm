@@ -299,7 +299,7 @@ ditto "$APP_PATH" "$STAGING/Zerm.app"
 ln -s /Applications "$STAGING/Applications"
 
 # Require installer styling unless the operator explicitly opts out.
-VOLUME_NAME="Zerm $RELEASE_LABEL"
+VOLUME_NAME="Zerem $RELEASE_LABEL"
 BRANDED_DMG=0
 mkdir -p "$STAGING/.background"
 if [ -n "${PREBUILT_DMG_BACKGROUND:-}" ]; then
@@ -504,7 +504,7 @@ cat > "$WORK_DIR/appcast.xml" <<APPCAST
 <?xml version="1.0" standalone="yes"?>
 <rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
     <channel>
-        <title>Zerm</title>
+        <title>Zerem</title>
         <item>
             <title>${RELEASE_LABEL}</title>
             <description><![CDATA[

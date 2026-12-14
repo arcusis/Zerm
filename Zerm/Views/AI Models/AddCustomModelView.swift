@@ -85,7 +85,7 @@ struct AddCustomModelCardView: View {
                             .foregroundColor(.orange)
                             .font(.caption)
                         Text(
-                            "Only OpenAI-compatible transcription APIs are supported. Zerm sends a one-second test recording to verify the endpoint before saving."
+                            "Only OpenAI-compatible transcription APIs are supported. Zerem sends a one-second test recording to verify the endpoint before saving."
                         )
                         .font(.caption)
                         .foregroundColor(.secondary)
@@ -122,7 +122,7 @@ struct AddCustomModelCardView: View {
                                 InfoTip(
                                     String(
                                         localized:
-                                            "Turn on if this endpoint transcribes languages other than English. When on, Zerm offers a language picker and sends the selected language with each request; when off, no language is sent."
+                                            "Turn on if this endpoint transcribes languages other than English. When on, Zerem offers a language picker and sends the selected language with each request; when off, no language is sent."
                                     ))
                             }
                         }

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="./assets/logo.png" alt="Zerm logo" width="120" height="120" />
+  <img src="./assets/logo.png" alt="Zerem logo" width="120" height="120" />
 </p>
 
-<h1 align="center">Zerm</h1>
+<h1 align="center">Zerem</h1>
 
 <p align="center">
   Native macOS voice dictation, file transcription with speaker identification, read aloud, and auto-paste.
@@ -15,7 +15,7 @@
   <a href="https://zerem.arcusis.com/"><img alt="Website" src="https://img.shields.io/badge/website-zerem.arcusis.com-111111"></a>
 </p>
 
-Zerm is a native macOS application for turning speech into clean text quickly.
+Zerem is a native macOS application for turning speech into clean text quickly.
 It records from your microphone, transcribes with local and cloud engines,
 applies optional enhancement prompts, adapts to the active app or website
 through Power Mode, and pastes the result directly at your cursor. It also
@@ -24,13 +24,13 @@ selected text aloud.
 
 ## Attribution
 
-Zerm is based on the open-source project
+Zerem is based on the open-source project
 [VoiceInk](https://github.com/Beingpax/VoiceInk) by
 [Beingpax](https://github.com/Beingpax). VoiceInk provided the foundation for
 the native macOS app architecture, dictation workflow, transcription pipeline,
 Power Mode concept, model management, and many supporting services.
 
-Zerm is a modified GPLv3 derivative of VoiceInk. See [NOTICE](./NOTICE)
+Zerem is a modified GPLv3 derivative of VoiceInk. See [NOTICE](./NOTICE)
 for upstream credits and third-party licenses.
 
 ## Contents
@@ -70,15 +70,15 @@ See the [project wiki](https://github.com/arcusis/Zerm/wiki) for architecture an
 
 ### Dictation for coding agents
 
-In Enhancement, choose **Instant** and enable **Refine after pasting** to paste immediately and let AI edit in place. If Zerm cannot safely edit the original field, check History for the refinement. Choose **Enhanced** to wait for one final paste.
+In Enhancement, choose **Instant** and enable **Refine after pasting** to paste immediately and let AI edit in place. If Zerem cannot safely edit the original field, check History for the refinement. Choose **Enhanced** to wait for one final paste.
 
-In Power Modes, use the pencil to edit a mode and turn on **Token efficiency**. Local rules trim spoken introductions before paste. With AI enabled, Zerm also asks for a shorter instruction and rejects rewrites that fail its preservation checks. Review commands before sending. Use Vocabulary for preferred spellings and word replacements for explicit aliases.
+In Power Modes, use the pencil to edit a mode and turn on **Token efficiency**. Local rules trim spoken introductions before paste. With AI enabled, Zerem also asks for a shorter instruction and rejects rewrites that fail its preservation checks. Review commands before sending. Use Vocabulary for preferred spellings and word replacements for explicit aliases.
 
 ### Local Power Mode access
 
-Enable **Power Modes → … → Local agent access** only if you trust other processes in your login session. While enabled, they can read mode summaries, app identifiers, website rules, installed enhancement models and global output timing. Each write requires approval in Zerm. The interface excludes transcripts, prompts and credentials.
+Enable **Power Modes → … → Local agent access** only if you trust other processes in your login session. While enabled, they can read mode summaries, app identifiers, website rules, installed enhancement models and global output timing. Each write requires approval in Zerem. The interface excludes transcripts, prompts and credentials.
 
-With Zerm running, use the Swift command line tool from this checkout.
+With Zerem running, use the Swift command line tool from this checkout.
 
 ```sh
 scripts/zermctl.swift
@@ -140,12 +140,12 @@ For detailed local build notes, see [BUILDING.md](./BUILDING.md).
 
 ## Privacy
 
-Zerm is designed to make privacy boundaries explicit.
+Zerem is designed to make privacy boundaries explicit.
 
 - Local transcription paths keep audio on the device.
 - Cloud transcription and AI providers require user configuration before use.
 - History and stored request payloads should be treated carefully because they may contain dictated text.
-- Power Mode and screen-context features may require macOS permissions so Zerm can understand where the text is being inserted.
+- Power Mode and screen-context features may require macOS permissions so Zerem can understand where the text is being inserted.
 
 See [Notebook/Zerm Runtime Privacy Model.md](./Notebook/Zerm%20Runtime%20Privacy%20Model.md)
 for project notes on runtime privacy behavior.
@@ -164,10 +164,10 @@ Before opening a PR:
 
 ## License
 
-Zerm is licensed under the
+Zerem is licensed under the
 [GNU General Public License v3.0](./LICENSE).
 
-Because Zerm is derived from [VoiceInk](https://github.com/Beingpax/VoiceInk),
+Because Zerem is derived from [VoiceInk](https://github.com/Beingpax/VoiceInk),
 the GPLv3 license and upstream attribution are part of the public project
 identity. See [NOTICE](./NOTICE) for source attribution and modification notes.
 

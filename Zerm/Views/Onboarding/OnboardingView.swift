@@ -18,7 +18,7 @@ struct OnboardingView: View {
                                     .resizable()
                                     .frame(width: 104, height: 104)
                                     .accessibilityHidden(true)
-                                Text("Welcome to Zerm")
+                                Text("Welcome to Zerem")
                                     .font(.system(size: 38, weight: .bold))
                                     .multilineTextAlignment(.center)
                                     .accessibilityAddTraits(.isHeader)

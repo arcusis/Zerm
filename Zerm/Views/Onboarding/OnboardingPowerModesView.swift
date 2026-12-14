@@ -98,7 +98,7 @@ struct OnboardingPowerModesView: View {
                 .foregroundColor(.white)
 
             Text(
-                "Zerm adapts to the app you are dictating into. Pick the modes you want; you can change them anytime on the Power Mode page."
+                "Zerem adapts to the app you are dictating into. Pick the modes you want; you can change them anytime on the Power Mode page."
             )
             .font(.body)
             .foregroundColor(.white.opacity(0.7))
