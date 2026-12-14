@@ -176,7 +176,7 @@ final class RefineInPlaceCoordinator {
     /// exists to avoid.
     private func offerWithoutReplacing(_ enhanced: String) {
         NotificationManager.shared.showNotification(
-            title: String(localized: "Zerm kept the original text to avoid editing the wrong content."),
+            title: String(localized: "Zerem kept the original text to avoid editing the wrong content."),
             type: .warning,
             duration: 6.0,
             actionButton: (

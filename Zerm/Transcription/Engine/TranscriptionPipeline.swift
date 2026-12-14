@@ -25,6 +25,12 @@ class TranscriptionPipeline {
     /// How long Enhanced output waits for on-screen text still being read.
     static let screenContextWaitLimit: TimeInterval = 1
 
+    private nonisolated static func duration(of url: URL) async -> Double {
+        let asset = AVURLAsset(url: url)
+        guard let duration = try? await asset.load(.duration), duration.seconds.isFinite else { return 0 }
+        return duration.seconds
+    }
+
     var licenseViewModel: LicenseViewModel
 
     init(
@@ -78,6 +84,8 @@ class TranscriptionPipeline {
         logger.notice("🔄 Starting transcription...")
 
         do {
+            // Read immutable recording metadata while the speech model transcribes the file.
+            async let recordingDuration = Self.duration(of: audioURL)
             let transcriptionStart = Date()
             let transcribeInterval = DictationLatency.signposter.beginInterval("Transcribe")
             // Hard timeout: if transcription hasn't returned within 120 seconds the
@@ -130,8 +138,7 @@ class TranscriptionPipeline {
             let cleanedText = options.tokenEfficiency ? AgentPrompt.compact(corrected) : corrected
             let pastedText = textCleanup.applyPreferences(to: cleanedText)
             logger.notice("📝 Cleaned transcript: \(pastedText.count, privacy: .public) characters")
-            let audioAsset = AVURLAsset(url: audioURL)
-            let actualDuration = (try? CMTimeGetSeconds(await audioAsset.load(.duration))) ?? 0.0
+            let actualDuration = await recordingDuration
 
             DebugLogger.shared.log(
                 "TranscriptionPipeline",

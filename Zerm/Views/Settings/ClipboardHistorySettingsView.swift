@@ -588,7 +588,7 @@ struct ClipboardHistorySettingsView: View {
 
     private func performExport() {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = String(localized: "Zerm Clipboard History.zermclip")
+        panel.nameFieldStringValue = String(localized: "Zerem Clipboard History.zermclip")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let password = archivePassword
         isArchiveBusy = true

@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Power Mode — Zerm</title>
+    <title>Power Mode — Zerem</title>
     <meta name="description" content="Change dictation settings automatically for the app you are in — or the website you are on — without touching your global settings." />
     <meta name="theme-color" content="#071a12" />
-    <meta property="og:title" content="Power Mode — Zerm" />
+    <meta property="og:title" content="Power Mode — Zerem" />
     <meta property="og:description" content="Change dictation settings automatically for the app you are in — or the website you are on — without touching your global settings." />
     <meta property="og:image" content="../icon.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -19,9 +19,9 @@
 
     <header class="topbar">
       <div class="topbar-inner">
-        <a class="brand" href="../" aria-label="Zerm home">
+        <a class="brand" href="../" aria-label="Zerem home">
           <img src="../icon.png" alt="" class="brand-logo" width="28" height="28" />
-          <span>Zerm</span>
+          <span>Zerem</span>
         </a>
         <nav class="topbar-nav" aria-label="Primary">
           <a href="../#models">Models</a>
@@ -45,14 +45,14 @@
         <p class="lede">Change dictation settings automatically for the app you are in — or the website you are on — without touching your global settings.</p>
       </section>
       <section class="doc"><div class="prose">
-<p>Use a different prompt in Mail and your code editor, or choose a language for one website. Zerm selects the matching mode when you start recording.</p>
+<p>Use a different prompt in Mail and your code editor, or choose a language for one website. Zerem selects the matching mode when you start recording.</p>
 <h2>Edit and reorder modes</h2>
 <p>Click the pencil next to a mode to edit it. Drag the handle to change its position. When two modes match the same website or app, put the more specific rule first.</p>
 <h2>Dictate a coding prompt</h2>
-<p>Open your coding mode and turn on <strong>Token efficiency</strong>. Zerm trims spoken introductions before inserting the prompt, including in Instant mode. With enhancement enabled, it also asks the model to shorten the instruction. Review commands, paths, and constraints before sending. Leave Auto Send off if you want to review every prompt.</p>
+<p>Open your coding mode and turn on <strong>Token efficiency</strong>. Zerem trims spoken introductions before inserting the prompt, including in Instant mode. With enhancement enabled, it also asks the model to shorten the instruction. Review commands, paths, and constraints before sending. Leave Auto Send off if you want to review every prompt.</p>
 <h2>Local agent access</h2>
 <p>Open the <strong>Power Modes</strong> menu and enable <strong>Local agent access</strong> only if you trust other processes running under your account. While enabled, they can read mode summaries, app and website assignments, installed enhancement models, and output settings. The interface excludes transcripts, prompt text, and credentials.</p>
-<p>Ask a local agent to add a website to a mode or change its output timing. Check the proposed changes in Zerm and approve or decline them. Each edit needs approval. Turn access off in the same menu when finished.</p>
+<p>Ask a local agent to add a website to a mode or change its output timing. Check the proposed changes in Zerem and approve or decline them. Each edit needs approval. Turn access off in the same menu when finished.</p>
 <h2>Global settings stay in charge</h2>
 <p>Every setting in a Power Mode starts as <strong>Use global setting</strong>. A mode changes only what<br>
 you explicitly choose, and everything else follows your global settings — including when<br>
@@ -61,14 +61,14 @@ you change them later.</p>
 It never changes your global settings, and nothing carries over after the recording. The<br>
 settings are decided once, when a recording starts, and stay fixed for that recording.</p>
 <h2>What triggers a mode</h2>
-<p>Every mode can list applications, websites, or both. When you start a recording, Zerm<br>
+<p>Every mode can list applications, websites, or both. When you start a recording, Zerem<br>
 resolves which mode applies in a fixed order:</p>
 <ol>
 <li><strong>Shortcut.</strong> If you started the recording with a mode's own shortcut, that mode<br>
 applies.</li>
-<li><strong>Website.</strong> If the frontmost app is a supported browser, Zerm reads the URL of the<br>
+<li><strong>Website.</strong> If the frontmost app is a supported browser, Zerem reads the URL of the<br>
 active tab and looks for a mode whose website list matches it.</li>
-<li><strong>Application.</strong> Otherwise — or if no website matched — Zerm looks for a mode whose<br>
+<li><strong>Application.</strong> Otherwise — or if no website matched — Zerem looks for a mode whose<br>
 application list contains the frontmost app.</li>
 <li><strong>Default.</strong> If neither matched, the mode marked as default applies.</li>
 </ol>
@@ -112,16 +112,16 @@ editor.</p>
 </tr>
 </tbody>
 </table>
-<p>Zerm ignores a leading <code class="notranslate">www.</code> and trailing slashes. If you specify a port, it must match. Older free-form rules can still match part of an address. Replace short keywords with hostnames for more predictable results. The local agent interface accepts hostnames with optional ports and paths. Leave out credentials, queries, and fragments.</p>
+<p>Zerem ignores a leading <code class="notranslate">www.</code> and trailing slashes. If you specify a port, it must match. Older free-form rules can still match part of an address. Replace short keywords with hostnames for more predictable results. The local agent interface accepts hostnames with optional ports and paths. Leave out credentials, queries, and fragments.</p>
 <p>Reading the active tab's URL uses AppleScript, so macOS will ask for Automation<br>
 permission for that browser the first time. Decline it and website triggers simply never<br>
 match; application triggers keep working.</p>
-<p>Zerm waits at most half a second for the browser to answer, so recording is never held<br>
+<p>Zerem waits at most half a second for the browser to answer, so recording is never held<br>
 up. A browser that answers later is treated as if no website matched.</p>
 <p>Supported browsers: Safari, Chrome, Edge, Brave, Arc, Opera, Vivaldi, Orion, and Yandex.</p>
 <h2>The default mode</h2>
 <p>One mode can be marked as the default. It is what applies everywhere you have not<br>
-configured something more specific. When you have no modes, Zerm creates <strong>General</strong>: the<br>
+configured something more specific. When you have no modes, Zerem creates <strong>General</strong>: the<br>
 default, with no triggers, using your global settings.</p>
 <h2>Templates</h2>
 <p>Setup offers three templates, and <strong>From Template</strong> on the Power Modes page adds them<br>
@@ -166,14 +166,14 @@ formats email is wrong for a terminal, which is the most common reason to create
 See <a href="enhancement.html">AI enhancement</a> and<br>
 <a href="contextual-awareness.html">contextual awareness</a>.</p>
 <h3>Advanced</h3>
-<p><strong>Auto Send.</strong> Choose Return, Shift + Return, or Command + Return. Zerm checks that the pasted text reached the focused field before pressing the key. If the field changes or the app cannot confirm insertion, check the destination and send manually. Some editors do not expose enough information to verify the paste.</p>
+<p><strong>Auto Send.</strong> Choose Return, Shift + Return, or Command + Return. Zerem checks that the pasted text reached the focused field before pressing the key. If the field changes or the app cannot confirm insertion, check the destination and send manually. Some editors do not expose enough information to verify the paste.</p>
 <p>When Auto Send is enabled, Instant + Refine switches to Enhanced for that recording so refinement finishes before sending.</p>
 <p><strong>Keyboard Shortcut.</strong> Activates the mode and starts recording in one press — useful<br>
 when you want a specific mode regardless of where you are.</p>
 <p>While the recorder is on screen, ⌥1 through ⌥0 select the first ten enabled modes<br>
 directly. ⌘1 through ⌘0 select enhancement prompts.</p>
 <h2>Turning Power Mode off</h2>
-<p>The master toggle in Settings will not switch off while any mode is still enabled — Zerm<br>
+<p>The master toggle in Settings will not switch off while any mode is still enabled — Zerem<br>
 tells you to disable or remove the modes first, rather than silently keeping matching<br>
 logic running behind a switch that reads off.</p>
         </div>
@@ -185,7 +185,7 @@ logic running behind a switch that reads off.</p>
       <div class="foot-inner">
         <div class="foot-brand">
           <img src="../icon.png" alt="" width="24" height="24" />
-          <span>Zerm</span>
+          <span>Zerem</span>
         </div>
         <nav class="foot-links" aria-label="Footer">
           <a href="../#download">Download</a>

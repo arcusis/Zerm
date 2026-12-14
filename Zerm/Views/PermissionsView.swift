@@ -241,7 +241,7 @@ struct PermissionsView: View {
                 CompactHeroSection(
                     icon: "shield.lefthalf.filled",
                     title: String(localized: "App Permissions"),
-                    description: String(localized: "Zerm requires the following permissions to function properly")
+                    description: String(localized: "Zerem requires the following permissions to function properly")
                 )
 
                 // Permission Cards
@@ -296,26 +296,26 @@ struct PermissionsView: View {
         case .microphone:
             PermissionCard(
                 icon: "mic", title: "Microphone Access",
-                description: "Allow Zerm to record your voice for transcription",
+                description: "Allow Zerem to record your voice for transcription",
                 isGranted: isGranted(permission),
                 statusTitle: permissionManager.audioPermissionStatus == .notDetermined ? "Not requested" : nil,
                 buttonTitle: "Open System Settings",
                 buttonAction: { openPrivacySettings("Privacy_Microphone") },
                 infoTipMessage: String(
                     localized:
-                        "The one permission Zerm cannot work without — no microphone access means no audio to transcribe. macOS only asks once, so if you declined the first time you have to grant it in System Settings under Privacy & Security › Microphone."
+                        "The one permission Zerem cannot work without — no microphone access means no audio to transcribe. macOS only asks once, so if you declined the first time you have to grant it in System Settings under Privacy & Security › Microphone."
                 ),
                 infoTipLink: Links.docString(.permissions)
             )
         case .accessibility:
             PermissionCard(
                 icon: "hand.raised", title: "Accessibility Access",
-                description: "Allow Zerm to paste transcribed text directly at your cursor position",
+                description: "Allow Zerem to paste transcribed text directly at your cursor position",
                 isGranted: isGranted(permission), buttonTitle: "Open System Settings",
                 buttonAction: { permissionManager.openAccessibilitySettings(promptIfNeeded: true) },
                 infoTipMessage: String(
                     localized:
-                        "Zerm uses Accessibility permissions to paste the transcribed text directly into other applications at your cursor's position. This allows for a seamless dictation experience across your Mac. After enabling Zerm in System Settings, use the refresh button — if it stays red, fully quit Zerm (Cmd+Q) and reopen."
+                        "Zerem uses Accessibility permissions to paste the transcribed text directly into other applications at your cursor's position. This allows for a seamless dictation experience across your Mac. After enabling Zerem in System Settings, use the refresh button — if it stays red, fully quit Zerem (Cmd+Q) and reopen."
                 ),
                 infoTipLink: Links.docString(.permissions)
             )
@@ -331,7 +331,7 @@ struct PermissionsView: View {
                 buttonAction: { permissionManager.openAccessibilitySettings(promptIfNeeded: true) },
                 infoTipMessage: String(
                     localized:
-                        "Global keyboard monitoring lets push-to-talk receive key releases while another app is active. Zerm also checks key state locally to stop recordings if a release event is missed."
+                        "Global keyboard monitoring lets push-to-talk receive key releases while another app is active. Zerem also checks key state locally to stop recordings if a release event is missed."
                 ),
                 infoTipLink: Links.docString(.permissions)
             )
@@ -339,12 +339,12 @@ struct PermissionsView: View {
             PermissionCard(
                 icon: "rectangle.on.rectangle", title: "Screen Recording Access",
                 description: permissionManager.screenRecordingNeedsRelaunch
-                    ? "Permission looks granted — fully quit Zerm (Cmd+Q) and reopen to finish enabling Screen Recording"
-                    : "Allow Zerm to understand context from your screen for transcript Enhancement",
+                    ? "Permission looks granted — fully quit Zerem (Cmd+Q) and reopen to finish enabling Screen Recording"
+                    : "Allow Zerem to understand context from your screen for transcript Enhancement",
                 isGranted: isGranted(permission),
                 statusTitle: permissionManager.screenRecordingNeedsRelaunch ? "Relaunch required" : nil,
                 buttonTitle: permissionManager.screenRecordingNeedsRelaunch
-                    ? "Quit Zerm to Finish" : "Open System Settings",
+                    ? "Quit Zerem to Finish" : "Open System Settings",
                 buttonAction: {
                     if permissionManager.screenRecordingNeedsRelaunch {
                         NSApp.terminate(nil)
@@ -354,14 +354,14 @@ struct PermissionsView: View {
                 },
                 infoTipMessage: String(
                     localized:
-                        "Zerm can read on-screen text when Screen Context is enabled. Zerm does not save that captured text to disk, but enhancement requests can send it to your configured enhancement provider. Choose an on-device provider to keep it on your Mac. After enabling Screen Recording, fully quit and reopen Zerm if this check stays red."
+                        "Zerem can read on-screen text when Screen Context is enabled. Zerem does not save that captured text to disk, but enhancement requests can send it to your configured enhancement provider. Choose an on-device provider to keep it on your Mac. After enabling Screen Recording, fully quit and reopen Zerem if this check stays red."
                 ),
                 infoTipLink: Links.docString(.contextualAwareness)
             )
         case .shortcut:
             PermissionCard(
                 icon: "keyboard", title: "Keyboard Shortcut",
-                description: "Set up a keyboard shortcut to use Zerm anywhere",
+                description: "Set up a keyboard shortcut to use Zerem anywhere",
                 isGranted: isGranted(permission), statusTitle: "Not set", buttonTitle: "Configure Shortcut",
                 buttonAction: {
                     NotificationCenter.default.post(

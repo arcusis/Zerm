@@ -257,7 +257,7 @@ private struct SidebarView: View {
             Divider()
             SidebarUpdateBanner(updater: updater)
         }
-        .navigationTitle(Text(verbatim: "Zerm"))
+        .navigationTitle(Text(verbatim: "Zerem"))
         .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 280)
     }
 }
@@ -269,7 +269,7 @@ private struct SidebarBrandHeader: View {
                 .resizable()
                 .frame(width: 30, height: 30)
                 .accessibilityHidden(true)
-            Text(verbatim: "Zerm")
+            Text(verbatim: "Zerem")
                 .font(.title3.weight(.bold))
             RiverWaveform()
                 .frame(height: 16)

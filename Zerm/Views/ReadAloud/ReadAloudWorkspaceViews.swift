@@ -17,7 +17,7 @@ struct ReadAloudSpeakView: View {
                     Text("Speak Selected Content")
                         .font(.largeTitle.bold())
                     Text(
-                        "Select text in any application. Zerm analyzes the complete selection, prepares the version you requested, and then reads it aloud."
+                        "Select text in any application. Zerem analyzes the complete selection, prepares the version you requested, and then reads it aloud."
                     )
                     .foregroundStyle(.secondary)
                 }

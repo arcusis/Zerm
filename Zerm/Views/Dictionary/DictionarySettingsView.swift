@@ -14,7 +14,7 @@ struct DictionarySettingsView: View {
         var description: LocalizedStringKey {
             switch self {
             case .spellings:
-                return "Add words to help Zerm recognize them properly"
+                return "Add words to help Zerem recognize them properly"
             case .replacements:
                 return "Automatically replace specific words/phrases with custom formatted text"
             }
@@ -52,7 +52,7 @@ struct DictionarySettingsView: View {
         CompactHeroSection(
             icon: "brain.filled.head.profile",
             title: String(localized: "Dictionary Settings"),
-            description: String(localized: "Enhance Zerm's transcription accuracy by teaching it your vocabulary"),
+            description: String(localized: "Enhance Zerem's transcription accuracy by teaching it your vocabulary"),
             maxDescriptionWidth: 500
         )
     }

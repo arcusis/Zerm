@@ -54,6 +54,7 @@ struct AgentPromptTests {
 
     @Test func respectsUserSpellingAndContext() {
         #expect(DictationVocabulary.correct("Xerum zerem", terms: ["Zerm", "Zerem"], coding: false) == "Zerm Zerem")
+        #expect(DictationVocabulary.correct("Xerim zerum", terms: ["Zerem"], coding: false) == "Zerem Zerem")
         #expect(DictationVocabulary.correct("Xerum", terms: [], coding: false) == "Xerum")
         #expect(DictationVocabulary.correct("sequel query", terms: [], coding: true) == "SQL query")
         #expect(DictationVocabulary.correct("sequel query", terms: [], coding: false) == "sequel query")

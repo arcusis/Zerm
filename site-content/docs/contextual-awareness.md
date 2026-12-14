@@ -5,7 +5,7 @@ summary: The two optional context sources — clipboard and screen — and exact
 ---
 
 An [enhancement](enhancement.html) prompt does better work when it knows what you are
-writing about. Zerm can supply two kinds of context, each optional and each off unless
+writing about. Zerem can supply two kinds of context, each optional and each off unless
 you switch it on in Enhancement settings.
 
 Instant skips enhancement context. Enhanced and Instant + Refine can use clipboard context. To include screen text during background refinement, enable both **Screen Context** and **Allow screen context in Instant + Refine**. The second option is off by default.
@@ -29,9 +29,9 @@ This is the broader of the two, and the one to think about before enabling. It r
 what is on screen rather than what you chose to share, which means it may include
 whatever else happens to be visible.
 
-Zerm starts screen capture when recording begins if the chosen mode allows it. It extracts text from the image and includes available text in the enhancement request. A cloud provider can receive that text, including private information visible on screen.
+Zerem starts screen capture when recording begins if the chosen mode allows it. It extracts text from the image and includes available text in the enhancement request. A cloud provider can receive that text, including private information visible on screen.
 
-**Permission:** requires Screen Recording. macOS often needs Zerm fully quit and
+**Permission:** requires Screen Recording. macOS often needs Zerem fully quit and
 reopened before a fresh grant takes effect — see [permissions](permissions.html).
 
 A recording switched to Enhanced mid-way with ⌘E does not get screen context, because

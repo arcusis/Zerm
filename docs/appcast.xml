@@ -1,26 +1,23 @@
 <?xml version="1.0" standalone="yes"?>
 <rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
     <channel>
-        <title>Zerm</title>
+        <title>Zerem</title>
         <item>
-            <title>2.8.9</title>
+            <title>2.9.0</title>
             <description><![CDATA[
-                <h3>What's New in v2.8.9</h3>
+                <h3>What's New in v2.9.0</h3>
                 <ul>
-                    <li>Click the Clipboard History title to open the sidebar. Search now recovers when its saved index is out of date.</li>
-                    <li>Use the pencil to edit a Power Mode, drag to reorder modes, or turn on Token efficiency for coding prompts.</li>
-                    <li>Enable Local agent access to let tools on your Mac read Power Mode settings and propose changes. You approve each edit in Zerm.</li>
-                    <li>Choose Instant + Refine to paste immediately and refine the text in the background. If the field cannot be updated safely, check History for the result.</li>
-                    <li>Browse speech models by provider, including local options for Hebrew dictation.</li>
-                    <li>Zerm can recover interrupted file imports when both the recording and transcript are available.</li>
-                    <li>Auto-send waits for confirmation that the text reached the intended field. If Zerm cannot confirm insertion, it asks you to review the text and send it manually.</li>
+                    <li>Zerem now reuses dictionary patterns between takes and reads recording duration while transcription runs.</li>
+                    <li>Audio metering uses Apple Accelerate to reduce processing work during recording.</li>
+                    <li>Clipboard History tracks preview memory as items change and applies retention limits in one pass. Cleanup leaves unexpected directories untouched.</li>
+                    <li>The app now displays the name Zerem. Existing settings, history locations and update compatibility are preserved.</li>
                 </ul>
             ]]></description>
-            <pubDate>Mon, 14 Dec 2026 10:20:56 +0000</pubDate>
-            <sparkle:version>290</sparkle:version>
-            <sparkle:shortVersionString>2.8.9</sparkle:shortVersionString>
+            <pubDate>Mon, 14 Dec 2026 12:09:54 +0000</pubDate>
+            <sparkle:version>291</sparkle:version>
+            <sparkle:shortVersionString>2.9.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.4</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/arcusis/Zerm/releases/download/v2.8.9/Zerm-2.8.9-macos.zip" length="48255643" type="application/octet-stream" sparkle:edSignature="ZbYYRzlPiJqqu7ZmXXSKA1orrhXdylDesMBArqBJw4uS4Ing/el+Axe89UpbJ2+Dcs5D8qJff9NrvBMl2xqQAw=="/>
+            <enclosure url="https://github.com/arcusis/Zerm/releases/download/v2.9.0/Zerm-2.9.0-macos.zip" length="48262856" type="application/octet-stream" sparkle:edSignature="xJfCbE21Kq8vkXRp1cVpup74DzLtXQSglZBjT96j+A0aXMoA/3ACCxyGqedjP0zLN6LV3vwqwPNhzjpWjsRbAw=="/>
         </item>
     </channel>
 </rss>

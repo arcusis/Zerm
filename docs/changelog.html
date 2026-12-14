@@ -3,11 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Changelog — Zerm</title>
-    <meta name="description" content="Release notes for every published version of Zerm." />
+    <title>Changelog — Zerem</title>
+    <meta name="description" content="Release notes for every published version of Zerem." />
     <meta name="theme-color" content="#071a12" />
-    <meta property="og:title" content="Changelog — Zerm" />
-    <meta property="og:description" content="Release notes for every published version of Zerm." />
+    <meta property="og:title" content="Changelog — Zerem" />
+    <meta property="og:description" content="Release notes for every published version of Zerem." />
     <meta property="og:image" content="./icon.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/png" href="./icon.png" />
@@ -19,9 +19,9 @@
 
     <header class="topbar">
       <div class="topbar-inner">
-        <a class="brand" href="./" aria-label="Zerm home">
+        <a class="brand" href="./" aria-label="Zerem home">
           <img src="./icon.png" alt="" class="brand-logo" width="28" height="28" />
-          <span>Zerm</span>
+          <span>Zerem</span>
         </a>
         <nav class="topbar-nav" aria-label="Primary">
           <a href="./#models">Models</a>
@@ -40,16 +40,42 @@
 
     <main id="main" class="page">
       <section class="page-hero">
-        <p class="eyebrow">37 releases</p>
+        <p class="eyebrow">38 releases</p>
         <h1>Changelog</h1>
-        <p class="lede">What changed in each version of Zerm, newest first.</p>
+        <p class="lede">What changed in each version of Zerem, newest first.</p>
       </section>
       <section class="rel-list">
+        <article class="rel" id="v2.9.0">
+          <div class="rel-meta">
+            <a class="rel-tag" href="#v2.9.0">v2.9.0</a>
+            <time>14 December 2026</time>
+            <span class="rel-badge now">Latest</span>
+            <a class="rel-dl" href="https://github.com/arcusis/Zerm/releases/download/v2.9.0/Zerm_2.9.0_aarch64.dmg">Download .dmg <span>46.5 MB</span></a>
+          </div>
+          <div class="rel-body">
+            <h2>2.9.0</h2>
+            <div class="prose">
+<p dir="auto">Zerem 2.9.0 reduces work during recording and dictation, improves clipboard cleanup, and updates the name shown in the app and on the website.</p>
+<h3 dir="auto">Dictation</h3>
+<ul dir="auto">
+<li>Zerem reuses compiled dictionary patterns across recordings. Changes to replacement text and enabled rules still take effect on the next pass.</li>
+<li>Recording duration loads alongside transcription. The audio meter now uses Apple Accelerate to calculate levels.</li>
+<li>If your vocabulary includes Zerem, dictation can correct additional spellings of the name.</li>
+</ul>
+<h3 dir="auto">Clipboard History</h3>
+<ul dir="auto">
+<li>Preview memory accounting updates as items change. Retention rules read one settings snapshot per cleanup.</li>
+<li>Cleanup leaves unexpected directories intact and retries failed file removal after repair.</li>
+</ul>
+<h3 dir="auto">Updating</h3>
+<p dir="auto">Requires macOS 14.4 or later on Apple silicon. Choose Check for Updates in the app, or install from the DMG. The application bundle and release filenames retain the original Zerm spelling for compatibility. No settings migration is required.</p>
+            </div>
+          </div>
+        </article>
         <article class="rel" id="v2.8.9">
           <div class="rel-meta">
             <a class="rel-tag" href="#v2.8.9">v2.8.9</a>
             <time>14 December 2026</time>
-            <span class="rel-badge now">Latest</span>
             <a class="rel-dl" href="https://github.com/arcusis/Zerm/releases/download/v2.8.9/Zerm_2.8.9_aarch64.dmg">Download .dmg <span>46.4 MB</span></a>
           </div>
           <div class="rel-body">
@@ -1241,7 +1267,7 @@ info" → "Run anyway".</li>
       <div class="foot-inner">
         <div class="foot-brand">
           <img src="./icon.png" alt="" width="24" height="24" />
-          <span>Zerm</span>
+          <span>Zerem</span>
         </div>
         <nav class="foot-links" aria-label="Footer">
           <a href="./#download">Download</a>

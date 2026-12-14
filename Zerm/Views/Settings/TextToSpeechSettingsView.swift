@@ -123,7 +123,7 @@ struct TextToSpeechSettingsView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Read Aloud")
                 .font(.largeTitle.bold())
-            Text("Select text anywhere, press your shortcut, and Zerm reads it aloud — local or cloud voices.")
+            Text("Select text anywhere, press your shortcut, and Zerem reads it aloud — local or cloud voices.")
                 .foregroundStyle(.secondary)
         }
     }
@@ -135,7 +135,7 @@ struct TextToSpeechSettingsView: View {
                 InfoTip(
                     String(
                         localized:
-                            "Press this key with text selected and Zerm reads it out; press it again to stop. Pick a key you do not use for dictation — if the two clash, one press would try to do both."
+                            "Press this key with text selected and Zerem reads it out; press it again to stop. Pick a key you do not use for dictation — if the two clash, one press would try to do both."
                     ),
                     doc: .readAloud
                 )
@@ -609,7 +609,7 @@ struct TextToSpeechSettingsView: View {
     private func preview() async {
         isPreviewing = true
         defer { isPreviewing = false }
-        await ttsController.speak(String(localized: "This is how the selected voice sounds in Zerm."))
+        await ttsController.speak(String(localized: "This is how the selected voice sounds in Zerem."))
         // brief settle so synthesis can start before the button re-enables
         try? await Task.sleep(nanoseconds: 1_200_000_000)
     }
@@ -635,7 +635,7 @@ struct AnalogHeadphoneConfirmationControl: View {
                     .accessibilityIdentifier("confirm-analog-wired-headphones")
 
                     Text(
-                        "The analog jack is treated as speakers until you confirm wired headphones for this attempt. Zerm asks again for every Read Aloud attempt, and whenever the output changes."
+                        "The analog jack is treated as speakers until you confirm wired headphones for this attempt. Zerem asks again for every Read Aloud attempt, and whenever the output changes."
                     )
                     .font(.callout)
                     .foregroundStyle(.secondary)

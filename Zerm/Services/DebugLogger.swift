@@ -80,7 +80,7 @@ final class DebugLogger: @unchecked Sendable {
             writeLine(
                 category: "DebugLogger",
                 message:
-                    "=== Zerm \(version) (\(build)) — macOS \(ProcessInfo.processInfo.operatingSystemVersionString) ==="
+                    "=== Zerem \(version) (\(build)) — macOS \(ProcessInfo.processInfo.operatingSystemVersionString) ==="
             )
         }
         writeLine(category: category, message: message)
