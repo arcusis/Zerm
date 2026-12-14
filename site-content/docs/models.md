@@ -22,7 +22,7 @@ The models screen has four filters:
 - **Cloud** — every cloud model, filterable by provider.
 - **Custom** — OpenAI-compatible endpoints you add yourself.
 
-Cards carry badges for what matters when choosing: **Streaming**, **Speaker labels**,
+Look for the company name and logo when comparing models from different providers. Cards carry badges for what matters when choosing: **Streaming**, **Speaker labels**,
 **Uses Dictionary**, and how well the model handles Hebrew (**Great in Hebrew**,
 **Hebrew**, or **No Hebrew**).
 
@@ -33,6 +33,10 @@ network — dictation keeps working on a plane.
 
 | Model family | Size | Languages | Notes |
 | --- | --- | --- | --- |
+| Zipformer Hebrew | 72 MB | Hebrew | Compact ivrit.ai model for Hebrew dictation. |
+| Cohere Transcribe 2 Nano | 530 MB | Multilingual | Requires macOS 15 or later. |
+| Cohere Transcribe 2 | 4.26 GB | Multilingual | Full-size model. Requires macOS 15 or later. |
+| Phonon 2.5 | 358 MB | European languages | Requires macOS 15 or later. |
 | Sherpa-ONNX Moonshine Tiny EN | 103 MB | English only | Useful Sensors model converted to ONNX. |
 | Sherpa-ONNX Moonshine Base EN | 239 MB | English only | Useful Sensors model converted to ONNX. |
 | Sherpa-ONNX Zipformer Russian | 58 MB | Russian | Vosk model converted to Zipformer ONNX. |
@@ -47,9 +51,7 @@ network — dictation keeps working on a plane.
 | ivrit.ai Large v3 Turbo / Large v3 | 1.6 / 3.1 GB | Hebrew and English | Whisper tuned for Hebrew by ivrit.ai. Large v3 needs a Mac with 24 GB of memory or more. |
 | Apple Speech | — | Multilingual | Built into macOS. Nothing to download. **Requires macOS 26.** |
 
-Earlier versions retired Whisper Tiny, Base, and Small variants and Parakeet TDT v2. Those
-models are offered again; the retired-model cleanup migration is disabled and preserves
-existing selections and files.
+For Hebrew dictation, try **Zipformer Hebrew** when storage is limited. If you often mix Hebrew and English, try an **ivrit.ai Whisper** model instead.
 
 **Parakeet** runs through FluidAudio and needs Apple Silicon. **Whisper** models run on
 `whisper.cpp`, and you can import your own fine-tuned one — see
@@ -96,14 +98,14 @@ select the model, and you can keep local and cloud models installed side by side
 | --- | --- |
 | OpenAI | GPT Transcribe |
 | Gemini | Gemini 3.5 Transcribe |
-| ElevenLabs | Scribe V2 |
-| Soniox | Soniox V5 |
-| AssemblyAI | Universal 3.5 Pro, Universal 2 |
+| ElevenLabs | Scribe V3 |
+| Soniox | Soniox V6 |
+| AssemblyAI | STT 3.7, Universal 2 |
 | Deepgram | Nova 3, Nova 3 Medical |
 | Groq | Whisper Large v3 Turbo, Whisper Large v3 |
-| Mistral | Voxtral Mini Transcribe 2 |
+| Mistral | Voxtral Mini Transcribe 3 |
 | Speechmatics | Speechmatics |
-| Gladia | Solaria |
+| Gladia | Solaria 3, Solaria 1 |
 | xAI | Grok |
 
 ElevenLabs, Soniox, Deepgram, Speechmatics, and xAI support streaming.
@@ -158,9 +160,6 @@ or Russian phrase cannot come out as a neighbouring language such as Arabic. Whe
 your languages are about equally likely, the one of your current keyboard wins. Leave it
 empty to allow every language.
 
-**Intel Macs.** Local models do not run reliably on Intel hardware and Zerm says so.
-Recommended picks only Whisper models there; a cloud model is usually the better choice.
-
 ## Downloading and managing
 
 Models download in the background with progress shown, and are verified after download.
@@ -177,5 +176,5 @@ If you use [enhancement](enhancement.html), that runs on a second model — on-d
 `llama.cpp`, Ollama, a local CLI, or a cloud provider. It is chosen and downloaded
 separately.
 
-On device, enhancement offers **Gemma 4 E2B** (the default) and **Qwen3 4B Instruct**.
+On-device options include **Gemma 4 E2B** and **Qwen3.5** models. Check the download size and memory requirements before installing.
 [Read Aloud](read-aloud.html) picks its on-device model on its own screen.

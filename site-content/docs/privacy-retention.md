@@ -116,6 +116,10 @@ Nothing here replaces doing it by hand. From History you can delete individual
 transcripts or clear the lot, and each deletion takes its audio file with it. Read Aloud
 keeps its own history of what you listened to, which you can clear from its page.
 
+## Local agent access
+
+By default, local agents cannot read Power Modes through Zerm’s configuration interface. Enabling [Local agent access](power-mode.html) lets processes under your account read settings, including app and website assignments. Zerm asks before each edit. This interface does not expose transcripts, prompts, or credentials.
+
 ## What leaves your Mac
 
 Only what you configure:

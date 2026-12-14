@@ -9,10 +9,9 @@ covers what to send us.
 
 ## Text is not appearing at my cursor
 
-**The transcript is on the clipboard instead.** Accessibility permission is not
-granted, or macOS has not noticed that it is. Grant it, then quit Zerm completely with
-⌘Q and reopen — closing the window is not quitting. See
-[permissions](permissions.html).
+**Paste interrupted.** Check the destination first to avoid pasting twice. If the text is missing, copy it from History. Check [Accessibility permission](permissions.html), then quit and reopen Zerm after granting access.
+
+**Auto Send was skipped.** Zerm could not verify the text in the intended field. Check the inserted text and send it manually. If this happens regularly in one editor, choose **None** for Auto Send in that editor’s Power Mode.
 
 **It works in some apps and not others.** A few applications reject synthetic
 keystrokes. Turn on **Use AppleScript Paste** in Settings, which uses a different
@@ -26,11 +25,7 @@ Escape twice while the recorder is showing discards it by design.
 
 ## Refined text is not replacing what was typed
 
-Expected in Electron apps (Slack, VS Code, Cursor, Discord, Notion), in browser web
-content, and in terminals. Those applications do not support the accessibility writes
-that in-place replacement needs, so Zerm offers the refined text instead of changing
-what you already have. This is documented behaviour, not a fault — see
-[output modes](output-modes.html).
+Some browser editors, terminals, and Electron apps cannot safely replace text through macOS Accessibility. Moving focus or editing the original text can also prevent replacement. Check History for the refined result. See [output modes](output-modes.html).
 
 If you want final text on the first paste in those apps, use **Enhanced**, globally or in
 a [Power Mode](power-mode.html) for those apps.
@@ -107,11 +102,7 @@ or leave it on **Use global setting**.
 
 ## Enhancement is slow, or times out
 
-Raise the **Timeout duration** in Enhancement settings — 15 seconds is the default and a
-large cloud model on a slow connection can need more. Set **On timeout** to *Retry*.
-
-A timeout never costs you the words: you get the raw transcript, and a notification
-says it timed out.
+Enhanced waits up to 15 seconds per attempt by default. If the provider needs more time, raise **Timeout duration** in Enhancement settings. Enable **Retry** only if you want to repeat timed-out requests. Cloud providers may charge for a request even if its response never reaches Zerm.
 
 Instant + Refine pastes the raw text first, so a slow model cannot block the
 cursor. If you are in Enhanced mode, you are waiting on purpose.
@@ -130,9 +121,7 @@ Security → Automation. Firefox and Zen are not supported.
 **The browser answered too late.** Zerm waits at most half a second for the tab's URL.
 A browser that is busy falls back to application triggers for that recording.
 
-**Matching is a substring match on a cleaned URL**, which catches more than people
-expect. A short trigger like `mail` matches a great many pages. See
-[Power Mode](power-mode.html).
+**Check the website rule.** A rule for `github.com/arcusis` matches projects under that path. It does not match `github.com/arcusis-tools`. Replace older keyword rules with a hostname and optional path. See [Power Mode](power-mode.html).
 
 **Order matters.** The first enabled mode that matches wins. Move the specific mode
 above the general one.
@@ -173,7 +162,7 @@ See [Transcribe File](transcribe-file.html).
 
 ## Local models will not run
 
-On **Intel Macs**, local models do not run reliably and Zerm says so. Use a cloud model.
+The downloadable Mac app requires Apple silicon.
 
 Parakeet models need Apple Silicon. Apple Speech requires **macOS 26**.
 

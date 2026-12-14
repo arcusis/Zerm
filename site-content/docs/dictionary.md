@@ -23,9 +23,9 @@ them exactly this way.
 Use it for names and terms whose *spelling* is the problem — colleagues' names, product
 names, libraries, medical or legal terms.
 
-Vocabulary is guidance, not a rule. It shifts the odds; it does not guarantee. It is
-used in two places:
+Zerm uses vocabulary at three stages. For a specific phrase that must always change, use a word replacement.
 
+- **During local cleanup**, Zerm checks up to 500 vocabulary entries for preferred spellings, even with Instant output. For example, adding `Zerm` can correct `Xerum` in dictation. Coding prompts also use built-in technical terms.
 - **By the speech model**, when the model supports it. Those models carry a
   **Uses Dictionary** badge — see [models](models.html). Nothing needs switching on.
 - **By [enhancement](enhancement.html)**, as spelling guidance, whenever it runs.

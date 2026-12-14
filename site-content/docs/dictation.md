@@ -71,9 +71,9 @@ Text is placed on the clipboard and pasted with a synthetic ⌘V at the current 
 point. That needs Accessibility permission; without it Zerm can copy but not paste. See
 [permissions](permissions.html).
 
-**Restore Clipboard After Paste** is off by default. Turn it on and Zerm puts your
-previous clipboard contents back shortly after pasting — worth it if you rely on your
-clipboard, at the cost of a small window where the two can race.
+**Restore Clipboard After Paste** is off by default. When enabled, Zerm restores the previous clipboard only if you have not copied something else in the meantime.
+
+If a paste is interrupted, check the destination before trying again. If Auto Send cannot confirm the insertion, review the text and send it manually.
 
 While it holds the clipboard, Zerm marks the entry as transient and auto-generated, so
 well-behaved clipboard managers do not record your transcripts in their history.

@@ -54,8 +54,7 @@ event still stops and finalizes the recording. Toggle mode keeps recording after
 
 ## Screen Recording
 
-**Optional.** Only needed if you want enhancement in Enhanced output to see what is on
-your screen. See [contextual awareness](contextual-awareness.html).
+**Optional.** Screen Recording lets Zerm include visible text in enhancement requests. Instant + Refine requires an additional opt-in. See [contextual awareness](contextual-awareness.html).
 
 Everything works without it. Dictation, Transcribe File, Read Aloud, and enhancement
 using the transcript alone are all unaffected.

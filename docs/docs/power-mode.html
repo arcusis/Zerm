@@ -45,9 +45,14 @@
         <p class="lede">Change dictation settings automatically for the app you are in — or the website you are on — without touching your global settings.</p>
       </section>
       <section class="doc"><div class="prose">
-<p>A Power Mode is a named set of dictation settings that applies when you are somewhere<br>
-specific. Writing in Mail should not use the same prompt as dictating a commit message<br>
-into a terminal, and Power Mode is how Zerm stops you switching those by hand.</p>
+<p>Use a different prompt in Mail and your code editor, or choose a language for one website. Zerm selects the matching mode when you start recording.</p>
+<h2>Edit and reorder modes</h2>
+<p>Click the pencil next to a mode to edit it. Drag the handle to change its position. When two modes match the same website or app, put the more specific rule first.</p>
+<h2>Dictate a coding prompt</h2>
+<p>Open your coding mode and turn on <strong>Token efficiency</strong>. Zerm trims spoken introductions before inserting the prompt, including in Instant mode. With enhancement enabled, it also asks the model to shorten the instruction. Review commands, paths, and constraints before sending. Leave Auto Send off if you want to review every prompt.</p>
+<h2>Local agent access</h2>
+<p>Open the <strong>Power Modes</strong> menu and enable <strong>Local agent access</strong> only if you trust other processes running under your account. While enabled, they can read mode summaries, app and website assignments, installed enhancement models, and output settings. The interface excludes transcripts, prompt text, and credentials.</p>
+<p>Ask a local agent to add a website to a mode or change its output timing. Check the proposed changes in Zerm and approve or decline them. Each edit needs approval. Turn access off in the same menu when finished.</p>
 <h2>Global settings stay in charge</h2>
 <p>Every setting in a Power Mode starts as <strong>Use global setting</strong>. A mode changes only what<br>
 you explicitly choose, and everything else follows your global settings — including when<br>
@@ -74,47 +79,40 @@ the list wins, so move the more specific mode above the general one.</p>
 apps rather than typing a name, so there is nothing to get wrong — but it also means a<br>
 mode attached to Visual Studio Code will not fire for a different build of the same<br>
 editor.</p>
-<h3>Website triggers — how matching really works</h3>
-<p>This is the part the interface does not spell out, and it surprises people.</p>
-<p><strong>A website trigger is a substring match on a cleaned URL.</strong> Before comparing, Zerm<br>
-lowercases both the current URL and the one you configured, and strips <code class="notranslate">https://</code>,<br>
-<code class="notranslate">http://</code> and <code class="notranslate">www.</code> from each. It then checks whether the cleaned current URL<br>
-<em>contains</em> the cleaned trigger.</p>
-<p>So a trigger of <code class="notranslate">github.com</code> matches all of these:</p>
+<h3>Website triggers</h3>
+<p>Use a hostname such as <code class="notranslate">github.com</code> or add a path to limit a mode to one project. A hostname rule covers subdomains. A path matches that path and its children.</p>
 <table role="table">
 <thead>
 <tr>
-<th>Current URL</th>
+<th>Rule</th>
+<th>Current address</th>
 <th>Matches</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code class="notranslate">https://github.com/arcusis/Zerm</code></td>
-<td>yes</td>
+<td><code class="notranslate">github.com</code></td>
+<td><code class="notranslate">gist.github.com/example</code></td>
+<td>Yes</td>
 </tr>
 <tr>
-<td><code class="notranslate">https://www.github.com</code></td>
-<td>yes</td>
+<td><code class="notranslate">github.com</code></td>
+<td><code class="notranslate">notgithub.com.example.net</code></td>
+<td>No</td>
 </tr>
 <tr>
-<td><code class="notranslate">https://gist.github.com/someone</code></td>
-<td>yes</td>
+<td><code class="notranslate">github.com/arcusis</code></td>
+<td><code class="notranslate">github.com/arcusis/Zerm</code></td>
+<td>Yes</td>
 </tr>
 <tr>
-<td><code class="notranslate">https://notgithub.com.example.net</code></td>
-<td>yes — the string still appears</td>
+<td><code class="notranslate">github.com/arcusis</code></td>
+<td><code class="notranslate">github.com/arcusis-tools</code></td>
+<td>No</td>
 </tr>
 </tbody>
 </table>
-<p>Two consequences worth knowing:</p>
-<ul>
-<li>A short trigger catches more than you expect. <code class="notranslate">mail</code> matches <code class="notranslate">gmail.com</code>,<br>
-<code class="notranslate">mail.proton.me</code>, and any page with <code class="notranslate">mail</code> anywhere in its path or query string.</li>
-<li>Only the scheme and <code class="notranslate">www.</code> are stripped. Everything else — subdomain, path, query —<br>
-is still part of the string being searched, so you can scope a mode to<br>
-<code class="notranslate">github.com/arcusis</code> or <code class="notranslate">docs.google.com/spreadsheets</code> if you want it narrower.</li>
-</ul>
+<p>Zerm ignores a leading <code class="notranslate">www.</code> and trailing slashes. If you specify a port, it must match. Older free-form rules can still match part of an address. Replace short keywords with hostnames for more predictable results. The local agent interface accepts hostnames with optional ports and paths. Leave out credentials, queries, and fragments.</p>
 <p>Reading the active tab's URL uses AppleScript, so macOS will ask for Automation<br>
 permission for that browser the first time. Decline it and website triggers simply never<br>
 match; application triggers keep working.</p>
@@ -168,11 +166,8 @@ formats email is wrong for a terminal, which is the most common reason to create
 See <a href="enhancement.html">AI enhancement</a> and<br>
 <a href="contextual-awareness.html">contextual awareness</a>.</p>
 <h3>Advanced</h3>
-<p><strong>Auto Send.</strong> A mode can press a key for you once the text is inserted: Return,<br>
-Shift + Return, or Command + Return. Set on a mode scoped to a chat app, this turns<br>
-dictation into speak-and-send. Because the message is sent straight away, a mode with<br>
-Auto Send uses Enhanced instead of Instant + Refine, so what is sent is already final.<br>
-Leave it as None everywhere you might still want to edit before sending.</p>
+<p><strong>Auto Send.</strong> Choose Return, Shift + Return, or Command + Return. Zerm checks that the pasted text reached the focused field before pressing the key. If the field changes or the app cannot confirm insertion, check the destination and send manually. Some editors do not expose enough information to verify the paste.</p>
+<p>When Auto Send is enabled, Instant + Refine switches to Enhanced for that recording so refinement finishes before sending.</p>
 <p><strong>Keyboard Shortcut.</strong> Activates the mode and starts recording in one press — useful<br>
 when you want a specific mode regardless of where you are.</p>
 <p>While the recorder is on screen, ⌥1 through ⌥0 select the first ten enabled modes<br>

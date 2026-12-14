@@ -60,7 +60,7 @@ or <strong>Great in Hebrew</strong>.</li>
 <li><strong>Cloud</strong> — every cloud model, filterable by provider.</li>
 <li><strong>Custom</strong> — OpenAI-compatible endpoints you add yourself.</li>
 </ul>
-<p>Cards carry badges for what matters when choosing: <strong>Streaming</strong>, <strong>Speaker labels</strong>,<br>
+<p>Look for the company name and logo when comparing models from different providers. Cards carry badges for what matters when choosing: <strong>Streaming</strong>, <strong>Speaker labels</strong>,<br>
 <strong>Uses Dictionary</strong>, and how well the model handles Hebrew (<strong>Great in Hebrew</strong>,<br>
 <strong>Hebrew</strong>, or <strong>No Hebrew</strong>).</p>
 <h2>Local models</h2>
@@ -76,6 +76,30 @@ network — dictation keeps working on a plane.</p>
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>Zipformer Hebrew</td>
+<td>72 MB</td>
+<td>Hebrew</td>
+<td>Compact ivrit.ai model for Hebrew dictation.</td>
+</tr>
+<tr>
+<td>Cohere Transcribe 2 Nano</td>
+<td>530 MB</td>
+<td>Multilingual</td>
+<td>Requires macOS 15 or later.</td>
+</tr>
+<tr>
+<td>Cohere Transcribe 2</td>
+<td>4.26 GB</td>
+<td>Multilingual</td>
+<td>Full-size model. Requires macOS 15 or later.</td>
+</tr>
+<tr>
+<td>Phonon 2.5</td>
+<td>358 MB</td>
+<td>European languages</td>
+<td>Requires macOS 15 or later.</td>
+</tr>
 <tr>
 <td>Sherpa-ONNX Moonshine Tiny EN</td>
 <td>103 MB</td>
@@ -156,9 +180,7 @@ network — dictation keeps working on a plane.</p>
 </tr>
 </tbody>
 </table>
-<p>Earlier versions retired Whisper Tiny, Base, and Small variants and Parakeet TDT v2. Those<br>
-models are offered again; the retired-model cleanup migration is disabled and preserves<br>
-existing selections and files.</p>
+<p>For Hebrew dictation, try <strong>Zipformer Hebrew</strong> when storage is limited. If you often mix Hebrew and English, try an <strong>ivrit.ai Whisper</strong> model instead.</p>
 <p><strong>Parakeet</strong> runs through FluidAudio and needs Apple Silicon. <strong>Whisper</strong> models run on<br>
 <code class="notranslate">whisper.cpp</code>, and you can import your own fine-tuned one — see<br>
 <a href="custom-local-whisper-models.html">custom local models</a>.</p>
@@ -208,15 +230,15 @@ select the model, and you can keep local and cloud models installed side by side
 </tr>
 <tr>
 <td>ElevenLabs</td>
-<td>Scribe V2</td>
+<td>Scribe V3</td>
 </tr>
 <tr>
 <td>Soniox</td>
-<td>Soniox V5</td>
+<td>Soniox V6</td>
 </tr>
 <tr>
 <td>AssemblyAI</td>
-<td>Universal 3.5 Pro, Universal 2</td>
+<td>STT 3.7, Universal 2</td>
 </tr>
 <tr>
 <td>Deepgram</td>
@@ -228,7 +250,7 @@ select the model, and you can keep local and cloud models installed side by side
 </tr>
 <tr>
 <td>Mistral</td>
-<td>Voxtral Mini Transcribe 2</td>
+<td>Voxtral Mini Transcribe 3</td>
 </tr>
 <tr>
 <td>Speechmatics</td>
@@ -236,7 +258,7 @@ select the model, and you can keep local and cloud models installed side by side
 </tr>
 <tr>
 <td>Gladia</td>
-<td>Solaria</td>
+<td>Solaria 3, Solaria 1</td>
 </tr>
 <tr>
 <td>xAI</td>
@@ -285,8 +307,6 @@ speak under <strong>My languages</strong>. Detection then chooses only among the
 or Russian phrase cannot come out as a neighbouring language such as Arabic. When two of<br>
 your languages are about equally likely, the one of your current keyboard wins. Leave it<br>
 empty to allow every language.</p>
-<p><strong>Intel Macs.</strong> Local models do not run reliably on Intel hardware and Zerm says so.<br>
-Recommended picks only Whisper models there; a cloud model is usually the better choice.</p>
 <h2>Downloading and managing</h2>
 <p>Models download in the background with progress shown, and are verified after download.<br>
 Delete one at any time to reclaim the space. Deleting the model you are using clears your<br>
@@ -298,7 +318,7 @@ dictation is not the slow one. It is skipped in Low Power Mode.</p>
 <p>If you use <a href="enhancement.html">enhancement</a>, that runs on a second model — on-device via<br>
 <code class="notranslate">llama.cpp</code>, Ollama, a local CLI, or a cloud provider. It is chosen and downloaded<br>
 separately.</p>
-<p>On device, enhancement offers <strong>Gemma 4 E2B</strong> (the default) and <strong>Qwen3 4B Instruct</strong>.<br>
+<p>On-device options include <strong>Gemma 4 E2B</strong> and <strong>Qwen3.5</strong> models. Check the download size and memory requirements before installing.<br>
 <a href="read-aloud.html">Read Aloud</a> picks its on-device model on its own screen.</p>
         </div>
         <p class="doc-more"><a class="text-link" href="./">All documentation</a></p>

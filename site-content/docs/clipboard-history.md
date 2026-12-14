@@ -15,6 +15,8 @@ are in.
 the shortcut in **Settings → Clipboard History**, and **Open Clipboard History** is also in
 the menu bar.
 
+Click the **Clipboard History** title to show or hide the sidebar. Hide it to give the list and preview more room.
+
 - The **sidebar** filters the list: **All**, **Favorites**, a kind (Text, Images, Links,
   Files, Colors, Emails, Code), or one of the apps you copied from.
 - The **list** shows each item with the app it came from and when you copied it. New copies

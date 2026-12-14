@@ -48,19 +48,15 @@
 <p>Enhancement takes the raw transcript and runs it through a language model —<br>
 fixing punctuation, structure, and the words a speech model reliably mishears.</p>
 <p>Whether it runs is decided by one setting: <strong>Output</strong>, at the top of the Enhancement<br>
-page. Instant never uses AI; <a href="output-modes.html">Instant + Refine and Enhanced</a> do.<br>
-Zerm dictates perfectly well on Instant.</p>
+page. Instant skips text enhancement. <a href="output-modes.html">Instant + Refine and Enhanced</a> do.<br>
+Your speech model still handles transcription in all three modes.</p>
 <p>Each dictation is enhanced with exactly the prompt, provider, model, and context it<br>
 started with. Editing settings while a dictation is being processed does not change it;<br>
 the <a href="enhancement-shortcuts.html">recorder shortcuts</a> are how you change the one in<br>
 progress.</p>
 <h2>Providers</h2>
-<p>Enhancement is provider-agnostic. Whatever you pick, the transcript and the active<br>
-prompt are what get sent, and nothing else leaves your Mac unless you switch context<br>
-options on.</p>
-<p><strong>On-Device.</strong> A local model runs through <code class="notranslate">llama.cpp</code> with no network access at all:<br>
-<strong>Gemma 4 E2B</strong> by default, or <strong>Qwen3 4B Instruct</strong> as a smaller option. It is the only<br>
-provider that keeps enhancement entirely offline.</p>
+<p>Your provider receives the transcript and active prompt. Vocabulary and enabled context sources can also be included.</p>
+<p><strong>On-Device.</strong> Download a model such as Gemma 4 E2B or Qwen3.5. Once installed, the model runs locally through <code class="notranslate">llama.cpp</code>.</p>
 <p><strong>Ollama.</strong> Points at a local Ollama server, so the model still runs on your own<br>
 hardware — useful if you already keep models there.</p>
 <p><strong>Local CLI.</strong> Shells out to a command-line tool you nominate. For anything you host<br>
@@ -96,9 +92,7 @@ can be added in Enhancement settings; each is its own switch.</p>
 <p><strong>Clipboard Context.</strong> The clipboard is read when the recording starts, not when the<br>
 model runs. Useful when you are dictating a reply to something you just copied. Used by<br>
 both Instant + Refine and Enhanced.</p>
-<p><strong>Screen Context.</strong> On-screen text is captured and included. Needs Screen Recording<br>
-permission. Used only in <strong>Enhanced</strong>: Instant + Refine has already pasted by the time<br>
-the screen could be read.</p>
+<p><strong>Screen Context.</strong> Requires Screen Recording permission. Enable <strong>Allow screen context in Instant + Refine</strong> separately if you want background refinement to include visible text.</p>
 <p>The details of what is captured, when, and what is kept are on the<br>
 <a href="contextual-awareness.html">contextual awareness</a> page. Your<br>
 <a href="dictionary.html">dictionary</a> vocabulary is also passed along as spelling guidance<br>
@@ -126,10 +120,8 @@ three and is adjustable from one to fifteen.</p>
 <p><strong>Timeout duration</strong> bounds how long Enhanced output waits for the model, from 3 to 60<br>
 seconds. The default is 15. Instant + Refine runs after the paste has already happened<br>
 and uses its own, much shorter limit.</p>
-<p><strong>On timeout</strong> decides what happens when the time runs out: <em>Retry</em> (the default), up to<br>
-three attempts, or <em>Fail immediately</em>. Either way you end up with the raw transcript<br>
-rather than nothing — a slow model costs you the improvement, never the words.</p>
-<p>Network errors, server errors, and rate limits are retried with a short backoff.</p>
+<p><strong>On timeout</strong> lets you choose whether to retry. Automatic timeout retries are off by default. If you enable them, Enhanced can make up to three attempts. A provider may have processed a request even if the response never arrived.</p>
+<p>Zerm can retry after a rate limit. It avoids automatically repeating cloud enhancement requests after network or server errors. If enhancement fails, check the original transcript in History.</p>
 <h2>When enhancement does not run</h2>
 <p>Zerm tells you when it cannot enhance, instead of silently pasting the raw text. A<br>
 notification explains what happened, and your original text is always kept:</p>

@@ -1,89 +1,36 @@
 # Building Zerm
 
-This guide provides detailed instructions for building Zerm from source.
+## Development build
 
-## Prerequisites
-
-Before you begin, ensure you have:
-- macOS 14.4 or later
-- Xcode (latest version recommended)
-- Swift (latest version recommended)
-- Git (for cloning repositories)
-
-## Quick Start with Makefile (Recommended)
-
-The easiest way to build Zerm is using the included Makefile, which automates the entire build process including building and linking the whisper framework.
-
-### Simple Build Commands
+Use an Apple silicon Mac with Xcode, Git, Python 3, and CMake. The app targets macOS 14.4 or later. Check [CI](https://github.com/arcusis/Zerm/blob/Production/.github/workflows/ci.yml) for the Xcode and macOS versions used to build the project.
 
 ```bash
-# Clone the repository
-git clone https://github.com/Arcusis/Zerm.git
+git clone https://github.com/arcusis/Zerm.git
 cd Zerm
-
-# Build everything (recommended for first-time setup)
-make all
-
-# Or for development (build and run)
-make dev
+make dev-app
 ```
 
-### Available Makefile Commands
+The development app lives at `.dev-build/Zerm Dev.app`. Its separate bundle identifier allows you to test alongside the installed release. The first build downloads and builds pinned versions of whisper.cpp, sherpa-onnx, and llama.cpp under `~/Zerm-Dependencies`.
 
-- `make check` or `make healthcheck` - Verify all required tools are installed
-- `make whisper` - Clone and build whisper.cpp XCFramework automatically
-- `make setup` - Prepare the whisper framework for linking
-- `make build` - Build the Zerm Xcode project
-- `make local` - Build for local use (no Apple Developer certificate needed)
-- `make release` - Build the Developer ID signed + notarized release DMG (maintainers only)
-- `make run` - Launch the built Zerm app
-- `make dev` - Build and run (ideal for development workflow)
-- `make all` - Complete build process (default)
-- `make clean` - Remove build artifacts and dependencies
-- `make help` - Show all available commands
+### Makefile commands
 
-### How the Makefile Helps
+- `make check` checks for Git, Xcode, and Swift.
+- `make setup` prepares the three native dependencies.
+- `make build` builds the Debug configuration.
+- `make test` runs the unit suite with the development bundle identifier.
+- `make local` replaces `~/Downloads/Zerm.app` with an ad hoc signed build.
+- `make install` replaces the copy in `/Applications`.
+- `make help` lists additional targets.
 
-The Makefile automatically:
-1. **Manages Dependencies**: Creates a dedicated `~/Zerm-Dependencies` directory for all external frameworks
-2. **Builds Whisper Framework**: Clones whisper.cpp and builds the XCFramework with the correct configuration
-3. **Handles Framework Linking**: Sets up the whisper.xcframework in the proper location for Xcode to find
-4. **Verifies Prerequisites**: Checks that git, xcodebuild, and swift are installed before building
-5. **Streamlines Development**: Provides convenient shortcuts for common development tasks
+## Building in Xcode
 
-This approach ensures consistent builds across different machines and eliminates manual framework setup errors.
+Run `make setup` before opening `Zerm.xcodeproj`. The project already links the native frameworks under `~/Zerm-Dependencies`. Select the Zerm scheme and a Mac destination. If you keep the native dependencies elsewhere, set `ZERM_DEPS_DIR` to that directory.
 
----
-
-## Building for Local Use (No Apple Developer Certificate)
-
-If you don't have an Apple Developer certificate, use `make local`:
-
-```bash
-git clone https://github.com/Arcusis/Zerm.git
-cd Zerm
-make local
-open ~/Downloads/Zerm.app
-```
-
-This builds Zerm with ad-hoc signing using a separate build configuration (`LocalBuild.xcconfig`) that requires no Apple Developer account.
-
-### How It Works
-
-The `make local` command uses:
-- `LocalBuild.xcconfig` to override signing and entitlements settings
-- `Zerm.local.entitlements` (stripped-down, no CloudKit/keychain groups)
-- `LOCAL_BUILD` Swift compilation flag for conditional code paths
-
-Your normal `make all` / `make build` commands are completely unaffected.
-
----
+For a local build without a Developer ID certificate, use `make dev-app`. It uses `LocalBuild.xcconfig`, local entitlements, and the `LOCAL_BUILD` compilation condition. CloudKit is disabled in this configuration.
 
 ## Building a Release (Maintainers)
 
-Public DMGs must be Developer ID signed **and notarized**, otherwise Gatekeeper
-rejects the app on other Macs ("Zerm is damaged and can't be opened" /
-"Apple could not verify Zerm is free of malware").
+Sign the app and installer with Developer ID, notarize both, and verify the packaged app before publishing.
 
 Requirements on the release machine:
 
@@ -100,7 +47,9 @@ xcrun notarytool store-credentials zerm-notary \
 The issuer UUID is shown in App Store Connect under
 **Users and Access → Integrations → App Store Connect API**.
 
-Then build the release:
+Place the Sparkle signing key at `~/.zerm/sparkle_eddsa_private.key` or set `SPARKLE_PRIVATE_KEY_FILE` to its path. Keep signing material outside the checkout. Write the update dialog text as HTML list items in `release-notes/<release-label>.html`. The script rejects missing or empty notes.
+
+Build the release on the signing Mac.
 
 ```bash
 make release            # or: scripts/release.sh
@@ -128,8 +77,8 @@ The app and `sparkle:shortVersionString` still use Apple's three-component
 noncanonical tag/label pair or a build number that is not newer than the current
 published appcast.
 
-To sign and notarize a Release app built on the Office Mac without rebuilding
-on the signing Mac, copy the app outside `.release-build` and run the script
+To sign and notarize a Release app built on the build Mac without rebuilding
+on the signing Mac, copy the app outside `.release-build/packaging` and run the script
 directly (not through `make release`, whose `setup` prerequisite builds native
 dependencies):
 
@@ -141,101 +90,36 @@ PREBUILT_APP=/path/to/Zerm.app \
 
 To keep the installer background renderer on the build Mac too, render
 `scripts/make-dmg-background.swift` there and pass its PNG to the signing machine
-with `PREBUILT_DMG_BACKGROUND=/path/to/background.png`. This path runs no Swift
-compiler on the signing machine.
+with `PREBUILT_DMG_BACKGROUND=/path/to/background.png`. To avoid Swift compilation
+on the signing machine, also build `swiftc scripts/verify-update.swift -o verify-update`
+on the build Mac and supply `VERIFY_UPDATE_BIN=/path/to/verify-update`.
+For headless packaging set `DMGBUILD_BIN` to the absolute path of a dmgbuild 2.0.0
+executable in a virtual environment. This writes the installer layout without Finder.
 
 The script fails before signing if the bundle identifier, project version,
 build number or arm64 executable does not match, and validates the staged copy
 again. Sparkle signing material and release notes are mandatory for a real run.
 
-`SKIP_NOTARIZE=1 scripts/release.sh` does a signing-only dry run.
+`SKIP_NOTARIZE=1 scripts/release.sh` does a packaging run without notarization. It still signs artifacts and writes local appcasts. Do not distribute its output.
 
-After packaging, commit the generated `docs/appcast.xml` with the release source,
-push the tag, create a draft GitHub Release, and upload both exact assets. Run
-the Release workflow manually against that draft tag before publishing. The
-workflow cross-checks the tag and filenames against the tagged appcast, Xcode
-project and ZIP bundle identity; its `released` run is a post-publication
-verification, not a substitute for the draft gate.
+### Validate a draft
 
-### After publishing the GitHub Release
+1. Review the generated `docs/appcast.xml` and matching root `appcast.xml`. Include both with the release source. Keep the DMG, ZIP, and signing credentials out of Git.
+2. Tag the reviewed revision and create a draft GitHub Release. Upload both assets using the exact filenames printed by the script.
+3. Run the Release workflow manually against the draft tag. It checks asset names, appcast metadata, project versions, ZIP length, Ed25519 signature, and archived bundle identity. The signature check uses the public key from the tagged project.
+4. Confirm the installer and update work on a test Mac before publishing. Publish the feed only after the referenced ZIP is available to users.
 
-The site changelog is generated from the **published** GitHub Releases, so it can
-only be rebuilt once the release exists:
+### Update the changelog
+
+The website generator reads published GitHub Releases. After publication, regenerate the site, inspect the diff, and open a pull request against Production.
 
 ```bash
 node scripts/build-site.mjs
-git add docs/ && git commit -m "Regenerate site changelog from releases"
+git diff -- docs/
 ```
 
-Open that as a PR — Production takes changes by pull request only.
-
-This is a manual step on purpose. The Release workflow cannot do it for you: it
-can create a properly signed commit, but the organization forbids GitHub Actions
-from opening pull requests, and Production requires one. The workflow therefore
-checks for drift and fails loudly if the site is behind, rather than pretending
-to publish.
-
----
-
-## Manual Build Process (Alternative)
-
-If you prefer to build manually or need more control over the build process, follow these steps:
-
-### Building whisper.cpp Framework
-
-1. Clone and build whisper.cpp:
-```bash
-git clone https://github.com/ggerganov/whisper.cpp.git
-cd whisper.cpp
-python3 /path/to/Zerm/scripts/macos-only-xcframework.py build-xcframework.sh build-xcframework-macos.sh
-bash build-xcframework-macos.sh
-```
-This will create the XCFramework at `build-apple/whisper.xcframework`. The transform builds only
-the macOS slice Zerm links; upstream's `./build-xcframework.sh` also works but builds six extra
-iOS, visionOS and tvOS slices. `make whisper` and `make llama` do this for you.
-
-### Building Zerm
-
-1. Clone the Zerm repository:
-```bash
-git clone https://github.com/Arcusis/Zerm.git
-cd Zerm
-```
-
-2. Add the whisper.xcframework to your project:
-   - Drag and drop `../whisper.cpp/build-apple/whisper.xcframework` into the project navigator, or
-   - Add it manually in the "Frameworks, Libraries, and Embedded Content" section of project settings
-
-3. Build and Run
-   - Build the project using Cmd+B or Product > Build
-   - Run the project using Cmd+R or Product > Run
-
-## Development Setup
-
-1. **Xcode Configuration**
-   - Ensure you have the latest Xcode version
-   - Install any required Xcode Command Line Tools
-
-2. **Dependencies**
-   - The project uses [whisper.cpp](https://github.com/ggerganov/whisper.cpp) for transcription
-   - Ensure the whisper.xcframework is properly linked in your Xcode project
-   - Test the whisper.cpp installation independently before proceeding
-
-3. **Building for Development**
-   - Use the Debug configuration for development
-   - Enable relevant debugging options in Xcode
-
-4. **Testing**
-   - Run the test suite before making changes
-   - Ensure all tests pass after your modifications
+The Release workflow reports changes to generated pages. Maintainers review them through the normal pull request process.
 
 ## Troubleshooting
 
-If you encounter any build issues:
-1. Clean the build folder (Cmd+Shift+K)
-2. Clean the build cache (Cmd+Shift+K twice)
-3. Check Xcode and macOS versions
-4. Verify all dependencies are properly installed
-5. Make sure whisper.xcframework is properly built and linked
-
-For more help, please check the [issues](https://github.com/Arcusis/Zerm/issues) section or create a new issue.
+If Xcode cannot find a native framework, check the selected toolchain with `xcodebuild -version` and run `make setup` again. Confirm that `ZERM_DEPS_DIR` points to the same location in Xcode and the Makefile. For unresolved build failures, include the macOS version, Xcode version, and first relevant error in a [bug report](https://github.com/arcusis/Zerm/issues). Remove personal paths, credentials, and transcript content before posting logs.
