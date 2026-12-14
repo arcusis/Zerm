@@ -27,6 +27,7 @@ struct ConfigurationView: View {
     @State private var selectedAppConfigs: [AppConfig] = []
     @State private var websiteConfigs: [URLConfig] = []
     @State private var newWebsiteURL: String = ""
+    @State private var tokenEfficiency = false
     @State private var contextAwareness: Bool?
     @State private var isTextFormattingEnabled: Bool?
     @State private var punctuationCleanupMode: PunctuationCleanupMode?
@@ -103,6 +104,7 @@ struct ConfigurationView: View {
             _selectedEmoji = State(initialValue: latestConfig.emoji)
             _selectedAppConfigs = State(initialValue: latestConfig.appConfigs ?? [])
             _websiteConfigs = State(initialValue: latestConfig.urlConfigs ?? [])
+            _tokenEfficiency = State(initialValue: latestConfig.tokenEfficiency)
             _contextAwareness = State(initialValue: latestConfig.contextAwareness)
             _isTextFormattingEnabled = State(initialValue: latestConfig.isTextFormattingEnabled)
             _punctuationCleanupMode = State(initialValue: latestConfig.punctuationCleanupMode)
@@ -110,7 +112,8 @@ struct ConfigurationView: View {
             _autoSendKey = State(initialValue: latestConfig.autoSendKey)
             _isDefault = State(initialValue: latestConfig.isDefault)
             _selectedAIProvider = State(initialValue: latestConfig.selectedAIProvider)
-            _selectedAIModel = State(initialValue: latestConfig.selectedAIModel)
+            let provider = latestConfig.selectedAIProvider.flatMap(AIProvider.init(rawValue:))
+            _selectedAIModel = State(initialValue: latestConfig.selectedAIModel.map { provider?.supportedModel($0) ?? $0 })
         }
     }
 
@@ -384,9 +387,12 @@ struct ConfigurationView: View {
                 }
 
                 Section {
-                    Picker(selection: $outputMode) {
+                    Picker(selection: Binding<DictationOutputMode?>(
+                        get: { outputMode == .instantRefine ? .instant : outputMode },
+                        set: { outputMode = $0 }
+                    )) {
                         Text("Use global setting").tag(DictationOutputMode?.none)
-                        ForEach(DictationOutputMode.allCases) { mode in
+                        ForEach([DictationOutputMode.instant, .enhanced]) { mode in
                             Text(verbatim: mode.title).tag(DictationOutputMode?.some(mode))
                         }
                     } label: {
@@ -400,7 +406,18 @@ struct ConfigurationView: View {
                     }
                     .pickerStyle(.menu)
 
-                    if outputMode != .instant {
+                    Toggle("Token efficiency", isOn: $tokenEfficiency)
+                    if tokenEfficiency {
+                        Text("Trim spoken filler for coding agents. Instant uses local rules. AI modes also request a shorter prompt and check the result before using it.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    if (outputMode ?? enhancementService.outputMode).pastesImmediately {
+                        Toggle("Refine after pasting", isOn: Binding(
+                            get: { (outputMode ?? enhancementService.outputMode).usesEnhancement },
+                            set: { outputMode = $0 ? .instantRefine : .instant }
+                        ))
+                    }
+                    if (outputMode ?? enhancementService.outputMode).usesEnhancement {
                         Picker(selection: $selectedAIProvider) {
                             Text("Use global setting").tag(String?.none)
                             ForEach(providerChoices, id: \.self) { provider in
@@ -447,18 +464,20 @@ struct ConfigurationView: View {
                             }
                         }
 
-                        Picker(selection: $selectedPromptId) {
-                            Text("Use global setting").tag(UUID?.none)
-                            ForEach(enhancementService.allPrompts) { prompt in
-                                Text(verbatim: prompt.displayTitle).tag(prompt.id as UUID?)
-                            }
-                        } label: {
-                            HStack(spacing: 4) {
-                                Text("Enhancement Prompt")
-                                InfoTip(
-                                    String(localized: "The instructions the AI follows in this mode — this is what makes a Power Mode feel tailored. Pick your email prompt for the mail app, a terse one for chat, a note-taking one for your editor."),
-                                    doc: .enhancement
-                                )
+                        if !tokenEfficiency {
+                            Picker(selection: $selectedPromptId) {
+                                Text("Use global setting").tag(UUID?.none)
+                                ForEach(enhancementService.allPrompts) { prompt in
+                                    Text(verbatim: prompt.displayTitle).tag(prompt.id as UUID?)
+                                }
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Text("Enhancement Prompt")
+                                    InfoTip(
+                                        String(localized: "The instructions the AI follows in this mode — this is what makes a Power Mode feel tailored. Pick your email prompt for the mail app, a terse one for chat, a note-taking one for your editor."),
+                                        doc: .enhancement
+                                    )
+                                }
                             }
                         }
 
@@ -466,7 +485,7 @@ struct ConfigurationView: View {
                             HStack(spacing: 4) {
                                 Text("Context Awareness")
                                 InfoTip(
-                                    String(localized: "Reads the text visible on screen and passes it to the AI along with your transcript. Used in Enhanced output only. Needs Screen Recording permission, and means on-screen text is sent to your enhancement provider."),
+                                    String(localized: "Screen text can be sent to your AI provider. Needs Screen Recording permission. Enable background screen context separately for Instant + Refine."),
                                     doc: .contextualAwareness
                                 )
                             }
@@ -602,6 +621,7 @@ struct ConfigurationView: View {
         config.selectedAIProvider = selectedAIProvider
         // A model belongs to the provider it was picked for.
         config.selectedAIModel = selectedAIProvider == nil ? nil : selectedAIModel
+        config.tokenEfficiency = tokenEfficiency
         config.contextAwareness = contextAwareness
         config.autoSendKey = autoSendKey
         config.isDefault = isDefault

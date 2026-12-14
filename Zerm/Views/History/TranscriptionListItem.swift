@@ -11,7 +11,7 @@ struct TranscriptionListItem: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Toggle("", isOn: Binding(
+            Toggle("Select transcription", isOn: Binding(
                 get: { isChecked },
                 set: { _ in onToggleCheck() }
             ))
@@ -49,17 +49,15 @@ struct TranscriptionListItem: View {
             }
         }
         .padding(8)
-        .background {
-            if isSelected {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Color(NSColor.selectedContentBackgroundColor).opacity(0.3))
-            } else {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(.thinMaterial)
-            }
-        }
+        .zermSurface(cornerRadius: 10, isSelected: isSelected)
         .contentShape(Rectangle())
         .onTapGesture { onSelect() }
+        .focusable()
+        .onKeyPress(.return) { onSelect(); return .handled }
+        .onKeyPress(.space) { onSelect(); return .handled }
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityAction { onSelect() }
         .contextMenu {
             Button("Copy") {
                 _ = ClipboardManager.copyToClipboard(transcription.displayText)
@@ -79,7 +77,12 @@ struct CircularCheckboxStyle: ToggleStyle {
                 .symbolRenderingMode(.hierarchical)
                 .foregroundColor(configuration.isOn ? Color(NSColor.controlAccentColor) : .secondary)
                 .font(.system(size: 18))
+                .frame(width: 24, height: 24)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityRepresentation {
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+        }
     }
 }

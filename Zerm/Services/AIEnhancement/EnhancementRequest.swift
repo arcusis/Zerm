@@ -44,6 +44,7 @@ struct EnhancementOverrides: Equatable, Sendable {
     /// When set, `model` belongs to it; without a provider `model` is ignored.
     var provider: AIProvider?
     var model: String?
+    var tokenEfficiency = false
 }
 
 /// One enhancement, frozen when it is built.
@@ -57,6 +58,8 @@ struct EnhancementRequest: Sendable {
     /// The text being enhanced, which the language guard compares the result against.
     let inputText: String
     let systemMessage: String
+    /// Constructed without transient context. Never derive it by stripping user-controlled tags.
+    var historyInstructions: String? = nil
     let userMessage: String
     let promptID: UUID
     let promptTitle: String
@@ -67,6 +70,7 @@ struct EnhancementRequest: Sendable {
     let retriesOnTimeout: Bool
     let languagePolicy: EnhancementLanguagePolicy
     let maxOutputTokens: Int
+    var tokenEfficiency = false
 }
 
 /// The global enhancement settings a request is built from, read once.
@@ -120,7 +124,7 @@ enum EnhancementRequestBuilder {
             // A CLI agent has its own, usually longer, timeout setting.
             timeout = max(timeout, commandTimeout)
         }
-        let policy: EnhancementLanguagePolicy = prompt.allowsLanguageChange ? .mayChangeLanguage : .preserveScript
+        let policy: EnhancementLanguagePolicy = prompt.allowsLanguageChange && !overrides.tokenEfficiency ? .mayChangeLanguage : .preserveScript
 
         return .success(EnhancementRequest(
             purpose: purpose,
@@ -129,18 +133,21 @@ enum EnhancementRequestBuilder {
                 prompt: prompt,
                 clipboardContext: clipboardContext,
                 screenContext: screenContext,
-                customVocabulary: settings.customVocabulary
+                customVocabulary: settings.customVocabulary,
+                tokenEfficiency: overrides.tokenEfficiency
             ),
+            historyInstructions: overrides.tokenEfficiency ? AgentPrompt.instruction : prompt.finalPromptText,
             userMessage: "\n<TRANSCRIPT>\n\(input)\n</TRANSCRIPT>",
             promptID: prompt.id,
-            promptTitle: prompt.title,
+            promptTitle: overrides.tokenEfficiency ? String(localized: "Token efficiency") : prompt.title,
             provider: provider,
             model: model,
             endpoint: endpoint,
             timeout: timeout,
             retriesOnTimeout: purpose != .refine && settings.retriesOnTimeout,
             languagePolicy: policy,
-            maxOutputTokens: policy == .preserveScript ? tokenBudget(forInput: input) : 512
+            maxOutputTokens: policy == .preserveScript ? tokenBudget(forInput: input) : 512,
+            tokenEfficiency: overrides.tokenEfficiency
         ))
     }
 
@@ -159,10 +166,10 @@ enum EnhancementRequestBuilder {
         modelForProvider: (AIProvider) -> String
     ) -> (AIProvider, String) {
         if let provider = overrides.provider {
-            return (provider, nonEmpty(overrides.model) ?? modelForProvider(provider))
+            return (provider, nonEmpty(overrides.model).map(provider.supportedModel) ?? modelForProvider(provider))
         }
         if let provider = prompt.providerOverride.flatMap(AIProvider.init(rawValue:)), !provider.isTranscriptionOnly {
-            return (provider, nonEmpty(prompt.modelOverride) ?? modelForProvider(provider))
+            return (provider, nonEmpty(prompt.modelOverride).map(provider.supportedModel) ?? modelForProvider(provider))
         }
         return (globalProvider, modelForProvider(globalProvider))
     }
@@ -183,7 +190,8 @@ enum EnhancementRequestBuilder {
         prompt: CustomPrompt,
         clipboardContext: String?,
         screenContext: String?,
-        customVocabulary: String
+        customVocabulary: String,
+        tokenEfficiency: Bool = false
     ) -> String {
         var sections = ""
         if let clipboardContext, !clipboardContext.isEmpty {
@@ -202,7 +210,7 @@ enum EnhancementRequestBuilder {
             </CUSTOM_VOCABULARY>
             """
         }
-        if TechnicalTerminology.isCodingPrompt(prompt.id) {
+        if !tokenEfficiency && TechnicalTerminology.isCodingPrompt(prompt.id) {
             sections += """
 
 
@@ -216,6 +224,6 @@ enum EnhancementRequestBuilder {
             \(TechnicalTerminology.phoneticGuidance)
             """
         }
-        return prompt.finalPromptText + sections
+        return (tokenEfficiency ? AgentPrompt.instruction : prompt.finalPromptText) + sections
     }
 }

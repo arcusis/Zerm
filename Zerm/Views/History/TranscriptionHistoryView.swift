@@ -174,10 +174,7 @@ struct TranscriptionHistoryView: View {
                     .font(.system(size: 13))
             }
             .padding(10)
-            .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(.thinMaterial)
-            )
+            .zermSurface(cornerRadius: 10)
             .padding(12)
 
             Divider()
@@ -413,48 +410,25 @@ struct TranscriptionHistoryView: View {
         isLoading = false
     }
 
-    private func performDeletion(for transcription: Transcription) {
-        if let urlString = transcription.audioFileURL,
-           let url = URL(string: urlString),
-           FileManager.default.fileExists(atPath: url.path) {
-            do {
-                try FileManager.default.removeItem(at: url)
-            } catch {
-                print("Error deleting audio file: \(error.localizedDescription)")
-            }
-        }
-        FileTranscriptStore.recordings.remove(transcription.id)
-
-        if selectedTranscription == transcription {
-            selectedTranscription = nil
-        }
-
-        selectedTranscriptions.remove(transcription)
-        modelContext.delete(transcription)
-    }
-
-    private func saveAndReload() async {
-        do {
-            try modelContext.save()
-            NotificationCenter.default.post(name: .transcriptionDeleted, object: nil)
-            await loadInitialContent()
-        } catch {
-            print("Error saving deletion: \(error.localizedDescription)")
-            await loadInitialContent()
-        }
-    }
-
     private func deleteSelectedTranscriptions() {
-        for transcription in selectedTranscriptions {
-            performDeletion(for: transcription)
+        let rows = Array(selectedTranscriptions)
+        let ids = Set(rows.map(\.id))
+        do {
+            try FileTranscriptStore.recordings.deleteHistory(rows, in: modelContext) {
+                try modelContext.save()
+            }
+            if let selectedTranscription, ids.contains(selectedTranscription.id) { self.selectedTranscription = nil }
+            selectedTranscriptions.removeAll()
+            NotificationCenter.default.post(name: .transcriptionDeleted, object: nil)
+        } catch {
+            NotificationManager.shared.showNotification(
+                title: String(localized: "Could not finish deleting history. Check available storage and try again."),
+                type: .error, duration: 5
+            )
         }
-        selectedTranscriptions.removeAll()
-
-        Task {
-            await saveAndReload()
-        }
+        Task { await loadInitialContent() }
     }
-    
+
     private func toggleSelection(_ transcription: Transcription) {
         if selectedTranscriptions.contains(transcription) {
             selectedTranscriptions.remove(transcription)

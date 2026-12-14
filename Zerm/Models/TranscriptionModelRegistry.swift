@@ -26,6 +26,20 @@ enum TranscriptionModelRegistry {
                     checksumSHA256: nil
                 )
             ),
+            SherpaOnnxModel(
+                name: "zipformer-he", displayName: "Zipformer Hebrew",
+                description: String(localized: "Compact Hebrew dictation with on-device recognition"),
+                size: "72 MB", speed: 0, accuracy: 0, estimatedRAMGB: 0.4,
+                isMultilingualModel: false, supportedLanguages: ["he": "Hebrew"],
+                family: .hebrewZipformer, archiveName: "", sha256: "",
+                provenance: ModelProvenance(
+                    creator: "ivrit.ai", sourceURL: url("https://huggingface.co/ivrit-ai/zipformer2-66m-streaming-he"),
+                    downloadHost: "huggingface.co", licenseName: "CC-BY-4.0", licenseSPDX: "CC-BY-4.0",
+                    licenseURL: url("https://creativecommons.org/licenses/by/4.0/"),
+                    attribution: "Hebrew Zipformer by Yakov Kolani, distributed by ivrit.ai.",
+                    conversionCredit: "sherpa-onnx INT8 export by thewh1teagle.", checksumSHA256: nil
+                )
+            ),
             sherpaModel(
                 name: "sherpa-moonshine-tiny-en", displayName: "Moonshine Tiny EN",
                 description: "A compact English speech model by Useful Sensors, converted to ONNX by sherpa-onnx",
@@ -58,6 +72,27 @@ enum TranscriptionModelRegistry {
                 creator: "Alpha Cephei (Vosk)", source: "https://huggingface.co/alphacep/vosk-model-ru",
                 license: "Apache-2.0", licenseSPDX: "Apache-2.0",
                 attribution: "Vosk Russian model by Alpha Cephei, converted to Zipformer ONNX by k2-fsa sherpa-onnx."
+            ),
+            fluidAudioModel(
+                name: "cohere-nano", displayName: "Transcribe 2 Nano", size: "530 MB",
+                description: "Compact multilingual dictation on Apple Silicon",
+                speed: 0, accuracy: 0, ram: 1.5, minimumMacOS: 15, languages: Languages.cohere,
+                sourceRepo: "FluidInference/cohere-transcribe-2.0-nano-coreml",
+                creator: "Cohere", attribution: "Cohere Transcribe 2.0 Nano by Cohere Labs."
+            ),
+            fluidAudioModel(
+                name: "cohere-2", displayName: "Transcribe 2", size: "4.26 GB",
+                description: "Full-size multilingual transcription on Apple Silicon",
+                speed: 0, accuracy: 0, ram: 6, minimumMacOS: 15, languages: Languages.cohere,
+                sourceRepo: "FluidInference/cohere-transcribe-2.0-coreml",
+                creator: "Cohere", attribution: "Cohere Transcribe 2.0 by Cohere Labs."
+            ),
+            fluidAudioModel(
+                name: "phonon-2.5", displayName: "Phonon 2.5", size: "358 MB",
+                description: "Transcribes European languages on Apple Silicon",
+                speed: 0, accuracy: 0, ram: 1, minimumMacOS: 15, languages: Languages.parakeetEuropean,
+                sourceRepo: "ferdinandl007/phonon-2.5-ane-coreml",
+                creator: "Fermion Research", attribution: "Phonon 2.5 by Fermion Research."
             ),
             fluidAudioModel(
                 name: "parakeet-unified-en-0.6b", displayName: "Parakeet Unified", size: "614 MB",
@@ -151,6 +186,9 @@ enum TranscriptionModelRegistry {
     }()
 
     private enum Languages {
+        static let cohere = LanguageDictionary.all.filter {
+            ["auto", "en", "fr", "de", "it", "es", "pt", "el", "nl", "pl", "zh", "ja", "ko", "vi", "ar"].contains($0.key)
+        }
         static let english = ["en": "English"]
         static let parakeetEuropean = LanguageDictionary.forProvider(isMultilingual: true, provider: .fluidAudio)
     }
@@ -163,6 +201,7 @@ enum TranscriptionModelRegistry {
         minimumMacOS: Int? = nil, languages: [String: String], sourceRepo: String,
         creator: String, attribution: String
     ) -> FluidAudioModel {
+        let apache = creator == "Cohere"
         return FluidAudioModel(
             name: name, displayName: displayName, description: String(localized: String.LocalizationValue(description)),
             size: size, speed: speed, accuracy: accuracy, ramUsage: ram, supportsStreaming: streaming,
@@ -171,11 +210,11 @@ enum TranscriptionModelRegistry {
                 creator: creator,
                 sourceURL: url("https://huggingface.co/\(sourceRepo)"),
                 downloadHost: "huggingface.co",
-                licenseName: "CC-BY-4.0",
-                licenseSPDX: "CC-BY-4.0",
-                licenseURL: url("https://creativecommons.org/licenses/by/4.0/"),
+                licenseName: apache ? "Apache-2.0" : "CC-BY-4.0",
+                licenseSPDX: apache ? "Apache-2.0" : "CC-BY-4.0",
+                licenseURL: url(apache ? "https://www.apache.org/licenses/LICENSE-2.0" : "https://creativecommons.org/licenses/by/4.0/"),
                 attribution: attribution,
-                conversionCredit: "Core ML conversion and packaging by FluidInference.",
+                conversionCredit: "Core ML conversion by " + sourceRepo.components(separatedBy: "/")[0] + ".",
                 checksumSHA256: ModelIntegrity.fluidAudioSHA256[name]
             )
         )

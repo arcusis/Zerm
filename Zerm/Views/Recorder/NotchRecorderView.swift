@@ -7,6 +7,7 @@ struct NotchRecorderView<S: RecorderStateProvider & ObservableObject>: View {
     @EnvironmentObject private var enhancementService: AIEnhancementService
     @AppStorage("showLiveTextPreview") private var showLiveTextPreview = true
     @ObservedObject private var powerModeManager = PowerModeManager.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var activePopover: ActivePopoverState = .none
     /// Bumped on every screen reconfiguration. The notch metrics come from AppKit, which SwiftUI
     /// cannot observe, so without this the view keeps the sizes it computed last.
@@ -91,6 +92,10 @@ struct NotchRecorderView<S: RecorderStateProvider & ObservableObject>: View {
         displayState == .collapsed ? collapseAnimation : expandAnimation
     }
 
+    private var contentAnimation: Animation {
+        displayState != .collapsed ? expandAnimation.delay(0.09) : collapseAnimation
+    }
+
     // MARK: - Body
 
     var body: some View {
@@ -98,7 +103,7 @@ struct NotchRecorderView<S: RecorderStateProvider & ObservableObject>: View {
             GeometryReader { geo in
                 pill.position(x: geo.size.width / 2, y: pillHeight / 2)
             }
-            .animation(pillAnimation, value: displayState)
+            .animation(reduceMotion ? nil : pillAnimation, value: displayState)
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) { _ in
                 screenGeneration += 1
             }
@@ -138,7 +143,7 @@ struct NotchRecorderView<S: RecorderStateProvider & ObservableObject>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .opacity(displayState != .collapsed ? 1 : 0)
             .animation(
-                displayState != .collapsed ? expandAnimation.delay(0.09) : collapseAnimation,
+                reduceMotion ? nil : contentAnimation,
                 value: displayState
             )
 
@@ -155,7 +160,7 @@ struct NotchRecorderView<S: RecorderStateProvider & ObservableObject>: View {
             .frame(maxWidth: .infinity, alignment: .trailing)
             .opacity(displayState != .collapsed ? 1 : 0)
             .animation(
-                displayState != .collapsed ? expandAnimation.delay(0.09) : collapseAnimation,
+                reduceMotion ? nil : contentAnimation,
                 value: displayState
             )
         }

@@ -67,6 +67,8 @@ struct PowerModeView: View {
     @State private var isPanelOpen = false
     @State private var panelID = UUID()
     @State private var isReorderPanelOpen = false
+    @AppStorage(PowerModeAgentPort.key) private var agentsEnabled = false
+    @State private var confirmAgentAccess = false
     
     var body: some View {
             VStack(spacing: 0) {
@@ -115,6 +117,14 @@ struct PowerModeView: View {
                                     templateActions
                                 }
                                 Button("Reorder") { openReorderPanel() }
+                                Divider()
+                                Toggle("Local agent access", isOn: Binding(
+                                    get: { agentsEnabled },
+                                    set: { value in
+                                        if value { confirmAgentAccess = true }
+                                        else { agentsEnabled = false }
+                                    }
+                                ))
                             } label: {
                                 Image(systemName: "ellipsis")
                                     .frame(width: 30, height: 28)
@@ -179,6 +189,13 @@ struct PowerModeView: View {
                 .background(Color(NSColor.controlBackgroundColor))
             }
             .background(Color(NSColor.controlBackgroundColor))
+            .onChange(of: agentsEnabled) { _, enabled in PowerModeAgentPort.shared.configure(enabled: enabled) }
+            .alert("Allow local agent access?", isPresented: $confirmAgentAccess) {
+                Button("Cancel", role: .cancel) {}
+                Button("Allow") { agentsEnabled = true }
+            } message: {
+                Text("Apps running as your Mac user can read Power Mode names, app and website assignments, and model settings. Zerm asks before applying each change.")
+            }
             .slidingPanel(isPresented: .init(
                 get: { isPanelOpen },
                 set: { if !$0 { closePanel() } }

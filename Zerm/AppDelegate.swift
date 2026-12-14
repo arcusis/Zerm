@@ -31,6 +31,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             menuBarManager?.applyActivationPolicy()
             MetricKitReporter.shared.start()
+            PowerModeAgentPort.shared.configure(enabled: UserDefaults.standard.bool(forKey: PowerModeAgentPort.key))
         }
         hasFinishedLaunching = true
         if receivedFilesDuringLaunch {

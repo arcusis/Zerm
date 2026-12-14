@@ -6,18 +6,28 @@ import os
 /// - LLMkit's `GeminiTranscriptionClient` only serves the dedicated `gemini-3.5-transcribe` model
 ///   and throws `unsupportedModel` for the general-purpose Gemini ids.
 /// - OpenAI deprecated the gpt-4o transcription models on 2026-08-26 in favour of `gpt-transcribe`.
-/// - Mistral's batch transcription model is now pinned as `voxtral-mini-2602`.
+/// - Mistral's batch transcription model is now pinned as `voxtral-mini-transcribe-3-0`.
 ///
 /// A saved selection pointing at one of these would otherwise fail every dictation or vanish from
 /// the Models screen, so it is switched to the replacement — same provider, same API key.
 ///
 /// Safe to delete once all users have updated past this version.
 enum RetiredCloudTranscriptionMigration {
-    static let completionKey = "retired-cloud-transcription-migration-completed"
+    static let completionKey = "retired-cloud-transcription-migration-v3"
 
     /// Every retired cloud id Zerm has offered for transcription, mapped to its replacement.
     /// Exact names only.
     static let replacements: [String: String] = [
+        "stt-async-v5": "stt-async-v6",
+        "stt-rt-v5": "stt-async-v6",
+        "scribe_v2": "scribe_v3",
+        "scribe_v2_realtime": "scribe_v3",
+        "universal-3-5-pro": AssemblyAIProvider.flagshipModelName,
+        "voxtral-mini-transcribe-realtime-2602": MistralProvider.transcribeModelName,
+        "voxtral-mini-2602": MistralProvider.transcribeModelName,
+        "stt-async-v4": "stt-async-v6",
+        "stt-rt-v4": "stt-async-v6",
+        "scribe_v1": "scribe_v3",
         "gemini-3.5-flash": GeminiProvider.transcribeModelName,
         "gemini-2.5-pro": GeminiProvider.transcribeModelName,
         "gemini-2.5-flash": GeminiProvider.transcribeModelName,
@@ -34,6 +44,13 @@ enum RetiredCloudTranscriptionMigration {
     /// `defaults` is injectable so tests never mark the real install as migrated.
     static func run(defaults: UserDefaults = .standard) {
         guard !defaults.bool(forKey: completionKey) else { return }
+
+        for old in replacements.keys.sorted(by: >) {
+            guard let new = replacements[old],
+                  defaults.object(forKey: "streaming-enabled-\(new)") == nil,
+                  let value = defaults.object(forKey: "streaming-enabled-\(old)") as? Bool else { continue }
+            defaults.set(value, forKey: "streaming-enabled-\(new)")
+        }
 
         let logger = Logger(subsystem: "com.arcusis.zerm", category: "RetiredCloudTranscriptionMigration")
 

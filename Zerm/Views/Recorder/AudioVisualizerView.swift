@@ -12,6 +12,7 @@ struct AudioVisualizer: View {
     private let maxHeight: CGFloat = 28
 
     private let phases: [Double]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(audioMeter: AudioMeter, color: Color, isActive: Bool) {
         self.audioMeter = audioMeter
@@ -21,7 +22,7 @@ struct AudioVisualizer: View {
     }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 0.016)) { context in
+        TimelineView(.animation(minimumInterval: 0.016, paused: reduceMotion)) { context in
             HStack(spacing: barSpacing) {
                 ForEach(0..<barCount, id: \.self) { index in
                     RoundedRectangle(cornerRadius: barWidth / 2)
@@ -35,7 +36,8 @@ struct AudioVisualizer: View {
     private func barHeight(for index: Int, at date: Date) -> CGFloat {
         guard isActive else { return minHeight }
 
-        let time = date.timeIntervalSince1970
+        // With Reduce Motion the bars still follow the input level, without the travelling wave.
+        let time = reduceMotion ? 0 : date.timeIntervalSince1970
         let amplitude = max(0, min(1, pow(audioMeter.averagePower, 0.7))) // boosted for visibility
         let wave = sin(time * 8 + phases[index]) * 0.5 + 0.5
         let centerDistance = abs(Double(index) - Double(barCount) / 2) / Double(barCount / 2)

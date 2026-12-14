@@ -24,8 +24,8 @@ enum StreamingKeysMigration {
 
         // Remap CurrentTranscriptionModel if it points to a removed streaming-only model name.
         let removedModelMappings: [String: String] = [
-            "stt-rt-v4": "stt-async-v4",
-            "voxtral-mini-transcribe-realtime-2602": "voxtral-mini-latest",
+            "stt-rt-v4": "stt-async-v6",
+            "voxtral-mini-transcribe-realtime-2602": MistralProvider.transcribeModelName,
         ]
 
         if let savedModel = defaults.string(forKey: "CurrentTranscriptionModel"),

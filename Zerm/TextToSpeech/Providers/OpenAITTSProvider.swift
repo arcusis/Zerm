@@ -1,16 +1,15 @@
 import Foundation
 
-/// OpenAI `gpt-4o-mini-tts` — steerable speech with natural, expressive voices.
-///
-/// Requests raw `pcm` so the shared `TTSPlayer` gets headerless 24kHz / 16-bit /
-/// mono signed little-endian samples with no container parsing.
-/// Docs: POST https://api.openai.com/v1/audio/speech  (Authorization: Bearer).
+/// Preserve saved speech voices and the existing verification route. Realtime voices use a
+/// separate protocol and must be picked explicitly until live provider testing is complete.
 struct OpenAITTSProvider: TTSProvider {
     let kind: TTSProviderKind = .openai
-    let displayName = "OpenAI gpt-4o-mini-tts"
+    let displayName = "OpenAI"
 
     let voices: [TTSVoice] = [
         TTSVoice(id: "alloy", displayName: "Alloy (neutral, balanced)", provider: .openai),
+        TTSVoice(id: "realtime:marin", displayName: "Marin (Realtime 2.1 mini)", provider: .openai),
+        TTSVoice(id: "realtime:cedar", displayName: "Cedar (Realtime 2.1 mini)", provider: .openai),
         TTSVoice(id: "ash", displayName: "Ash (warm, expressive)", provider: .openai),
         TTSVoice(id: "ballad", displayName: "Ballad (smooth, lyrical)", provider: .openai),
         TTSVoice(id: "coral", displayName: "Coral (bright, friendly)", provider: .openai),
@@ -27,6 +26,9 @@ struct OpenAITTSProvider: TTSProvider {
 
     func synthesize(text: String, voice: TTSVoice, speed: Double, apiKey: String) async throws -> TTSAudio {
         guard !apiKey.isEmpty else { throw TTSError.missingAPIKey(displayName) }
+        if voice.id.hasPrefix("realtime:") {
+            return try await OpenAIRealtimeSpeech.synthesize(text, voice: String(voice.id.dropFirst(9)), speed: speed, key: apiKey)
+        }
 
         var request = URLRequest(url: URL(string: "https://api.openai.com/v1/audio/speech")!)
         request.httpMethod = "POST"

@@ -72,12 +72,9 @@ struct OnboardingTutorialView: View {
                         }) {
                             Text("Complete Setup")
                                 .font(.system(size: 18, weight: .semibold, design: .rounded))
-                                .foregroundColor(.white)
                                 .frame(width: 200, height: 50)
-                                .background(Color.accentColor)
-                                .cornerRadius(25)
                         }
-                        .buttonStyle(ScaleButtonStyle())
+                        .buttonStyle(ZermCapsuleButtonStyle())
                         .opacity(transcribedText.isEmpty ? 0.5 : 1)
                         .disabled(transcribedText.isEmpty)
                         

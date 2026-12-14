@@ -113,9 +113,14 @@ class TranscriptionPipeline {
             let transcriptionDuration = Date().timeIntervalSince(transcriptionStart)
 
             let textCleanup = dictationSession.textCleanup
-            let cleanedText = DictationTextProcessing.clean(transcript, formatsText: textCleanup.formatsText) { [modelContext] text in
+            let cleaned = DictationTextProcessing.clean(transcript, formatsText: textCleanup.formatsText) { [modelContext] text in
                 WordReplacementService.shared.applyReplacements(to: text, using: modelContext)
             }
+            let options = dictationSession.enhancementOverrides
+            let coding = options.tokenEfficiency || TechnicalTerminology.isCodingPrompt(options.promptID ?? enhancementService?.selectedPromptId)
+            let terms = VocabularyTerms.fetch(from: modelContext, limit: 500)
+            let corrected = DictationVocabulary.correct(cleaned, terms: terms, coding: coding)
+            let cleanedText = options.tokenEfficiency ? AgentPrompt.compact(corrected) : corrected
             let pastedText = textCleanup.applyPreferences(to: cleanedText)
             logger.notice("📝 Cleaned transcript: \(pastedText.count, privacy: .public) characters")
             let audioAsset = AVURLAsset(url: audioURL)
@@ -181,14 +186,14 @@ class TranscriptionPipeline {
                         transcription.record(.skipped(.shortTranscription), of: nil)
                     } else {
                         var screenContext: String?
-                        if plan.outputMode == .enhanced,
+                        if (plan.outputMode == .enhanced || UserDefaults.standard.bool(forKey: "RefineScreenContext")),
                            dictationSession.usesScreenContext(global: enhancementService.useScreenCaptureContext),
                            let capture = dictationSession.screenContext {
                             // The capture started with the recording and is usually done. If OCR
                             // is still running, enhance without it rather than make the paste wait.
                             screenContext = await BoundedWait.value(
                                 of: capture,
-                                within: Self.screenContextWaitLimit,
+                                within: plan.outputMode == .enhanced ? Self.screenContextWaitLimit : 0.003,
                                 isCancelled: shouldCancel
                             ) ?? nil
                         }
@@ -294,15 +299,26 @@ class TranscriptionPipeline {
             let appendSpace = UserDefaults.standard.bool(forKey: "AppendTrailingSpace")
             let pastedText = textToPaste + (appendSpace ? " " : "")
 
-            var anchorSnapshot: AXTextAnchorCapture.PrePasteSnapshot?
+            let autoSend = dictationSession.powerMode?.autoSendKey ?? .none
+            let anchorSnapshot: AXTextAnchorCapture.PrePasteSnapshot?
+            let result: CursorPaster.PasteResult
             let pasteInterval = DictationLatency.signposter.beginInterval("Paste")
-            if refineRequest != nil {
-                anchorSnapshot = await CursorPaster.pasteAtCursorCapturingAnchor(pastedText).snapshot
+            if refineRequest != nil || autoSend.isEnabled {
+                (result, anchorSnapshot) = await CursorPaster.pasteAtCursorCapturingAnchor(pastedText)
             } else {
-                _ = await CursorPaster.startPasteAtCursor(pastedText).value
+                result = await CursorPaster.startPasteAtCursor(pastedText).value
+                anchorSnapshot = nil
             }
             DictationLatency.signposter.endInterval("Paste", pasteInterval)
-            DictationLatency.shared.recordPaste()
+            if result.didPostPasteCommand {
+                DictationLatency.shared.recordPaste()
+            } else {
+                logger.error("Dictation paste was interrupted or could not be posted")
+                NotificationManager.shared.showNotification(
+                    title: String(localized: "Paste interrupted. Check the destination before pasting again."),
+                    type: .warning
+                )
+            }
 
             SoundManager.shared.playStopSound()
 
@@ -311,7 +327,7 @@ class TranscriptionPipeline {
             // does in Instant mode.
             if let refineRequest, let enhancementService {
                 RefineInPlaceCoordinator.shared.start(
-                    snapshot: anchorSnapshot,
+                    snapshot: result.didPostPasteCommand ? anchorSnapshot : nil,
                     pastedText: pastedText,
                     request: refineRequest,
                     textCleanup: dictationSession.textCleanup,
@@ -321,10 +337,11 @@ class TranscriptionPipeline {
                     isSuperseded: { !isRunStillValid() }
                 )
             }
-            if let autoSendKey = dictationSession.powerMode?.autoSendKey, autoSendKey.isEnabled {
+            if autoSend.isEnabled && result.didPostPasteCommand {
                 Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: 500_000_000)
-                    CursorPaster.performAutoSend(autoSendKey)
+                    await CursorPaster.sendAfterConfirmation(
+                        autoSend, result: result, snapshot: anchorSnapshot, text: pastedText, currentRun: isRunStillValid
+                    )
                 }
             }
         }

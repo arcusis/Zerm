@@ -66,7 +66,7 @@ class SystemInfoService {
         Microphone: \(getMicrophoneStatus())
         """
 
-        return info
+        return DiagnosticRedactor.redact(info)
     }
 
     func copySystemInfoToClipboard() {
@@ -117,13 +117,10 @@ class SystemInfoService {
         return "System Default"
     }
 
+    // Device names often carry the owner's name, so only the connection type is reported.
     private func getCurrentAudioDevice() -> String {
-        let audioManager = AudioDeviceManager.shared
-        let deviceID = audioManager.getCurrentDevice()
-        if deviceID != 0, let deviceName = audioManager.getDeviceName(deviceID: deviceID) {
-            return deviceName
-        }
-        return "Unknown"
+        let deviceID = AudioDeviceManager.shared.getCurrentDevice()
+        return deviceID != 0 ? AudioDeviceInfo.transportName(of: deviceID) : "Unknown"
     }
 
     private func getAvailableAudioDevices() -> String {
@@ -131,7 +128,8 @@ class SystemInfoService {
         if devices.isEmpty {
             return "None detected"
         }
-        return devices.map { $0.name }.joined(separator: ", ")
+        let transports = devices.map { AudioDeviceInfo.transportName(of: $0.id) }
+        return "\(devices.count) (\(transports.joined(separator: ", ")))"
     }
 
     private func getPrimaryHotkey() -> String {

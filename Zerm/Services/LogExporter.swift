@@ -1,6 +1,60 @@
 import Foundation
 import OSLog
 
+/// Removes what a diagnostic must not carry off the Mac: credentials, home directory paths and
+/// audio device names, which often contain the owner's name.
+enum DiagnosticRedactor {
+    private typealias Rule = (pattern: NSRegularExpression, template: String)
+
+    private static let rules: [Rule] = [
+        // Credentials
+        rule(#"(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=\-]{8,}"#, "$1 <redacted>"),
+        rule(#"(?i)\b((?:x[_-])?(?:xi[_-])?api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|license[_-]?key|authorization|token|secret|password)(["']?\s*[:=]\s*["']?)(?!(?:bearer|basic)\s)[^\s"',&}<]+"#, "$1$2<redacted>"),
+        rule(#"([?&]key=)[^&\s"']+"#, "$1<redacted>"),
+        rule(#"\b(?:sk|gsk|rk|pk|xai)[-_][A-Za-z0-9_*\-]{12,}"#, "<redacted>"),
+        rule(#"\bAIza[0-9A-Za-z_\-]{20,}"#, "<redacted>"),
+        rule(#"\beyJ[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+"#, "<redacted>"),
+        rule(#"(://)[^/\s:@]+:[^/\s@]+@"#, "$1<redacted>@"),
+        // Home directories of any account
+        rule(#"/Users/(?!Shared\b)[^/\s"':,)]+"#, "~"),
+        // The formats in which the app logs audio devices, connected or not
+        rule(#"(\bname=).*?(,? uid=)[^\n]*?(?=,? transport=|$)"#, "$1<device>$2<device>"),
+        rule(#"(\bdevice=\d+ name=).*?(?= dur=|$)"#, "$1<device>"),
+        rule(#"(\bdevice=\d+ \().*?(\) mode=)"#, "$1<device>$2"),
+        rule(#"(\bswitched to \d+ \().*?(\), fmt=)"#, "$1<device>$2"),
+        rule(#"((?:Auto-selecting new device|No built-in device found, using|Selected prioritized device): ).*$"#, "$1<device>"),
+        rule(#"(Saved device UID ).*?( is no longer available)"#, "$1<device>$2"),
+    ]
+
+    private static func rule(_ pattern: String, _ template: String) -> Rule {
+        // The patterns are literals covered by tests, so a failure here is a programming error.
+        (try! NSRegularExpression(pattern: pattern, options: .anchorsMatchLines), template)
+    }
+
+    static func redact(
+        _ text: String,
+        deviceNames: [String] = [],
+        homeDirectory: String = NSHomeDirectory()
+    ) -> String {
+        // The exact home directory first: it may contain spaces or live outside /Users.
+        var result = homeDirectory.count > 1 ? text.replacingOccurrences(of: homeDirectory, with: "~") : text
+
+        for rule in rules {
+            result = rule.pattern.stringByReplacingMatches(
+                in: result,
+                range: NSRange(result.startIndex..., in: result),
+                withTemplate: rule.template
+            )
+        }
+
+        // Longest first, so a name that contains a shorter one is removed whole.
+        for name in deviceNames.filter({ $0.count > 2 }).sorted(by: { $0.count > $1.count }) {
+            result = result.replacingOccurrences(of: name, with: "<device>")
+        }
+        return result
+    }
+}
+
 final class LogExporter {
     static let shared = LogExporter()
 
@@ -37,13 +91,16 @@ final class LogExporter {
         let logs = try await fetchLogs()
         let fileURL = try saveLogsToFile(logs)
 
-        logger.notice("🎙️ Log export completed: \(fileURL.path, privacy: .public)")
+        logger.notice("🎙️ Log export completed")
         return fileURL
     }
 
     private func fetchLogs() async throws -> [String] {
-        let systemInfo = await MainActor.run {
-            SystemInfoService.shared.getSystemInfoString()
+        let (systemInfo, deviceNames) = await MainActor.run {
+            let audio = AudioDeviceManager.shared
+            let names = audio.availableDevices.flatMap { [$0.name, $0.uid] }
+                + audio.prioritizedDevices.flatMap { [$0.name, $0.id] }
+            return (SystemInfoService.shared.getSystemInfoString(), names)
         }
 
         let store = try OSLogStore(scope: .system)
@@ -102,7 +159,7 @@ final class LogExporter {
                 let timestamp = dateFormatter.string(from: logEntry.date)
                 let level = logLevelString(logEntry.level)
                 let category = logEntry.category
-                let message = logEntry.composedMessage
+                let message = DiagnosticRedactor.redact(logEntry.composedMessage, deviceNames: deviceNames)
 
                 logLines.append("[\(timestamp)] [\(level)] [\(category)] \(message)")
                 sessionLogCount += 1
@@ -134,16 +191,29 @@ final class LogExporter {
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "yyyy-MM-dd_HH-mm-ss"
         let timestamp = dateFormatter.string(from: Date())
-        let fileName = "Zerm_Logs_\(timestamp).log"
-
         guard let downloadsURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first else {
             throw NSError(domain: "LogExporter", code: 1, userInfo: [NSLocalizedDescriptionKey: String(localized: "Downloads directory unavailable")])
         }
 
-        let fileURL = downloadsURL.appendingPathComponent(fileName)
-        let content = logs.joined(separator: "\n")
-        try content.write(to: fileURL, atomically: true, encoding: .utf8)
+        return try Self.writeExport(logs.joined(separator: "\n"), named: "Zerm_Logs_\(timestamp)", in: downloadsURL)
+    }
 
-        return fileURL
+    /// Creates an owner-only file and never replaces one: a taken name gets a numeric suffix.
+    static func writeExport(_ content: String, named baseName: String, in directory: URL) throws -> URL {
+        for attempt in 1...100 {
+            let suffix = attempt == 1 ? "" : "-\(attempt)"
+            let fileURL = directory.appendingPathComponent("\(baseName)\(suffix).log")
+            // O_EXCL also refuses to follow a symbolic link planted at the destination.
+            let descriptor = open(fileURL.path, O_WRONLY | O_CREAT | O_EXCL, mode_t(0o600))
+            guard descriptor >= 0 else {
+                if errno == EEXIST { continue }
+                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+            }
+            let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+            try handle.write(contentsOf: Data(content.utf8))
+            try handle.close()
+            return fileURL
+        }
+        throw POSIXError(.EEXIST)
     }
 }

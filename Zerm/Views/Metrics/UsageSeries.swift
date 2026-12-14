@@ -191,7 +191,7 @@ enum UsageFormatters {
 /// chroma, colour-vision separation and 3:1 contrast. They are fixed rather than
 /// taken from the accent colour so the two series never collide on a custom accent.
 enum UsageChartPalette {
-    static let words = dynamic(light: 0x007AFF, dark: 0x0A84FF)
+    static let words = dynamic(light: 0x006C53, dark: 0x50D9AA)
     static let rate = dynamic(light: 0xC2610A, dark: 0xCE7F24)
 
     private static func dynamic(light: Int, dark: Int) -> Color {

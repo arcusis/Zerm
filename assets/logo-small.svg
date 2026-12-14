@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Zerm app icon, hinted for 16 and 32 px</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#16382b"/><stop offset="1" stop-color="#071a12"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#tile)"/>
+  <path fill="#2aa547" d="M448 672h128v96H448z"/>
+  <path fill="#6ddd53" d="M320 768h384v64H320z"/>
+  <path d="M288 448a224 224 0 0 0 448 0" fill="none" stroke="#45bc52" stroke-width="64" stroke-linecap="round"/>
+  <rect x="384" y="192" width="256" height="384" rx="128" fill="#bef665"/>
+</svg>

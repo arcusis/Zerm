@@ -35,14 +35,18 @@ BlueORTContext *blue_ort_create(const char *const *paths, int count, char *error
     BlueORTContext *context = calloc(1, sizeof(*context));
     if (!context) { set_error(error, error_size, "Out of memory"); return NULL; }
     context->api = OrtGetApiBase()->GetApi(ORT_API_VERSION);
+    if (!context->api) { set_error(error, error_size, "Incompatible ONNX Runtime"); free(context); return NULL; }
     pthread_mutex_init(&context->run_lock, NULL);
     OrtStatus *status = context->api->CreateEnv(ORT_LOGGING_LEVEL_WARNING, "Zerm.Blue", &context->env);
     if (!check_status(context, status, error, error_size)) goto fail;
     status = context->api->CreateSessionOptions(&context->options);
     if (!check_status(context, status, error, error_size)) goto fail;
-    context->api->SetIntraOpNumThreads(context->options, 4);
-    context->api->SetInterOpNumThreads(context->options, 1);
-    context->api->SetSessionGraphOptimizationLevel(context->options, ORT_ENABLE_ALL);
+    status = context->api->SetIntraOpNumThreads(context->options, 4);
+    if (!check_status(context, status, error, error_size)) goto fail;
+    status = context->api->SetInterOpNumThreads(context->options, 1);
+    if (!check_status(context, status, error, error_size)) goto fail;
+    status = context->api->SetSessionGraphOptimizationLevel(context->options, ORT_ENABLE_ALL);
+    if (!check_status(context, status, error, error_size)) goto fail;
     status = context->api->CreateCpuMemoryInfo(OrtArenaAllocator, OrtMemTypeDefault, &context->memory);
     if (!check_status(context, status, error, error_size)) goto fail;
     status = context->api->CreateRunOptions(&context->run_options);
@@ -83,23 +87,38 @@ int blue_ort_run(BlueORTContext *context, int index, const BlueORTInput *inputs,
     if (!output_values) { set_error(error, error_size, "Out of memory"); goto done; }
     OrtStatus *status = context->api->Run(context->sessions[index], context->run_options,
         names, (const OrtValue *const *)values, (size_t)count, output_names, (size_t)output_count, output_values);
-    if (!check_status(context, status, error, error_size)) goto done;
+    if (!check_status(context, status, error, error_size)) goto done_outputs;
     for (int i = 0; i < output_count; i++) {
         OrtTensorTypeAndShapeInfo *info = NULL;
         status = context->api->GetTensorTypeAndShape(output_values[i], &info);
         if (!check_status(context, status, error, error_size)) goto done_outputs;
         size_t rank = 0;
-        context->api->GetDimensionsCount(info, &rank);
-        if (rank > 8) { context->api->ReleaseTensorTypeAndShapeInfo(info); set_error(error, error_size, "Unexpected ONNX tensor rank"); goto done_outputs; }
-        outputs[i].rank = (int)rank;
-        context->api->GetDimensions(info, outputs[i].dimensions, rank);
-        context->api->GetTensorShapeElementCount(info, &outputs[i].element_count);
-        context->api->GetTensorElementType(info, (ONNXTensorElementDataType *)&outputs[i].element_type);
+        ONNXTensorElementDataType type = ONNX_TENSOR_ELEMENT_DATA_TYPE_UNDEFINED;
+        status = context->api->GetDimensionsCount(info, &rank);
+        if (!status && rank > 8) {
+            context->api->ReleaseTensorTypeAndShapeInfo(info);
+            set_error(error, error_size, "Unexpected ONNX tensor rank");
+            goto done_outputs;
+        }
+        if (!status) status = context->api->GetDimensions(info, outputs[i].dimensions, rank);
+        if (!status) status = context->api->GetTensorShapeElementCount(info, &outputs[i].element_count);
+        if (!status) status = context->api->GetTensorElementType(info, &type);
         context->api->ReleaseTensorTypeAndShapeInfo(info);
+        if (!check_status(context, status, error, error_size)) goto done_outputs;
+        if (type != ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64 && type != ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT) {
+            set_error(error, error_size, "Unsupported ONNX tensor type");
+            goto done_outputs;
+        }
+        outputs[i].rank = (int)rank;
+        outputs[i].element_type = type;
         void *raw = NULL;
         status = context->api->GetTensorMutableData(output_values[i], &raw);
         if (!check_status(context, status, error, error_size)) goto done_outputs;
         size_t element_size = outputs[i].element_type == ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64 ? sizeof(int64_t) : sizeof(float);
+        if (outputs[i].element_count > SIZE_MAX / element_size) {
+            set_error(error, error_size, "ONNX tensor too large");
+            goto done_outputs;
+        }
         outputs[i].data = malloc(outputs[i].element_count * element_size);
         if (!outputs[i].data) { set_error(error, error_size, "Out of memory"); goto done_outputs; }
         memcpy(outputs[i].data, raw, outputs[i].element_count * element_size);
@@ -119,7 +138,7 @@ void blue_ort_cancel(BlueORTContext *context) {
     if (!context) return;
     pthread_mutex_lock(&context->run_lock);
     context->cancelled = 1;
-    context->api->RunOptionsSetTerminate(context->run_options);
+    check_status(context, context->api->RunOptionsSetTerminate(context->run_options), NULL, 0);
     pthread_mutex_unlock(&context->run_lock);
 }
 
@@ -127,7 +146,7 @@ void blue_ort_clear_cancel(BlueORTContext *context) {
     if (!context) return;
     pthread_mutex_lock(&context->run_lock);
     context->cancelled = 0;
-    context->api->RunOptionsUnsetTerminate(context->run_options);
+    check_status(context, context->api->RunOptionsUnsetTerminate(context->run_options), NULL, 0);
     pthread_mutex_unlock(&context->run_lock);
 }
 
@@ -143,7 +162,7 @@ char *blue_ort_metadata(BlueORTContext *context, int index, const char *key) {
     status = context->api->ModelMetadataLookupCustomMetadataMap(metadata, allocator, key, &value);
     char *copy = (!status && value) ? strdup(value) : NULL;
     if (status) context->api->ReleaseStatus(status);
-    if (value) context->api->AllocatorFree(allocator, value);
+    if (value) check_status(context, context->api->AllocatorFree(allocator, value), NULL, 0);
     context->api->ReleaseModelMetadata(metadata);
     return copy;
 }

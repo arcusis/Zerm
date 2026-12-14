@@ -137,7 +137,7 @@ struct SectionCard: View {
                 Image(systemName: section.icon)
                     .font(.system(size: 28))
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(isSelected ? .blue : .secondary)
+                    .foregroundStyle(isSelected ? Color.accentColor : .secondary)
                 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(LocalizedStringKey(section.rawValue))

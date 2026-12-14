@@ -73,6 +73,24 @@ struct FileTranscriptionTests {
         #expect(transcript.gaps.first?.end == 70)
     }
 
+    @Test func malformedCloudWindowCannotDisappearAsSilence() async throws {
+        struct Response: Decodable { let text: String }
+        let url = try Self.silentWAV(seconds: 70)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let calls = CallCounter()
+        let transcriber = WindowedFileTranscriber { _ in
+            let call = await calls.next()
+            if call == 0 { return "first window" }
+            return try await FileTranscriptionQueue.filteredWindow {
+                if call == 1 { throw CloudTranscriptionError.noTranscriptionReturned }
+                return try CloudHTTP.decode(Response.self, from: Data("{".utf8)).text
+            }
+        }
+        let transcript = try await transcriber.transcribeFile(url)
+        #expect(transcript.segments.map(\.text) == ["first window"])
+        #expect(transcript.gaps.map(\.start) == [56])
+    }
+
     @Test func everyWindowFailingThrowsInsteadOfReturningOnlyGaps() async throws {
         let url = try Self.silentWAV(seconds: 40)
         defer { try? FileManager.default.removeItem(at: url) }

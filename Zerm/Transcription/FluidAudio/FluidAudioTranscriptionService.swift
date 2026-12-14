@@ -47,7 +47,11 @@ class FluidAudioTranscriptionService: TranscriptionService {
         }
 
         let task = Task {
-            try await AsrModels.loadFromCache(
+            if version == .phonon25, let package = SpeechModelPackage.packages["phonon-2.5"] {
+                try await package.verifyForInference(at: package.directory)
+                return try AsrModels.loadLocal(from: package.directory, version: version)
+            }
+            return try await AsrModels.loadFromCache(
                 configuration: nil,
                 version: version
             )
@@ -95,6 +99,9 @@ class FluidAudioTranscriptionService: TranscriptionService {
     /// Transcribes 16 kHz mono samples. Streaming commits through here so its final text is the
     /// same as a batch run over the recording.
     func transcribe(samples audioSamples: [Float], model: any TranscriptionModel) async throws -> String {
+        if model.name.hasPrefix("cohere-"), let package = SpeechModelPackage.packages[model.name] {
+            return try await Self.cohere(audioSamples, name: model.name, directory: package.directory)
+        }
         let targetVersion = version(for: model)
         try await ensureModelsLoaded(for: targetVersion)
 
@@ -143,6 +150,19 @@ class FluidAudioTranscriptionService: TranscriptionService {
             let result = try await reloadedManager.transcribe(speechAudio, decoderState: &retryDecoderState)
             return result.text
         }
+    }
+
+    static func cohere(_ audio: [Float], name: String, directory: URL) async throws -> String {
+        guard let package = SpeechModelPackage.packages[name] else { throw ZermEngineError.modelLoadFailed }
+        try await package.verifyForInference(at: directory)
+        let variant: CohereAsrConfig.Model = name == "cohere-nano" ? .transcribe2Nano : .transcribe2
+        let models = try await CoherePipeline.loadModels(
+            encoderDir: directory, decoderDir: directory, vocabDir: directory,
+            model: variant, wordTimestamps: false
+        )
+        try Task.checkCancellation()
+        let transcript = try await CoherePipeline().transcribeLong(audio: audio, models: models, language: nil)
+        return transcript.text
     }
 
     private func loadedVADManager() async -> VadManager? {

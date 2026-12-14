@@ -113,12 +113,9 @@ struct OnboardingModelDownloadView: View {
                             Button(action: handleAction) {
                                 Text(getButtonTitle())
                                     .font(.headline)
-                                    .foregroundColor(.white)
                                     .frame(width: 200, height: 50)
-                                    .background(Color.accentColor)
-                                    .cornerRadius(25)
                             }
-                            .buttonStyle(ScaleButtonStyle())
+                            .buttonStyle(ZermCapsuleButtonStyle())
                             .disabled(isDownloading)
 
                             if isDownloading {

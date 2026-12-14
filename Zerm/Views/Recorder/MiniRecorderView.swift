@@ -7,6 +7,7 @@ struct MiniRecorderView<S: RecorderStateProvider & ObservableObject>: View {
     @EnvironmentObject private var enhancementService: AIEnhancementService
     @AppStorage("showLiveTextPreview") private var showLiveTextPreview = true
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var activePopover: ActivePopoverState = .none
 
     // MARK: - Layout Constants
@@ -68,9 +69,8 @@ struct MiniRecorderView<S: RecorderStateProvider & ObservableObject>: View {
                 controlBar
             }
             .frame(width: hasLiveTranscript ? expandedWidth : compactWidth)
-            .background(Color.black)
-            .clipShape(RoundedRectangle(cornerRadius: hasLiveTranscript ? expandedCornerRadius : compactCornerRadius, style: .continuous))
-            .animation(.easeInOut(duration: 0.3), value: hasLiveTranscript)
+            .recorderSurface(cornerRadius: hasLiveTranscript ? expandedCornerRadius : compactCornerRadius)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: hasLiveTranscript)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         }
     }

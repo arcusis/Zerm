@@ -1,6 +1,6 @@
 import Foundation
 
-/// Google Gemini 3.1 Flash TTS — prompt-steerable speech via the `generateContent` API.
+/// Google Gemini 3.8 Flash-Lite TTS — speech via the `generateContent` API.
 ///
 /// Unlike most providers, Gemini returns a JSON envelope rather than raw audio: the PCM
 /// is base64-encoded at `candidates[0].content.parts[0].inlineData.data`, decoded here to
@@ -8,9 +8,9 @@ import Foundation
 /// Docs: POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent
 struct GeminiTTSProvider: TTSProvider {
     let kind: TTSProviderKind = .gemini
-    let displayName = "Gemini 3.1 Flash TTS"
+    let displayName = "Gemini 3.8 Flash-Lite TTS"
 
-    private let model = "gemini-3.1-flash-tts"
+    private let model = "gemini-3.8-flash-lite-tts"
 
     let voices: [TTSVoice] = [
         TTSVoice(id: "Kore", displayName: "Kore (firm)", provider: .gemini),
@@ -40,6 +40,13 @@ struct GeminiTTSProvider: TTSProvider {
         struct GenerationConfig: Encodable {
             let responseModalities: [String]
             let speechConfig: SpeechConfig
+            let responseFormat: ResponseFormat
+        }
+        struct ResponseFormat: Encodable {
+            let audio: AudioFormat
+        }
+        struct AudioFormat: Encodable {
+            let mimeType: String
         }
         struct SpeechConfig: Encodable {
             let voiceConfig: VoiceConfig
@@ -86,7 +93,9 @@ struct GeminiTTSProvider: TTSProvider {
                     voiceConfig: .init(
                         prebuiltVoiceConfig: .init(voiceName: voice.id)
                     )
-                )
+                ),
+                // Gemini 3.8 defaults to WAV; the player takes headerless PCM.
+                responseFormat: .init(audio: .init(mimeType: "AUDIO_L16"))
             )
         )
 

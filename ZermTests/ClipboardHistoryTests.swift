@@ -133,6 +133,36 @@ struct ClipboardHistoryTests {
         }
     }
 
+    @Test func retentionCannotChangeIdentityOfRecopiedItem() async throws {
+        try await Self.withStore { store, context in
+            let items = try ["old", "recopied", "new"].map { value in
+                try #require(ClipboardItem.capture(representations: [Self.text(value)], sourceApp: Self.source))
+            }
+            let start = Date()
+            for (offset, item) in items.enumerated() {
+                _ = try await store.capture(item, now: start.addingTimeInterval(Double(offset)))
+            }
+            context.0.set(2, forKey: ClipboardHistorySettings.Keys.retentionCount)
+            let saved = try await store.capture(items[1], now: start.addingTimeInterval(5))
+            #expect(saved.id == items[1].id)
+            #expect(saved.useCount == 2)
+            #expect(try await store.totalCount() == 2)
+        }
+    }
+
+    @Test func concurrentDuplicateCapturesCommitExactlyOncePerCopy() async throws {
+        try await Self.withStore { store, context in
+            let item = try #require(ClipboardItem.capture(representations: [Self.text("repeat")], sourceApp: Self.source))
+            try await withThrowingTaskGroup(of: Void.self) { group in
+                for _ in 0..<24 { group.addTask { _ = try await store.capture(item) } }
+                try await group.waitForAll()
+            }
+            let reopened = try ClipboardHistoryStore(directoryURL: context.1, keyData: context.2, defaults: context.0)
+            #expect(try await reopened.recent().map(\.useCount) == [24])
+            try await store.flushPendingWrites()
+        }
+    }
+
     @Test func countRetentionKeepsPinnedItems() async throws {
         try await Self.withStore { store, context in
             let defaults = context.0
@@ -157,6 +187,61 @@ struct ClipboardHistoryTests {
             #expect(rows.contains(where: { $0.id == savedPinned.id && $0.isPinned }))
             #expect(rows.contains(where: { $0.contentHash == newest.contentHash }))
             #expect(rows.count == 2)
+        }
+    }
+
+    @Test func acknowledgedCapturesSurviveImmediateRestart() async throws {
+        try await Self.withStore { store, context in
+            let (defaults, directory, key) = context
+            let items = try ["first", "second", "third"].map { value in
+                try #require(ClipboardItem.capture(representations: [Self.text(value)], sourceApp: Self.source))
+            }
+            _ = try await store.capture(items[0])
+            _ = try await store.capture(items[1])
+            _ = try await store.captureBatch([items[2]])
+            // Snapshot only committed files before the delayed cache write.
+            let snapshot = directory.appendingPathExtension("snapshot")
+            defer { try? FileManager.default.removeItem(at: snapshot) }
+            try FileManager.default.copyItem(at: directory, to: snapshot)
+            let reopened = try ClipboardHistoryStore(directoryURL: snapshot, keyData: key, defaults: defaults)
+            #expect(try await reopened.totalCount() == 3)
+            #expect(try await reopened.search(text: "third").count == 1)
+            try await store.flushPendingWrites()
+        }
+    }
+
+    @Test func unavailableClipboardKeyCannotOverwriteHistory() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let key = Data(repeating: 7, count: 32)
+        var reads = 0
+        let winner = try ClipboardHistoryStore.resolveKey(directory: folder, read: {
+            reads += 1
+            return reads == 1 ? nil : key
+        }, insert: { _ in false })
+        #expect(winner == key)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data([1]).write(to: folder.appendingPathComponent("index.enc"))
+        var attempted = false
+        #expect(throws: ClipboardHistoryError.self) {
+            try ClipboardHistoryStore.resolveKey(directory: folder, read: { nil }, insert: { _ in
+                attempted = true
+                return true
+            })
+        }
+        #expect(!attempted)
+    }
+
+    @Test func corruptSearchCacheDoesNotBlockHistory() async throws {
+        try await Self.withStore { store, context in
+            let (defaults, directory, key) = context
+            let item = try #require(ClipboardItem.capture(representations: [Self.text("recoverable")], sourceApp: Self.source))
+            _ = try await store.capture(item)
+            try await store.flushPendingWrites()
+            try Data([0]).write(to: directory.appendingPathComponent("search-index.enc"))
+            let reopened = try ClipboardHistoryStore(directoryURL: directory, keyData: key, defaults: defaults)
+            #expect(try await reopened.search(text: "recoverable").map(\.id) == [item.id])
+            #expect(try await reopened.itemWithPayload(item.id).representations.first?.data == Data("recoverable".utf8))
         }
     }
 

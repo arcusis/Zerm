@@ -26,6 +26,7 @@ final class RefineInPlaceCoordinator {
 
     private(set) var isRefining = false
 
+    private var generation = 0
     private var task: Task<Void, Never>?
     private var axObserver: AXObserver?
     private var workspaceObserver: NSObjectProtocol?
@@ -35,6 +36,7 @@ final class RefineInPlaceCoordinator {
     private init() {}
 
     func cancel() {
+        generation &+= 1
         task?.cancel()
         task = nil
         teardownObservers()
@@ -71,32 +73,37 @@ final class RefineInPlaceCoordinator {
         let recordID = transcription.persistentModelID
         let started = Date()
 
+        let run = generation
         task = Task { [weak self] in
-            guard let self else { return }
+            guard let self, run == self.generation else { return }
             defer {
-                self.teardownObservers()
-                self.isRefining = false
-            }
-
-            var anchor: AXTextAnchor?
-            if let snapshot {
-                anchor = await AXTextAnchorCapture.confirm(snapshot, pastedText: pastedText)
-                if let anchor {
-                    self.observe(anchor)
+                if self.generation == run {
+                    self.teardownObservers()
+                    self.isRefining = false
+                    self.task = nil
                 }
             }
 
-            guard !Task.isCancelled, !isSuperseded() else { return }
-
             let isStale: @MainActor @Sendable () -> Bool = { [weak self] in
-                self?.task?.isCancelled ?? true
+                guard let self else { return true }
+                return run != self.generation || (self.task?.isCancelled ?? true)
                     || isSuperseded()
-                    || (self?.shouldYield?() ?? false)
+                    || (self.shouldYield?() ?? false)
                     || Date().timeIntervalSince(started) > Self.hardDeadline
             }
-            let outcome = await enhancementService.perform(request, isCancelled: isStale)
+            guard !isStale() else { return }
+            // Anchor confirmation and inference are independent. The final write still
+            // requires an unchanged field, the original application and the current run.
+            async let pending = enhancementService.perform(request, isCancelled: isStale)
+            var anchor: AXTextAnchor?
+            if let snapshot {
+                anchor = await AXTextAnchorCapture.confirm(snapshot, pastedText: pastedText)
+                guard !isStale() else { return }
+                if let anchor { self.observe(anchor) }
+            }
+            let outcome = await pending
 
-            guard outcome != .cancelled, !Task.isCancelled, !isSuperseded() else {
+            guard outcome != .cancelled, !Task.isCancelled, !isStale() else {
                 self.logger.notice("Refine cancelled or superseded")
                 return
             }

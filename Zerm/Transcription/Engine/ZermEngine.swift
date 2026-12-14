@@ -577,8 +577,8 @@ class ZermEngine: NSObject, ObservableObject {
             if enhancementService.useClipboardContext, outputMode.usesEnhancement || triggerWordsMayEnhance {
                 clipboardContext = NSPasteboard.general.string(forType: .string)
             }
-            // A capture plus OCR is only affordable when the paste waits for the result anyway.
-            if outputMode == .enhanced,
+            // Existing screen permission covered Enhanced only. Refine needs separate opt-in.
+            if outputMode == .enhanced || (outputMode == .instantRefine && UserDefaults.standard.bool(forKey: "RefineScreenContext")),
                powerMode?.contextAwareness ?? enhancementService.useScreenCaptureContext {
                 screenContext = Task { await AIEnhancementService.captureScreenText() }
             }
@@ -602,8 +602,8 @@ class ZermEngine: NSObject, ObservableObject {
         // Both AI modes need the on-device model resident by the time transcription ends; a cold
         // load can exhaust a refine's whole budget. Cloud users never load it.
         if let enhancementService, outputMode.usesEnhancement,
-           enhancementService.resolvedProvider(for: session.enhancementOverrides) == .localLLM {
-            Task { await LocalLLMModelManager.shared.prewarm(role: .enhancement) }
+           let package = enhancementService.localPackageToWarm(for: session.enhancementOverrides) {
+            Task { await LocalLLMModelManager.shared.prewarm(role: .enhancement, selected: package) }
         }
         return session
     }

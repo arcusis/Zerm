@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Shared HTTP transport for app-side cloud transcription clients.
 ///
@@ -14,12 +15,12 @@ enum CloudHTTP {
 
     private static let retryableStatusCodes: Set<Int> = [429, 500, 502, 503, 504]
 
-    /// Sends `request` and returns the body of a 2xx response. Transient failures (429, 5xx,
-    /// dropped connections) are retried twice with a short backoff; timeouts are not, because the
-    /// timeout already bounds how long the user waits.
+    /// Retry reads and explicit throttling only. A failed gateway or lost response
+    /// can follow a successful, billable POST. Never submit that work twice.
     static func send(_ request: URLRequest, timeout: TimeInterval, maxRetries: Int = 2) async throws -> (Data, HTTPURLResponse) {
         var request = request
         request.timeoutInterval = timeout
+        let safeToReplay = ["GET", "HEAD"].contains(request.httpMethod ?? "GET")
         var attempt = 0
 
         while true {
@@ -34,7 +35,8 @@ enum CloudHTTP {
                 guard let http = response as? HTTPURLResponse else {
                     throw CloudTranscriptionError.networkError(URLError(.badServerResponse))
                 }
-                if retryableStatusCodes.contains(http.statusCode), attempt < maxRetries {
+                if retryableStatusCodes.contains(http.statusCode), attempt < maxRetries,
+                   safeToReplay || http.statusCode == 429 {
                     attempt += 1
                     try await backoff(attempt)
                     continue
@@ -46,7 +48,7 @@ enum CloudHTTP {
                 return (data, http)
             } catch let error as URLError where error.code == .timedOut {
                 throw CloudTranscriptionError.timedOut(seconds: Int(timeout))
-            } catch let error as URLError where error.code != .cancelled && attempt < maxRetries {
+            } catch let error as URLError where safeToReplay && error.code != .cancelled && attempt < maxRetries {
                 attempt += 1
                 try await backoff(attempt)
             } catch let error as URLError {
@@ -60,7 +62,9 @@ enum CloudHTTP {
         do {
             return try JSONDecoder().decode(type, from: data)
         } catch {
-            throw CloudTranscriptionError.noTranscriptionReturned
+            Logger(subsystem: "com.arcusis.zerm", category: "CloudHTTP")
+                .error("Invalid transcription response. Could not decode provider JSON.")
+            throw CloudTranscriptionError.invalidResponse
         }
     }
 

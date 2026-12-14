@@ -281,6 +281,59 @@ struct FileTranscriptionQueueTests {
 
     // MARK: - History
 
+    @Test func interruptedImportReplaysOnceAcrossPersistentContexts() throws {
+        let fixture = try HistoryFixture()
+        defer { fixture.cleanUp() }
+        let transcript = Self.namedTranscript()
+        let id = transcript.transcriptionID
+        let file = try fixture.makeAudio()
+        let config = ModelConfiguration(url: fixture.directory.appendingPathComponent("test.store"), cloudKitDatabase: .none)
+        let container = try ModelContainer(for: Transcription.self, configurations: config)
+        #expect(TranscriptionAutoCleanupService.canSweep(container))
+        #expect(!TranscriptionAutoCleanupService.canSweep(fixture.context.container))
+        try FileManager.default.createDirectory(at: fixture.store.directory, withIntermediateDirectories: true)
+        let marker = fixture.store.pendingURL(id)
+        try JSONEncoder().encode(3.0).write(to: marker)
+        try fixture.store.save(transcript)
+        try FileManager.default.moveItem(at: file, to: fixture.store.audioURL(for: id))
+        for _ in 0..<2 {
+            let history = FileTranscriptionHistory(modelContext: ModelContext(container), store: fixture.store, didSave: { _ in })
+            try history.recoverInterruptedImports()
+            #expect(!FileManager.default.fileExists(atPath: marker.path))
+            // Simulate a crash after DB commit but before marker removal.
+            try JSONEncoder().encode(3.0).write(to: marker)
+        }
+        let context = ModelContext(container)
+        let rows = try context.fetch(FetchDescriptor<Transcription>())
+        #expect(rows.map(\.id) == [id])
+        #expect(rows.first?.text == transcript.plainText)
+        #expect(try Data(contentsOf: fixture.store.audioURL(for: id)) == Data([0, 1, 2, 3]))
+        try fixture.store.deleteHistory(rows, in: context) { try context.save() }
+        try FileTranscriptionHistory(modelContext: ModelContext(container), store: fixture.store, didSave: { _ in })
+            .recoverInterruptedImports()
+        #expect(try ModelContext(container).fetchCount(FetchDescriptor<Transcription>()) == 0)
+        #expect(!FileManager.default.fileExists(atPath: marker.path))
+    }
+
+    @Test func failedDeletionLeavesAudioSidecarAndRowIntact() throws {
+        let fixture = try HistoryFixture()
+        defer { fixture.cleanUp() }
+        let transcript = Self.namedTranscript()
+        let id = transcript.transcriptionID
+        try fixture.history.save(transcript, audio: fixture.makeAudio(), transcriptionDuration: 3)
+        let rows = try fixture.context.fetch(FetchDescriptor<Transcription>())
+        #expect(throws: CocoaError.self) {
+            try fixture.store.deleteHistory(rows, in: fixture.context) { throw CocoaError(.fileWriteOutOfSpace) }
+        }
+        #expect(try fixture.context.fetchCount(FetchDescriptor<Transcription>()) == 1)
+        #expect(fixture.store.load(id) == transcript)
+        #expect(try Data(contentsOf: fixture.store.audioURL(for: id)) == Data([0, 1, 2, 3]))
+        #expect(throws: CocoaError.self) {
+            try fixture.history.save(transcript, audio: fixture.makeAudio(), transcriptionDuration: 4)
+        }
+        #expect(fixture.didSaveCount == 1)
+    }
+
     @Test func savingCreatesTheHistoryRowAudioAndSidecar() throws {
         let fixture = try HistoryFixture()
         defer { fixture.cleanUp() }

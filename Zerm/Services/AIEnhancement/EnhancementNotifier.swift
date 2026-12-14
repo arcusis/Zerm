@@ -52,7 +52,7 @@ final class EnhancementNotifier {
 
     static func rateLimitKey(for outcome: EnhancementOutcome) -> String? {
         switch outcome {
-        case .enhanced, .cancelled, .skipped(.shortTranscription): return nil
+        case .enhanced, .cancelled, .skipped(.shortTranscription), .skipped(.noCompressionNeeded): return nil
         case .skipped(.notConfigured(let reason)): return "notConfigured:\(reason)"
         case .failed(.providerUnreachable): return "unreachable"
         case .failed(.timeout): return "timeout"
@@ -63,7 +63,7 @@ final class EnhancementNotifier {
 
     static func message(for outcome: EnhancementOutcome) -> Message? {
         switch outcome {
-        case .enhanced, .cancelled, .skipped(.shortTranscription):
+        case .enhanced, .cancelled, .skipped(.shortTranscription), .skipped(.noCompressionNeeded):
             return nil
         case .skipped(.notConfigured(let reason)):
             return Message(title: title(for: reason), opensSettings: true)
@@ -82,6 +82,10 @@ final class EnhancementNotifier {
                 title: String(localized: "Enhancement failed: \(detail(for: failure)). Your original text was kept."),
                 opensSettings: false
             )
+        case .rejected(.unsafeCompression):
+            // The deterministic compact prompt is already usable. Avoid a misleading
+            // language-change warning when the model could not shorten it safely.
+            return nil
         case .rejected:
             return Message(
                 title: String(localized: "Enhancement discarded because it changed the language or the wording too much. Your original text was kept."),

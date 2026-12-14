@@ -315,7 +315,7 @@ struct InlineHistoryView: View {
                         }
                     )
                     .padding(8)
-                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.thinMaterial))
+                    .zermSurface(cornerRadius: 12, isSelected: selectedTranscriptions.contains(transcription))
                 }
 
                 if hasMoreContent {
@@ -465,46 +465,27 @@ struct InlineHistoryView: View {
         }
     }
 
-    private func performDeletion(for transcription: Transcription) {
-        if let urlString = transcription.audioFileURL,
-           let url = URL(string: urlString),
-           FileManager.default.fileExists(atPath: url.path) {
-            do {
-                try FileManager.default.removeItem(at: url)
-            } catch {
-                print("Error deleting audio file: \(error.localizedDescription)")
-            }
-        }
-        FileTranscriptStore.recordings.remove(transcription.id)
-
-        if expandedId == transcription.id {
-            expandedId = nil
-        }
-        if panelTranscriptionId == transcription.id {
-            panelTranscriptionId = nil
-            isPanelPresented = false
-        }
-
-        selectedTranscriptions.remove(transcription)
-        modelContext.delete(transcription)
-    }
-
     private func deleteSelectedTranscriptions() {
-        for transcription in selectedTranscriptions {
-            performDeletion(for: transcription)
-        }
-        selectedTranscriptions.removeAll()
-
-        Task {
-            do {
+        let rows = Array(selectedTranscriptions)
+        let ids = Set(rows.map(\.id))
+        do {
+            try FileTranscriptStore.recordings.deleteHistory(rows, in: modelContext) {
                 try modelContext.save()
-                NotificationCenter.default.post(name: .transcriptionDeleted, object: nil)
-                await loadInitialContent()
-            } catch {
-                print("Error saving deletion: \(error.localizedDescription)")
-                await loadInitialContent()
             }
+            if let expandedId, ids.contains(expandedId) { self.expandedId = nil }
+            if let panelTranscriptionId, ids.contains(panelTranscriptionId) {
+                self.panelTranscriptionId = nil
+                isPanelPresented = false
+            }
+            selectedTranscriptions.removeAll()
+            NotificationCenter.default.post(name: .transcriptionDeleted, object: nil)
+        } catch {
+            NotificationManager.shared.showNotification(
+                title: String(localized: "Could not finish deleting history. Check available storage and try again."),
+                type: .error, duration: 5
+            )
         }
+        Task { await loadInitialContent() }
     }
 
     private func selectAllTranscriptions() async {
@@ -582,7 +563,7 @@ private struct HistoryCardRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                Toggle("", isOn: Binding(
+                Toggle("Select transcription", isOn: Binding(
                     get: { isChecked },
                     set: { _ in onToggleCheck() }
                 ))

@@ -42,6 +42,7 @@ class FluidAudioModelManager: ObservableObject {
     // Add new Fluid Audio TDT models here when support is added.
     nonisolated static let modelVersionMap: [String: AsrModelVersion] = [
         "parakeet-tdt-ctc-110m": .tdtCtc110m,
+        "phonon-2.5": .phonon25,
         "parakeet-tdt-0.6b-v2": .v2,
         "parakeet-tdt-0.6b-v3": .v3,
         "parakeet-tdt-0.6b-redux": .redux,
@@ -51,11 +52,11 @@ class FluidAudioModelManager: ObservableObject {
     nonisolated static let reduxModelName = "parakeet-tdt-0.6b-redux"
 
     nonisolated static func supportsModel(_ modelName: String, macOSMajorVersion: Int) -> Bool {
-        modelName != reduxModelName || macOSMajorVersion >= 15
+        (modelName != reduxModelName && SpeechModelPackage.packages[modelName] == nil) || macOSMajorVersion >= 15
     }
 
     nonisolated static func isModelAvailable(_ modelName: String) -> Bool {
-        guard modelName == reduxModelName else { return true }
+        guard modelName == reduxModelName || SpeechModelPackage.packages[modelName] != nil else { return true }
         if #available(macOS 15.0, *) { return true }
         return false
     }
@@ -92,6 +93,9 @@ class FluidAudioModelManager: ObservableObject {
     /// the folder by name); injectable for tests.
     nonisolated static func cacheState(forModelNamed modelName: String, in directory: URL? = nil) -> FluidAudioCacheState {
         guard isModelAvailable(modelName) else { return .missing }
+        if let package = SpeechModelPackage.packages[modelName] {
+            return package.installed(at: directory ?? package.directory) ? .complete : .missing
+        }
         func allExist(_ files: [String], in folder: URL) -> Bool {
             files.allSatisfy { FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path) }
         }
@@ -168,6 +172,7 @@ class FluidAudioModelManager: ObservableObject {
     func cancelDownload(_ model: FluidAudioModel) {
         pausedDownloads.remove(model.name)
         cancelledDownloads.insert(model.name)
+        if let package = SpeechModelPackage.packages[model.name] { package.discardPartial(at: package.directory) }
         downloadTasks[model.name]?.cancel()
         downloadStates[model.name] = ModelDownloadState(phase: .queued)
         try? downloadStateStore.save(downloadStates[model.name]!, for: model.name)
@@ -189,7 +194,9 @@ class FluidAudioModelManager: ObservableObject {
         try? downloadStateStore.save(downloadStates[modelName]!, for: modelName)
 
         do {
-            if modelName == Self.unifiedModelName {
+            if let package = SpeechModelPackage.packages[modelName] {
+                try await package.download(to: package.directory) { self.downloadProgress[modelName] = $0 }
+            } else if modelName == Self.unifiedModelName {
                 let manager = UnifiedAsrManager()
                 let progressHandler: ProgressHandler = { [weak self] progress in
                     Task { @MainActor in self?.downloadProgress[modelName] = progress.fractionCompleted }
@@ -202,7 +209,7 @@ class FluidAudioModelManager: ObservableObject {
                 }
                 _ = try await AsrModels.downloadAndLoad(version: Self.asrVersion(for: modelName), progressHandler: progressHandler)
             }
-            _ = try await VadManager()
+            if !modelName.hasPrefix("cohere-") { _ = try await VadManager() }
 
             UserDefaults.standard.set(true, forKey: parakeetDefaultsKey(for: modelName))
             downloadProgress[modelName] = 1.0
@@ -267,6 +274,7 @@ class FluidAudioModelManager: ObservableObject {
     }
 
     private func cacheDirectory(forModelNamed modelName: String) -> URL {
+        if let package = SpeechModelPackage.packages[modelName] { return package.directory }
         if modelName == Self.unifiedModelName {
             return Self.unifiedCacheDirectory
         }

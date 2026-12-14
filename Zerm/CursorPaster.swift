@@ -12,6 +12,7 @@ class CursorPaster {
     enum PasteResult: Equatable {
         case commandPosted
         case commandNotPosted
+        case interrupted
 
         var didPostPasteCommand: Bool {
             self == .commandPosted
@@ -46,11 +47,18 @@ class CursorPaster {
         guard !items.isEmpty else { throw ClipboardHistoryError.missingPayload }
         pasteboard.clearContents()
         guard pasteboard.writeObjects(items) else { throw ClipboardHistoryError.missingPayload }
-        ClipboardMonitor.noteZermWrite(changeCount: pasteboard.changeCount)
+        let written = pasteboard.changeCount
+        let target = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        ClipboardMonitor.noteZermWrite(changeCount: written)
         await waitUntilModifiersReleased()
-        let result = await postPasteCommand()
+        let result: PasteResult
+        if stillOwnsPaste(target: target, changeCount: written, pasteboard: pasteboard) {
+            result = await postPasteCommand()
+        } else {
+            result = .interrupted
+        }
         if shouldRestoreClipboard {
-            scheduleHistoryClipboardRestore(savedContents, expectedChangeCount: pasteboard.changeCount, on: pasteboard)
+            scheduleHistoryClipboardRestore(savedContents, expectedChangeCount: written, on: pasteboard)
         }
         guard result.didPostPasteCommand else { throw ClipboardHistoryError.pasteCommandFailed }
     }
@@ -146,11 +154,15 @@ class CursorPaster {
             ? Task.detached(priority: .userInitiated) { AXTextAnchorCapture.capture() }
             : nil
 
-        let targetBundleIdentifier = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        let targetApp = NSWorkspace.shared.frontmostApplication
+        let target = targetApp?.processIdentifier
+        let targetBundleIdentifier = targetApp?.bundleIdentifier
         if prefersClipboardFreeInsertion(bundleIdentifier: targetBundleIdentifier) {
             await waitUntilModifiersReleased()
             let snapshot = await anchorTask?.value
-            let result = await typeTextWithoutClipboard(text)
+            guard let target else { return (.interrupted, nil) }
+            let result = await typeTextWithoutClipboard(text, target: target)
+            if result == .interrupted { return (.interrupted, nil) }
             if result == .commandPosted {
                 logger.notice("Unicode text events posted without modifying the clipboard")
                 return (result, snapshot)
@@ -158,6 +170,11 @@ class CursorPaster {
             logger.error("Clipboard-free insertion could not be posted; using paste fallback")
         }
 
+        guard let target, target == NSWorkspace.shared.frontmostApplication?.processIdentifier,
+              !Task.isCancelled, !IsSecureEventInputEnabled() else {
+            anchorTask?.cancel()
+            return (.interrupted, nil)
+        }
         guard ClipboardManager.setClipboard(
             text,
             transient: shouldRestoreClipboard,
@@ -169,11 +186,15 @@ class CursorPaster {
             return (.commandNotPosted, nil)
         }
 
+        let written = pasteboard.changeCount
         await waitUntilModifiersReleased()
-
         let snapshot = await anchorTask?.value
-
-        let pasteResult = await postPasteCommand()
+        let pasteResult: PasteResult
+        if stillOwnsPaste(target: target, changeCount: written, pasteboard: pasteboard) {
+            pasteResult = await postPasteCommand()
+        } else {
+            pasteResult = .interrupted
+        }
         if shouldRestoreClipboard {
             scheduleClipboardRestore(
                 savedContents,
@@ -184,6 +205,14 @@ class CursorPaster {
         }
 
         return (pasteResult, snapshot)
+    }
+
+    @MainActor
+    private static func stillOwnsPaste(target: pid_t?, changeCount: Int, pasteboard: NSPasteboard) -> Bool {
+        guard let target else { return false }
+        return !Task.isCancelled && !IsSecureEventInputEnabled()
+            && target == NSWorkspace.shared.frontmostApplication?.processIdentifier
+            && pasteboard.changeCount == changeCount
     }
 
     private static func snapshotClipboard(from pasteboard: NSPasteboard) -> ClipboardSnapshot {
@@ -358,7 +387,7 @@ class CursorPaster {
     /// Posts text as ordinary Unicode keyboard input. Newlines are represented as Shift-Return
     /// rather than a bare Return so chat-style editors insert a line break instead of sending.
     @MainActor
-    private static func typeTextWithoutClipboard(_ text: String) async -> PasteResult {
+    private static func typeTextWithoutClipboard(_ text: String, target: pid_t) async -> PasteResult {
         guard AXIsProcessTrusted() else {
             logger.error("Accessibility permission is required for clipboard-free text insertion")
             return .commandNotPosted
@@ -369,14 +398,23 @@ class CursorPaster {
             .replacingOccurrences(of: "\r", with: "\n")
         let lines = normalized.split(separator: "\n", omittingEmptySubsequences: false)
 
+        var sentAny = false
+        func canContinue() -> Bool {
+            !Task.isCancelled && !IsSecureEventInputEnabled()
+                && NSWorkspace.shared.frontmostApplication?.processIdentifier == target
+        }
         for (lineIndex, line) in lines.enumerated() {
             for chunk in unicodeEventChunks(for: String(line)) {
-                guard postUnicodeChunk(chunk) else { return .commandNotPosted }
+                guard canContinue() else { return .interrupted }
+                guard postUnicodeChunk(chunk) else { return sentAny ? .interrupted : .commandNotPosted }
+                sentAny = true
                 await wait(unicodeEventDelay)
             }
 
             if lineIndex < lines.count - 1 {
-                guard postLineBreak() else { return .commandNotPosted }
+                guard canContinue() else { return .interrupted }
+                guard postLineBreak() else { return sentAny ? .interrupted : .commandNotPosted }
+                sentAny = true
                 await wait(unicodeEventDelay)
             }
         }
@@ -445,7 +483,39 @@ class CursorPaster {
 
     // MARK: - Auto Send Keys
 
-    static func performAutoSend(_ key: AutoSendKey) {
+    static func canAutoSend(result: PasteResult, currentRun: Bool, confirmed: Bool, sameField: Bool) -> Bool {
+        result.didPostPasteCommand && currentRun && confirmed && sameField
+    }
+
+    @MainActor
+    static func sendAfterConfirmation(
+        _ key: AutoSendKey, result: PasteResult, snapshot: AXTextAnchorCapture.PrePasteSnapshot?,
+        text: String, currentRun: @escaping @MainActor @Sendable () -> Bool
+    ) async {
+        func skipped() {
+            guard currentRun(), !Task.isCancelled else { return }
+            logger.notice("Auto-send skipped because the active field or insertion could not be verified")
+            NotificationManager.shared.showNotification(
+                title: String(localized: "Auto-send skipped. Check the text and send it manually."),
+                type: .warning
+            )
+        }
+        guard result.didPostPasteCommand, currentRun() else { return }
+        guard let snapshot else { return skipped() }
+        do { try await Task.sleep(nanoseconds: 500_000_000) } catch { return }
+        guard currentRun(), !Task.isCancelled else { return }
+        let confirmed = await AXTextAnchorCapture.confirmFocusedInsertion(snapshot, text: text)
+        guard canAutoSend(result: result, currentRun: currentRun(), confirmed: confirmed,
+                          sameField: NSWorkspace.shared.frontmostApplication?.processIdentifier == snapshot.pid),
+              !Task.isCancelled, !IsSecureEventInputEnabled(),
+              !hasModifierHeld(CGEventSource.flagsState(.combinedSessionState)) else {
+            skipped()
+            return
+        }
+        performAutoSend(key)
+    }
+
+    private static func performAutoSend(_ key: AutoSendKey) {
         guard key.isEnabled else { return }
         guard AXIsProcessTrusted() else { return }
 

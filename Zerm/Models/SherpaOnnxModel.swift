@@ -3,6 +3,7 @@ import Foundation
 enum SherpaOnnxModelFamily: Equatable {
     case moonshine
     case transducer
+    case hebrewZipformer
 }
 
 struct SherpaOnnxModel: LocalTranscriptionModel {
@@ -22,5 +23,6 @@ struct SherpaOnnxModel: LocalTranscriptionModel {
     let sha256: String
     let provenance: ModelProvenance?
 
+    var isHebrewOptimized: Bool { family == .hebrewZipformer }
     var runtime: LocalModelRuntime { .sherpaOnnx }
 }

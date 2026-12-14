@@ -182,7 +182,7 @@ struct PromptEditorView: View {
                         Text("Save Changes")
                             .frame(minWidth: 100)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .zermProminentButton()
                     .disabled(isEditingPredefinedPrompt ? false : (title.isEmpty || promptText.isEmpty))
                     .keyboardShortcut(.return, modifiers: .command)
                 }

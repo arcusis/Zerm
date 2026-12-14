@@ -23,12 +23,12 @@ struct SonioxProvider: CloudProvider {
 
     var models: [CloudModel] {[
         CloudModel(
-            name: "stt-async-v5",
-            displayName: "Soniox V5",
-            description: String(localized: "Soniox transcription model v5 with high accuracy and automatic switching between languages, including Hebrew and English"),
+            name: "stt-async-v6",
+            displayName: "Soniox V6",
+            description: String(localized: "Soniox V6 switches automatically between Hebrew and English"),
             provider: .soniox,
-            speed: 0.99,
-            accuracy: 0.98,
+            speed: 0,
+            accuracy: 0,
             isMultilingual: true,
             supportsStreaming: true,
             supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .soniox),

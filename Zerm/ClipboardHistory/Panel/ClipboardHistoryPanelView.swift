@@ -14,7 +14,6 @@ struct ClipboardHistoryPanelView: View {
     @AppStorage("clipboardHistoryPasteOnClick") private var pasteOnClick = false
     @AppStorage("clipboardHistoryShowBadges") private var showBadges = true
     @FocusState private var searchFocused: Bool
-    @State private var pendingClickPaste: Task<Void, Never>?
     @State private var currentClipboardHash: String?
     @State private var showsAllApps = false
 
@@ -95,7 +94,6 @@ struct ClipboardHistoryPanelView: View {
         .alert("Clipboard History Error", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK") { model.errorMessage = nil }
         } message: { Text(verbatim: model.errorMessage ?? "") }
-        .onDisappear { pendingClickPaste?.cancel() }
         .confirmationDialog("Clear Clipboard History?", isPresented: $model.isClearConfirmationVisible, titleVisibility: .visible) {
             Button("Clear", role: .destructive) { Task { await model.clearHistory() } }
             Button("Cancel", role: .cancel) {}
@@ -198,36 +196,56 @@ struct ClipboardHistoryPanelView: View {
     private func listToolbar(availableWidth: CGFloat) -> some View {
         let compact = availableWidth < 740
         return HStack(spacing: 9) {
-            ZStack {
-                ClipboardPanelDragHandle()
-                HStack(spacing: 8) {
-                    Image(systemName: "line.3.horizontal").font(.system(size: 12, weight: .medium)).foregroundStyle(.tertiary)
-                    Text("Clipboard History").font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
+            ClipboardPanelDragHandle()
+                .frame(width: 16, height: 34)
+                .overlay {
+                    VStack(spacing: 3) {
+                        ForEach(0..<3, id: \.self) { _ in
+                            HStack(spacing: 3) {
+                                Circle().frame(width: 3, height: 3)
+                                Circle().frame(width: 3, height: 3)
+                            }
+                        }
+                    }
+                    .foregroundStyle(.secondary).allowsHitTesting(false).accessibilityHidden(true)
                 }
-                .padding(.horizontal, 11)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                .allowsHitTesting(false)
-            }
-            .frame(width: min(166, max(92, availableWidth * 0.23)), height: 36)
-            .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Clipboard History"))
-            .help("Move Window")
+                .help("Move Window")
+                .accessibilityLabel("Move Window")
 
             Button { model.isSidebarCollapsed.toggle() } label: {
-                Image(systemName: model.isSidebarCollapsed ? "sidebar.left" : "sidebar.leading")
-                    .font(.system(size: 15)).foregroundStyle(.secondary).frame(width: 28, height: 30)
+                HStack(spacing: 6) {
+                    Image(systemName: "sidebar.leading")
+                    if availableWidth >= 500 {
+                        Text("Clipboard History").font(.callout.weight(.semibold)).lineLimit(1)
+                    }
+                    Image(systemName: model.isSidebarCollapsed ? "chevron.down" : "chevron.up")
+                        .font(.caption2.weight(.bold))
+                }
+                .padding(.horizontal, 8).frame(height: 32)
+                .background(model.isSidebarCollapsed ? Color.primary.opacity(0.045) : Color.accentColor.opacity(0.14),
+                            in: RoundedRectangle(cornerRadius: 7))
+                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain).help("Toggle Sidebar").accessibilityLabel("Toggle Sidebar")
+            .buttonStyle(.plain).accessibilityLabel("Clipboard History")
+            .accessibilityValue(model.isSidebarCollapsed ? String(localized: "Collapsed") : String(localized: "Expanded"))
+            .help("Toggle Sidebar").accessibilityHint("Toggle Sidebar")
 
-            TextField("Type to search…", text: $model.query)
-                .textFieldStyle(.plain).font(.system(size: 14)).focused($searchFocused)
-                .accessibilityLabel("Type to search…").help("Search clipboard history")
-                .frame(minWidth: compact ? 55 : 105, maxWidth: .infinity)
-            if !model.query.isEmpty {
-                Button { model.query = ""; searchFocused = true } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+                TextField("Type to search…", text: $model.query)
+                    .textFieldStyle(.plain).font(.body).focused($searchFocused)
+                    .accessibilityLabel("Search clipboard history").help("Search clipboard history")
+                    .frame(minWidth: 36, maxWidth: .infinity)
+                if !model.query.isEmpty {
+                    Button { model.query = ""; searchFocused = true } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary).frame(width: 24, height: 28)
+                    }
                     .buttonStyle(.plain).help("Clear Search").accessibilityLabel("Clear Search")
+                }
             }
+            .padding(.horizontal, 8).frame(height: 32)
+            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 7))
+            .overlay(RoundedRectangle(cornerRadius: 7).stroke(searchFocused ? Color.accentColor : Color.clear, lineWidth: 1.5))
             if !compact {
                 dateMenu
                 sortMenu
@@ -235,9 +253,10 @@ struct ClipboardHistoryPanelView: View {
                 pinButton
             }
             Button { model.isPreviewVisible.toggle() } label: {
-                Image(systemName: model.isPreviewVisible ? "rectangle.split.2x1" : "rectangle").font(.system(size: 15)).foregroundStyle(.secondary).frame(width: 27, height: 30)
+                Image(systemName: "sidebar.trailing").font(.system(size: 15)).foregroundStyle(model.isPreviewVisible ? Color.accentColor : Color.secondary).frame(width: 27, height: 30)
             }
             .buttonStyle(.plain).help("Toggle Preview").accessibilityLabel("Toggle Preview")
+            .accessibilityValue(model.isPreviewVisible ? String(localized: "On") : String(localized: "Off"))
             if model.isPreviewVisible && !compact {
                 Button { model.isDetailsVisible.toggle() } label: {
                     Image(systemName: model.isDetailsVisible ? "rectangle.bottomthird.inset.filled" : "rectangle").font(.system(size: 14)).foregroundStyle(.secondary).frame(width: 27, height: 30)
@@ -254,8 +273,7 @@ struct ClipboardHistoryPanelView: View {
                     Toggle("Show Details", isOn: $model.isDetailsVisible)
                     Divider()
                 }
-                Toggle("Paste on Click", isOn: $pasteOnClick)
-                Toggle("Paste on Double Click", isOn: $doubleClickPaste)
+                ClipboardPastePicker(single: $pasteOnClick, double: $doubleClickPaste)
                 Toggle("Show Quick Paste Badges", isOn: $showBadges)
                 Divider()
                 if let item = model.selectedItem { rowMenu(item); contextMenuAction(item); Divider() }
@@ -330,16 +348,14 @@ struct ClipboardHistoryPanelView: View {
                             .listRowBackground(model.selectedIDs.contains(item.id) ? Color(nsColor: .selectedContentBackgroundColor) : Color.clear)
                             .listRowInsets(EdgeInsets(top: 1, leading: 0, bottom: 1, trailing: 0))
                             .listRowSeparator(.hidden)
-                            .onTapGesture(count: 1) {
-                                guard pasteOnClick else { return }
-                                pendingClickPaste?.cancel()
-                                pendingClickPaste = Task { @MainActor in
-                                    try? await Task.sleep(for: .milliseconds(250))
-                                    guard !Task.isCancelled, model.selectedItem?.id == item.id else { return }
-                                    controller?.paste(item, pasteSelection: false)
-                                }
+                            .onTapGesture(count: pasteOnClick ? 1 : 2) {
+                                guard pasteOnClick || doubleClickPaste,
+                                      controller?.panel?.isKeyWindow == true,
+                                      !model.isCommandPaletteVisible, !model.isTextEditorVisible,
+                                      NSEvent.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty
+                                else { return }
+                                controller?.paste(item, pasteSelection: false)
                             }
-                            .onTapGesture(count: 2) { pendingClickPaste?.cancel(); if doubleClickPaste { controller?.paste(item, pasteSelection: false) } }
                             .contextMenu { rowMenu(item) }
                     }
                     if model.canLoadMore {
@@ -387,9 +403,13 @@ struct ClipboardHistoryPanelView: View {
 
     private var listFooter: some View {
         HStack(spacing: 6) {
-            keyCap("↓")
-            keyCap("↑")
-            Text("Navigate").font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary)
+            if model.hasActiveFilters {
+                Button("Clear Filters", action: clearFilters).buttonStyle(.link).lineLimit(1)
+            } else {
+                keyCap("↓")
+                keyCap("↑")
+                Text("Navigate").font(.caption).foregroundStyle(.secondary)
+            }
             Spacer(minLength: 5)
             keyCap("↵")
             if let targetApplicationName = controller?.targetApplicationName {
@@ -782,5 +802,23 @@ private extension NSColor {
             Int(color.greenComponent * 255),
             Int(color.blueComponent * 255)
         )
+    }
+}
+
+/// Keep both legacy preferences readable. Single click takes precedence if both were enabled.
+struct ClipboardPastePicker: View {
+    @Binding var single: Bool
+    @Binding var double: Bool
+    private enum Trigger { case single, double, keyboard }
+
+    var body: some View {
+        Picker("Paste with", selection: Binding<Trigger>(
+            get: { single ? .single : (double ? .double : .keyboard) },
+            set: { single = $0 == .single; double = $0 == .double }
+        )) {
+            Text("Single click").tag(Trigger.single)
+            Text("Double click").tag(Trigger.double)
+            Text("Keyboard only").tag(Trigger.keyboard)
+        }
     }
 }

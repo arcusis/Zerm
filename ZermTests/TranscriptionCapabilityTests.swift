@@ -17,10 +17,10 @@ struct TranscriptionCapabilityTests {
     @Test func catalogContainsVerifiedIdsOnly() {
         let names = Set(CloudProviderRegistry.allProviders.flatMap(\.models).map(\.name))
         #expect(names == [
-            "gpt-transcribe", "gemini-3.5-transcribe", "scribe_v2", "stt-async-v5",
-            "universal-3-5-pro", "universal-2", "nova-3", "nova-3-medical",
-            "whisper-large-v3-turbo", "whisper-large-v3", "voxtral-mini-2602",
-            "speechmatics-enhanced", "solaria-1", "grok-stt"
+            "gpt-transcribe", "gemini-3.5-transcribe", "scribe_v3", "stt-async-v6",
+            "assemblyai-stt-3-7", "universal-2", "nova-3", "nova-3-medical",
+            "whisper-large-v3-turbo", "whisper-large-v3", "voxtral-mini-transcribe-3-0",
+            "speechmatics-enhanced", "solaria-1", "solaria-3", "grok-stt"
         ])
     }
 
@@ -36,7 +36,7 @@ struct TranscriptionCapabilityTests {
 
     @Test func hebrewOptimizedModelsSupportHebrew() {
         let hebrewModels = CloudProviderRegistry.allProviders.flatMap(\.models).filter(\.isHebrewOptimized)
-        #expect(Set(hebrewModels.map(\.name)) == ["stt-async-v5", "universal-3-5-pro", "gemini-3.5-transcribe"])
+        #expect(Set(hebrewModels.map(\.name)) == ["stt-async-v6", "assemblyai-stt-3-7", "gemini-3.5-transcribe"])
         for model in hebrewModels {
             #expect(model.supportedLanguages["he"] != nil, "\(model.name)")
         }
@@ -72,13 +72,13 @@ struct TranscriptionCapabilityTests {
     // MARK: - Active path
 
     @Test func streamingPathDropsBatchOnlyPrompt() throws {
-        let soniox = try cloudModel("stt-async-v5")
+        let soniox = try cloudModel("stt-async-v6")
         let defaults = makeDefaults()
         #expect(soniox.activeCapabilities(defaults: defaults).contains(.streaming))
         #expect(!soniox.activeCapabilities(defaults: defaults).contains(.prompt))
         #expect(soniox.activeCapabilities(defaults: defaults).contains(.vocabulary))
 
-        defaults.set(false, forKey: "streaming-enabled-stt-async-v5")
+        defaults.set(false, forKey: "streaming-enabled-stt-async-v6")
         #expect(soniox.activeCapabilities(defaults: defaults).contains(.prompt))
         #expect(!soniox.activeCapabilities(defaults: defaults).contains(.streaming))
     }
@@ -101,7 +101,7 @@ struct TranscriptionCapabilityTests {
         #expect(openAI.showsCloudTimeout)
         #expect(!openAI.showsVoiceActivityDetection)
 
-        for name in ["nova-3", "scribe_v2", "universal-3-5-pro", "voxtral-mini-2602", "gemini-3.5-transcribe", "grok-stt", "solaria-1", "speechmatics-enhanced"] {
+        for name in ["nova-3", "scribe_v3", "assemblyai-stt-3-7", "voxtral-mini-transcribe-3-0", "gemini-3.5-transcribe", "grok-stt", "solaria-1", "speechmatics-enhanced"] {
             #expect(!ModelSettingsVisibility(model: try cloudModel(name), defaults: defaults).showsOutputFormat, "\(name)")
         }
 

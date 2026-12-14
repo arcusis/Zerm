@@ -8,23 +8,21 @@ struct CompactHeroSection: View {
     var maxDescriptionWidth: CGFloat? = nil
 
     var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: icon)
-                .font(.system(size: 28))
-                .foregroundStyle(.blue)
-                .symbolRenderingMode(.hierarchical)
-
-            VStack(spacing: 6) {
+        HStack(alignment: .top, spacing: 14) {
+            ZermIconTile(symbol: icon, size: 44)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: title)
-                    .font(.system(size: 22, weight: .bold))
+                    .font(.title2.bold())
+                    .accessibilityAddTraits(.isHeader)
                 Text(verbatim: description)
-                    .font(.system(size: 14))
+                    .font(.body)
                     .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: maxDescriptionWidth)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: maxDescriptionWidth, alignment: .leading)
             }
         }
-        .padding(.vertical, 20)
-        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

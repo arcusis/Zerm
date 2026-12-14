@@ -2,13 +2,17 @@
 DEPS_DIR := $(HOME)/Zerm-Dependencies
 # Pinned upstream revisions of the native parsers compiled into the shipped binary.
 # Bump these deliberately (and re-verify) rather than tracking a moving branch head.
-WHISPER_COMMIT := 927cfce34f31707e17f2bff35c349632fb9e2c3a
-SHERPA_COMMIT := 6faa8142d49d4d47d2a6c1e06350a976661fe046
-LLAMA_COMMIT := d5d993a0938ddc0d2a4328632b8dcfbfa64b63e6
+# Whisper v1.9.6
+WHISPER_COMMIT := 96ec4d9823e9d0211944172da35f9f29134af990
+# Sherpa v1.13.8; 2.x drops espeak-ng
+SHERPA_COMMIT := 11afbd009a7f8c08f4bcf2fc1b265d0df4670fbf
+# Llama v1.1.1
+LLAMA_COMMIT := 1579b02545274244eb159d204218d8dfab37baf0
 WHISPER_CPP_DIR := $(DEPS_DIR)/whisper.cpp
 FRAMEWORK_PATH := $(WHISPER_CPP_DIR)/build-apple/whisper.xcframework
 SHERPA_DIR := $(DEPS_DIR)/sherpa-onnx
 SHERPA_BUILD := $(SHERPA_DIR)/build-swift-macos
+SHERPA_INSTALL := $(SHERPA_DIR)/build-macos/install
 SHERPA_XCFRAMEWORK := $(SHERPA_BUILD)/sherpa-onnx.xcframework
 ONNX_XCFRAMEWORK := $(SHERPA_BUILD)/onnxruntime.xcframework
 LLAMA_DIR := $(DEPS_DIR)/llama
@@ -59,7 +63,7 @@ whisper:
 		echo "Building whisper.xcframework $(WHISPER_COMMIT) in $(DEPS_DIR)..."; \
 		rm -rf "$(FRAMEWORK_PATH)"; \
 		if [ ! -d "$(WHISPER_CPP_DIR)" ]; then \
-			git clone https://github.com/ggerganov/whisper.cpp.git $(WHISPER_CPP_DIR); \
+			git clone https://github.com/ggml-org/whisper.cpp.git $(WHISPER_CPP_DIR); \
 		else \
 			(cd $(WHISPER_CPP_DIR) && git fetch origin); \
 		fi; \
@@ -71,28 +75,37 @@ whisper:
 		echo "whisper.xcframework $(WHISPER_COMMIT) already built in $(DEPS_DIR), skipping build"; \
 	fi
 
-# Build sherpa-onnx + onnxruntime xcframeworks for on-device Kokoro TTS (Read Aloud feature)
+# Build sherpa-onnx + onnxruntime xcframeworks for on-device speech recognition and TTS. The
+# upstream build-macos.sh packages a framework module; the app includes the C header by path, so
+# repackage its merged static library and headers as a library xcframework.
 sherpa:
 	@mkdir -p $(DEPS_DIR)
-	@if [ ! -d "$(SHERPA_XCFRAMEWORK)" ]; then \
-		echo "Building sherpa-onnx.xcframework in $(DEPS_DIR)..."; \
-		if [ ! -d "$(SHERPA_DIR)" ]; then \
+	@if [ "$$(cat "$(SHERPA_XCFRAMEWORK)/$(PIN_STAMP)" 2>/dev/null)" != "$(SHERPA_COMMIT)" ]; then \
+		echo "Building sherpa-onnx.xcframework $(SHERPA_COMMIT) in $(DEPS_DIR)..."; \
+		rm -rf "$(SHERPA_BUILD)" "$(SHERPA_DIR)/build-macos"; \
+		if [ ! -d "$(SHERPA_DIR)/.git" ]; then \
 			git clone https://github.com/k2-fsa/sherpa-onnx.git $(SHERPA_DIR); \
+		else \
+			(cd $(SHERPA_DIR) && git fetch origin); \
 		fi; \
-		(cd $(SHERPA_DIR) && git fetch origin && git checkout --quiet $(SHERPA_COMMIT)); \
-		cd $(SHERPA_DIR) && \
+		(cd $(SHERPA_DIR) && git checkout --quiet --force $(SHERPA_COMMIT)) && \
+		(cd $(SHERPA_DIR) && \
 			CC="$$(xcrun --find clang)" \
 			CXX="$$(xcrun --find clang++)" \
 			SDKROOT="$$(xcrun --sdk macosx --show-sdk-path)" \
-			./build-swift-macos.sh; \
+			CFLAGS="$(PREFIX_MAP_FLAGS)" \
+			CXXFLAGS="$(PREFIX_MAP_FLAGS)" \
+			bash build-macos.sh) && \
+		mkdir -p "$(SHERPA_BUILD)" && \
+		cp "$(SHERPA_INSTALL)/lib/libsherpa-onnx-c-api.a" "$(SHERPA_BUILD)/libsherpa-onnx.a" && \
+		xcodebuild -create-xcframework -library "$(SHERPA_BUILD)/libsherpa-onnx.a" \
+			-headers "$(SHERPA_INSTALL)/include" -output "$(SHERPA_XCFRAMEWORK)" && \
+		xcodebuild -create-xcframework -library "$(SHERPA_INSTALL)/lib/libonnxruntime.a" \
+			-output "$(ONNX_XCFRAMEWORK)" && \
+		$(call CHECK_NO_HOME_PATHS,$(SHERPA_XCFRAMEWORK)) && \
+		echo "$(SHERPA_COMMIT)" > "$(SHERPA_XCFRAMEWORK)/$(PIN_STAMP)"; \
 	else \
-		echo "sherpa-onnx.xcframework already built, skipping"; \
-	fi
-	@if [ ! -d "$(ONNX_XCFRAMEWORK)" ]; then \
-		echo "Packaging onnxruntime.xcframework..."; \
-		cd $(SHERPA_BUILD) && xcodebuild -create-xcframework -library install/lib/libonnxruntime.a -output onnxruntime.xcframework; \
-	else \
-		echo "onnxruntime.xcframework already built, skipping"; \
+		echo "sherpa-onnx.xcframework $(SHERPA_COMMIT) already built, skipping"; \
 	fi
 
 # Build llama.cpp at the exact revision used by Zerm's Objective-C++ bridge. Its current
@@ -103,7 +116,7 @@ llama:
 		echo "Building llama.xcframework $(LLAMA_COMMIT) in $(DEPS_DIR)..."; \
 		rm -rf "$(LLAMA_XCFRAMEWORK)"; \
 		if [ ! -d "$(LLAMA_DIR)/.git" ]; then \
-			rm -rf "$(LLAMA_DIR)" && git clone https://github.com/ggerganov/llama.cpp.git $(LLAMA_DIR); \
+			rm -rf "$(LLAMA_DIR)" && git clone https://github.com/ggml-org/llama.cpp.git $(LLAMA_DIR); \
 		else \
 			(cd $(LLAMA_DIR) && git fetch origin); \
 		fi; \

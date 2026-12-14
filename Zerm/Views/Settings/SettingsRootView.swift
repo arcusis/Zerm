@@ -110,11 +110,18 @@ private struct SettingsPaneContainer<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(pane.title)
-                    .font(.title2.weight(.semibold))
-                Text(pane.description)
-                    .foregroundStyle(.secondary)
+            HStack(spacing: 14) {
+                ZermIconTile(symbol: pane.symbol, size: 40)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(pane.title)
+                        .font(.title2.weight(.semibold))
+                        .accessibilityAddTraits(.isHeader)
+                    Text(pane.description)
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer(minLength: 0)
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 16)

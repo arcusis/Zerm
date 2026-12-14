@@ -100,6 +100,21 @@ enum ModelIntegrity {
         ]
     ]
 
+    /// SHA-256 of each pinned `<name>-encoder.mlmodelc.zip`, keyed by model name.
+    static let whisperCoreMLSHA256: [String: String] = [
+        "ggml-base": "7e6ab77041942572f239b5b602f8aaa1c3ed29d73e3d8f20abea03a773541089",
+        "ggml-base.en": "8cf860309e2449e2bdc8be834cf838ab2565747ecc8c0ef914ef5975115e192b",
+        "ggml-large-v2": "c65d28737f51d09dff3b9da9d26c2ab6f5d82857c9b049ce383d64c2502a5541",
+        "ggml-large-v3": "47837be7594a29429ec08620043390c4d6d467f8bd362df09e9390ace76a55a4",
+        "ggml-large-v3-turbo": "84bedfe895bd7b5de6e8e89a0803dfc5addf8c0c5bc4c937451716bf7cf7988a",
+        "ggml-medium": "79b0b8d436d47d3f24dd3afc91f19447dd686a4f37521b2f6d9c30a642133fbd",
+        "ggml-medium.en": "cdc44fee3c62b5743913e3147ed75f4e8ecfb52dd7a0f0f7387094b406ff0ee6",
+        "ggml-small": "de43fb9fed471e95c19e60ae67575c2bf09e8fb607016da171b06ddad313988b",
+        "ggml-small.en": "b2ef1c506378b825b4b4341979a93e1656b5d6c129f17114cfb8fb78aabc2f89",
+        "ggml-tiny": "c88cbd2648e1f5415092bcf5256add463a0f19943e6938f46e8d4ffdebd47739",
+        "ggml-tiny.en": "82b32eef73c94bb0c432a776a047b757d9525c26d84038a15d8798d7c8d1ee58"
+    ]
+
     /// SHA-256 of each pinned `<name>.bin`, keyed by model name.
     static let whisperSHA256: [String: String] = [
         "ggml-tiny": "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21",
@@ -139,11 +154,16 @@ enum ModelIntegrity {
     static func sha256(ofFileAt url: URL) -> String? {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
+        return sha256 { try handle.read(upToCount: 1 << 20) }
+    }
+
+    static func sha256(readChunk: () throws -> Data?) -> String? {
         var hasher = SHA256()
-        while true {
-            guard let chunk = try? handle.read(upToCount: 1 << 20), !chunk.isEmpty else { break }
-            hasher.update(data: chunk)
-        }
+        do {
+            while let chunk = try readChunk(), !chunk.isEmpty {
+                hasher.update(data: chunk)
+            }
+        } catch { return nil }
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 

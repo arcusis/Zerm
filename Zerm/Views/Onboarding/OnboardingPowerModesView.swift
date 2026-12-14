@@ -52,12 +52,9 @@ struct OnboardingPowerModesView: View {
                             Button(action: createAndContinue) {
                                 Text("Continue")
                                     .font(.headline)
-                                    .foregroundColor(.white)
                                     .frame(width: 200, height: 50)
-                                    .background(Color.accentColor)
-                                    .cornerRadius(25)
                             }
-                            .buttonStyle(ScaleButtonStyle())
+                            .buttonStyle(ZermCapsuleButtonStyle())
 
                             SkipButton(text: "Skip for now") {
                                 withAnimation { showTutorial = true }

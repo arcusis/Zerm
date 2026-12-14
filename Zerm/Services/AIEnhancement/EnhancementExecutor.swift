@@ -100,6 +100,9 @@ struct EnhancementExecutor {
     ) async -> EnhancementOutcome {
         let started = Date()
         guard !isCancelled() else { return .cancelled }
+        if request.tokenEfficiency && !AgentPrompt.canCompress(request.inputText) {
+            return .skipped(.noCompressionNeeded)
+        }
         guard await client.isReachable(request.endpoint) else {
             Self.logger.notice("Enhancement provider unreachable: \(request.provider.rawValue, privacy: .public)")
             return .failed(.providerUnreachable(request.provider))
@@ -126,12 +129,27 @@ struct EnhancementExecutor {
                     Self.logger.notice("Enhancement discarded by the language guard: \(rejection.rawValue, privacy: .public)")
                     return .rejected(rejection)
                 }
+                if request.tokenEfficiency && text == request.inputText {
+                    return .skipped(.noCompressionNeeded)
+                }
+                if request.tokenEfficiency && !AgentPrompt.accepts(text, for: request.inputText) {
+                    return .rejected(.unsafeCompression)
+                }
                 return .enhanced(text: text, duration: Date().timeIntervalSince(started))
             } catch is CancellationError {
                 return .cancelled
             } catch {
                 let failure = EnhancementFailure(error)
-                let retryable = failure.isTransient || (failure == .timeout && request.retriesOnTimeout)
+                // A gateway failure can arrive after the provider accepted a billable request.
+                // Keep explicit timeout preferences and throttling retries, never replay ambiguous writes.
+                let retryable: Bool
+                switch failure {
+                case .timeout: retryable = request.retriesOnTimeout
+                case .rateLimited: retryable = true
+                case .server, .network:
+                    if case .onDevice = request.endpoint { retryable = true } else { retryable = false }
+                default: retryable = false
+                }
                 guard retryable, attempt < maxAttempts, !isCancelled() else {
                     Self.logger.error("Enhancement failed after \(attempt, privacy: .public) attempt(s): \(String(describing: failure), privacy: .public)")
                     return .failed(failure)

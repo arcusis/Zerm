@@ -55,7 +55,7 @@ struct ReadAloudSpeakView: View {
                                 systemImage: controller.isSpeaking ? "stop.fill" : "speaker.wave.2.fill"
                             )
                         }
-                        .buttonStyle(.borderedProminent)
+                        .zermProminentButton()
                         .controlSize(.large)
                         .disabled(mode.usesLocalAI && !localLLM.isInstalled && !controller.isSpeaking)
                         .accessibilityIdentifier("read-aloud-primary-action")
@@ -86,8 +86,8 @@ struct ReadAloudHistoryView: View {
     @State private var itemToDelete: ReadAloudHistoryItem?
     @State private var showClearConfirmation = false
 
-    init(store: ReadAloudHistoryStore = .shared) {
-        _store = ObservedObject(wrappedValue: store)
+    init(store: ReadAloudHistoryStore? = nil) {
+        _store = ObservedObject(wrappedValue: store ?? .shared)
     }
 
     private var filteredItems: [ReadAloudHistoryItem] {

@@ -80,7 +80,7 @@ struct PowerModeValidator {
                     }
                     
                     if let existingUrlConfigs = existingConfig.urlConfigs,
-                       existingUrlConfigs.contains(where: { $0.url == urlConfig.url }) {
+                       existingUrlConfigs.contains(where: { (URLConfig.website($0.url) ?? $0.url) == (URLConfig.website(urlConfig.url) ?? urlConfig.url) }) {
                         errors.append(.duplicateWebsiteTrigger(urlConfig.url, existingConfig.name))
                     }
                 }

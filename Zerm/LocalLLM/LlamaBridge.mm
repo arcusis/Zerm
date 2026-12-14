@@ -204,7 +204,12 @@ const std::string kReasoningPrefill = "<think>\n\n</think>\n\n";
     } else {
         // Drops the previous request's uncommon tail *and* its generated tokens, which sit
         // after the prompt in the same sequence.
-        llama_memory_seq_rm(memory, 0, (llama_pos)reusable, -1);
+        // Hybrid and recurrent models can refuse partial eviction. Never append a new
+        // dictation to stale sequence state when that happens.
+        if (!llama_memory_seq_rm(memory, 0, (llama_pos)reusable, -1)) {
+            llama_memory_clear(memory, true);
+            reusable = 0;
+        }
     }
     _cachedPrompt.clear();
 

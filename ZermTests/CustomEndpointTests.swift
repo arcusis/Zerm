@@ -11,6 +11,7 @@ struct CustomEndpointTests {
 
     @discardableResult
     private func withStub<T>(status: Int, contentType: String?, body: String, _ operation: () async throws -> T) async rethrows -> T {
+        StubURLProtocol.requestCount = 0
         StubURLProtocol.response = (status, contentType, Data(body.utf8))
         let original = CloudHTTP.makeConfiguration
         CloudHTTP.makeConfiguration = {
@@ -75,6 +76,19 @@ struct CustomEndpointTests {
         await withStub(status: 200, contentType: "application/json", body: #"{"result":"no text field"}"#) {
             await #expect(throws: CustomEndpointError.unexpectedResponse) {
                 try await OpenAICompatibleTranscriptionService().transcribe(request(), model: model())
+            }
+        }
+    }
+
+    @Test func ambiguousGatewayFailuresDoNotReplaySubmissions() async throws {
+        for (method, expected) in [("POST", 1), ("GET", 2)] {
+            var request = URLRequest(url: try #require(URL(string: endpoint)))
+            request.httpMethod = method
+            await withStub(status: 502, contentType: "text/plain", body: "gateway error") {
+                await #expect(throws: CloudTranscriptionError.self) {
+                    try await CloudHTTP.send(request, timeout: 2, maxRetries: 1)
+                }
+                #expect(StubURLProtocol.requestCount == expected)
             }
         }
     }
@@ -180,6 +194,7 @@ struct CustomEndpointTests {
 
 final class StubURLProtocol: URLProtocol {
     nonisolated(unsafe) static var response: (status: Int, contentType: String?, body: Data) = (200, nil, Data())
+    nonisolated(unsafe) static var requestCount = 0
     nonisolated(unsafe) static var lastRequest: URLRequest?
 
     override class func canInit(with request: URLRequest) -> Bool { true }
@@ -200,6 +215,7 @@ final class StubURLProtocol: URLProtocol {
             stream.close()
             captured.httpBody = data
         }
+        Self.requestCount += 1
         Self.lastRequest = captured
 
         var headers: [String: String] = [:]

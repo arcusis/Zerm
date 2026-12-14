@@ -9,8 +9,8 @@ final class AnnouncementsService {
 
     // MARK: - Configuration
 
-    // Hosted via GitHub Pages for this repo
-    private let announcementsURL = URL(string: "https://arcusis.github.io/Zerm/announcements.json")!
+    // Hosted alongside the website on Cloudflare Workers
+    private let announcementsURL = URL(string: "https://zerem.arcusis.com/announcements.json")!
 
     // Fetch every 4 hours
     private let refreshInterval: TimeInterval = 4 * 60 * 60

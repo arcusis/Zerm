@@ -21,9 +21,9 @@ struct MetricsContent: View {
             } else {
                 GeometryReader { geometry in
                     ScrollView {
-                        VStack(spacing: 24) {
-                            heroSection
+                        VStack(spacing: 16) {
                             rangePicker
+                            heroSection
                             metricsSection
                             UsageTrendCharts(range: range, series: series)
 
@@ -93,12 +93,14 @@ struct MetricsContent: View {
 
     private var emptyStateView: some View {
         VStack(spacing: 20) {
-            Image(systemName: "waveform")
-                .font(.system(size: 56, weight: .semibold))
-                .foregroundColor(.secondary)
+            ZermIconTile(symbol: "waveform", size: 88)
+                .accessibilityHidden(true)
             Text("No Transcriptions Yet")
+                .accessibilityAddTraits(.isHeader)
                 .font(.title3.weight(.semibold))
-            Text("Start your first recording to unlock value insights.")
+            Text("After your first dictation, you’ll see word counts and recording time here.")
+                .multilineTextAlignment(.center)
+                .padding(.horizontal)
                 .foregroundColor(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -108,47 +110,27 @@ struct MetricsContent: View {
     // MARK: - Sections
 
     private var heroSection: some View {
-        VStack(spacing: 10) {
-            HStack {
-                Spacer(minLength: 0)
-
+        HStack(spacing: 20) {
+            VStack(alignment: .leading, spacing: 6) {
                 heroHeadline
-                    .fontWeight(.bold)
-                    .foregroundColor(.white.opacity(0.85))
-                    .font(.system(size: 30))
-                    .multilineTextAlignment(.center)
-
-                Spacer(minLength: 0)
+                    .font(.title.bold())
+                    .accessibilityAddTraits(.isHeader)
+                Text(verbatim: heroSubtitle).font(.body)
             }
-            .lineLimit(2)
-            .minimumScaleFactor(0.5)
-
-            Text(verbatim: heroSubtitle)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundColor(.white.opacity(0.85))
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            RiverWaveform(color: ZermBrand.mint)
+                .frame(maxWidth: 120, maxHeight: 44)
         }
-        .padding(28)
-        .frame(maxWidth: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .fill(heroGradient)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.1), lineWidth: 1)
-        )
-        // Kept modest on purpose: a wide shadow is an offscreen pass the compositor repeats
-        // on every scroll frame, and at 30pt it was the most expensive thing on the page.
-        .shadow(color: Color.black.opacity(0.12), radius: 12, x: 0, y: 6)
+        .foregroundStyle(.white)
+        .padding(20)
+        .background(ZermBrand.deepGradient, in: RoundedRectangle(cornerRadius: 16))
     }
 
     /// One control above everything it scopes — the cards and both charts move together.
     private var rangePicker: some View {
         HStack {
-            Picker("", selection: $range) {
+            Picker("Time range", selection: $range) {
                 ForEach(UsageRange.allCases) { option in
                     Text(option.title).tag(option)
                 }
@@ -168,7 +150,7 @@ struct MetricsContent: View {
                 title: "Sessions Recorded",
                 value: UsageFormatters.number(rangeTotals.sessions),
                 detail: allTimeDetail(UsageFormatters.number(allTimeTotals.sessions)),
-                color: .purple
+                color: .accentColor
             )
 
             MetricCard(
@@ -176,7 +158,7 @@ struct MetricsContent: View {
                 title: "Words Dictated",
                 value: UsageFormatters.number(rangeTotals.words),
                 detail: allTimeDetail(UsageFormatters.number(allTimeTotals.words)),
-                color: Color(nsColor: .controlAccentColor)
+                color: .accentColor
             )
 
             MetricCard(
@@ -184,7 +166,7 @@ struct MetricsContent: View {
                 title: "Words Per Minute",
                 value: formattedRate(rangeTotals),
                 detail: allTimeDetail(formattedRate(allTimeTotals)),
-                color: .yellow
+                color: .accentColor
             )
 
             MetricCard(
@@ -192,7 +174,7 @@ struct MetricsContent: View {
                 title: "Keystrokes Saved",
                 value: UsageFormatters.number(rangeTotals.keystrokesSaved),
                 detail: allTimeDetail(UsageFormatters.number(allTimeTotals.keystrokesSaved)),
-                color: .orange
+                color: .teal
             )
 
             MetricCard(
@@ -200,7 +182,7 @@ struct MetricsContent: View {
                 title: "Words Read Aloud",
                 value: UsageFormatters.number(rangeTotals.readAloudWords),
                 detail: allTimeDetail(UsageFormatters.number(allTimeTotals.readAloudWords)),
-                color: .blue
+                color: .accentColor
             )
 
             MetricCard(
@@ -209,7 +191,7 @@ struct MetricsContent: View {
                 // Streaks are all-time by definition, whatever range is selected.
                 value: String(localized: "usage_days \(currentStreak)"),
                 detail: String(localized: "usage_longest_streak \(longestStreak)"),
-                color: .red
+                color: .orange
             )
         }
     }
@@ -247,7 +229,7 @@ struct MetricsContent: View {
         let time = Text(verbatim: saved)
             .fontWeight(.black)
             .font(.system(size: 36, design: .rounded))
-            .foregroundColor(.white)
+            .foregroundColor(ZermBrand.lime)
 
         switch range {
         case .week: return Text("You saved \(time) with Zerm in the last 7 days")
@@ -267,18 +249,6 @@ struct MetricsContent: View {
         let words = String(localized: "usage_words \(rangeTotals.words)")
         let sessions = String(localized: "usage_across_sessions \(rangeTotals.sessions)")
         return String(localized: "Dictated \(words) \(sessions).")
-    }
-
-    private var heroGradient: LinearGradient {
-        LinearGradient(
-            gradient: Gradient(colors: [
-                Color(nsColor: .controlAccentColor),
-                Color(nsColor: .controlAccentColor).opacity(0.85),
-                Color(nsColor: .controlAccentColor).opacity(0.7)
-            ]),
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
     }
 }
 

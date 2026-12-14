@@ -1,6 +1,5 @@
 import Foundation
 import os
-import Zip
 import SwiftUI
 import Atomics
 
@@ -405,86 +404,33 @@ class WhisperModelManager: ObservableObject {
         let progressKeyCoreML = model.name + "_coreml"
         let coreMLData = try await downloadFileWithProgress(from: url, progressKey: progressKeyCoreML)
 
-        let coreMLZipPath = modelsDirectory.appendingPathComponent("\(model.name)-encoder.mlmodelc.zip")
-        try coreMLData.write(to: coreMLZipPath, options: .atomic)
+        let zipPath = modelsDirectory.appendingPathComponent("\(model.name)-encoder.mlmodelc.zip")
+        defer { try? FileManager.default.removeItem(at: zipPath) }
+        try coreMLData.write(to: zipPath, options: .atomic)
 
-        return try await unzipAndSetupCoreMLModel(for: model, zipPath: coreMLZipPath, progressKey: progressKeyCoreML)
-    }
-
-    private func unzipAndSetupCoreMLModel(for model: WhisperModelFile, zipPath: URL, progressKey: String) async throws -> WhisperModelFile {
-        let coreMLDestination = modelsDirectory.appendingPathComponent("\(model.name)-encoder.mlmodelc")
-
-        try? FileManager.default.removeItem(at: coreMLDestination)
-        try await unzipCoreMLFile(zipPath, to: modelsDirectory)
-        return try verifyAndCleanupCoreMLFiles(model, coreMLDestination, zipPath, progressKey)
-    }
-
-    /// Rejects a zip whose entries would escape the extraction directory (zip-slip). The
-    /// bundled Zip library performs no containment check and the app is not sandboxed, so a
-    /// malicious `.mlmodelc.zip` could otherwise write anywhere the user can. Lists entry
-    /// names with `/usr/bin/unzip -Z1` and fails closed on any absolute path or `..` component.
-    static func assertNoPathTraversal(inZipAt zipPath: URL) throws {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
-        process.arguments = ["-Z1", zipPath.path]
-        let out = Pipe()
-        let err = Pipe()
-        process.standardOutput = out
-        process.standardError = err
-        try process.run()
-        let data = out.fileHandleForReading.readDataToEndOfFile()
-        _ = err.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        guard process.terminationStatus == 0 else {
-            throw ZermEngineError.unzipFailed
-        }
-        let names = (String(data: data, encoding: .utf8) ?? "")
-            .split(separator: "\n")
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-        for name in names where !name.isEmpty {
-            let isAbsolute = name.hasPrefix("/")
-            let hasTraversal = name == ".." || name.hasPrefix("../") || name.contains("/../") || name.hasSuffix("/..")
-            if isAbsolute || hasTraversal {
-                throw ZermEngineError.unzipFailed
-            }
-        }
-    }
-
-    private func unzipCoreMLFile(_ zipPath: URL, to destination: URL) async throws {
-        let finished = ManagedAtomic(false)
-
-        return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            func finishOnce(_ result: Result<Void, Error>) {
-                if finished.exchange(true, ordering: .acquiring) == false {
-                    continuation.resume(with: result)
-                }
-            }
-
-            do {
-                try Self.assertNoPathTraversal(inZipAt: zipPath)
-                try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
-                try Zip.unzipFile(zipPath, destination: destination, overwrite: true, password: nil)
-                finishOnce(.success(()))
-            } catch {
-                finishOnce(.failure(error))
-            }
-        }
-    }
-
-    private func verifyAndCleanupCoreMLFiles(_ model: WhisperModelFile, _ destination: URL, _ zipPath: URL, _ progressKey: String) throws -> WhisperModelFile {
         var model = model
+        model.coreMLEncoderURL = try await Self.installCoreMLEncoder(
+            zipAt: zipPath, modelName: model.name, into: modelsDirectory
+        )
+        downloadProgress.removeValue(forKey: progressKeyCoreML)
+        return model
+    }
 
-        var isDirectory: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: destination.path, isDirectory: &isDirectory), isDirectory.boolValue else {
-            try? FileManager.default.removeItem(at: zipPath)
+    /// Unlike the main model's check, an encoder without a published checksum is refused.
+    nonisolated private static func installCoreMLEncoder(
+        zipAt zipPath: URL, modelName: String, into modelsDirectory: URL
+    ) async throws -> URL {
+        guard let expected = ModelIntegrity.whisperCoreMLSHA256[modelName],
+              ModelIntegrity.verify(fileURL: zipPath, expectedSHA256: expected) else {
+            throw DownloadError.checksumMismatch
+        }
+        do {
+            return try await CoreMLEncoderArchive.install(zipAt: zipPath, modelName: modelName, into: modelsDirectory)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
             throw ZermEngineError.unzipFailed
         }
-
-        try? FileManager.default.removeItem(at: zipPath)
-        model.coreMLEncoderURL = destination
-        self.downloadProgress.removeValue(forKey: progressKey)
-
-        return model
     }
 
     private func shouldWarmup(_ model: WhisperModel) -> Bool {

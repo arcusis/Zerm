@@ -10,7 +10,7 @@ struct SherpaOnnxTranscriptionTests {
     private let base = try! #require(TranscriptionModelRegistry.models.first { $0.name == "sherpa-moonshine-base-en" } as? SherpaOnnxModel)
     private let russian = try! #require(TranscriptionModelRegistry.models.first { $0.name == "sherpa-zipformer-ru-vosk-int8" } as? SherpaOnnxModel)
 
-    @Test func recognizerFilesUseMoonshineV1AndTransducerLayouts() {
+    @Test func recognizerFilesUseMoonshineV1AndTransducerLayouts() throws {
         let root = URL(fileURLWithPath: "/tmp/models", isDirectory: true)
         let tinyFiles = SherpaOnnxRecognizerConfiguration.files(for: tiny, in: root)
         #expect(tinyFiles.preprocessor?.lastPathComponent == "preprocess.onnx")
@@ -26,9 +26,9 @@ struct SherpaOnnxTranscriptionTests {
         #expect(ruFiles.bpeVocabulary?.lastPathComponent == "bpe.model")
         #expect(ruFiles.preprocessor == nil)
 
-        let tinyConfig = SherpaOnnxRecognizerConfiguration.makeConfig(for: tiny, in: root, numThreads: 2)
-        let baseConfig = SherpaOnnxRecognizerConfiguration.makeConfig(for: base, in: root, numThreads: 2)
-        let ruConfig = SherpaOnnxRecognizerConfiguration.makeConfig(for: russian, in: root, numThreads: 2)
+        let tinyConfig = try SherpaOnnxRecognizerConfiguration.makeConfig(for: tiny, in: root, numThreads: 2)
+        let baseConfig = try SherpaOnnxRecognizerConfiguration.makeConfig(for: base, in: root, numThreads: 2)
+        let ruConfig = try SherpaOnnxRecognizerConfiguration.makeConfig(for: russian, in: root, numThreads: 2)
         #expect(tinyConfig.feat_config.sample_rate == 16_000)
         #expect(baseConfig.feat_config.sample_rate == 16_000)
         #expect(ruConfig.feat_config.sample_rate == 16_000)

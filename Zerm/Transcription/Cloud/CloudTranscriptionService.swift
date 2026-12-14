@@ -11,6 +11,7 @@ enum CloudTranscriptionError: Error, LocalizedError {
     case apiRequestFailed(statusCode: Int, message: String)
     case networkError(Error)
     case noTranscriptionReturned
+    case invalidResponse
     case dataEncodingError
     case timedOut(seconds: Int)
 
@@ -28,7 +29,7 @@ enum CloudTranscriptionError: Error, LocalizedError {
             return String(localized: "The API request failed with status code \(statusCode): \(message)")
         case .networkError(let error):
             return String(localized: "A network error occurred: \(error.localizedDescription)")
-        case .noTranscriptionReturned:
+        case .noTranscriptionReturned, .invalidResponse:
             return String(localized: "The API returned an empty or invalid response.")
         case .dataEncodingError:
             return String(localized: "Failed to encode the request body.")

@@ -80,6 +80,18 @@ enum AXTextAnchorCapture {
         )
     }
 
+    /// A posted keystroke is not proof that the intended editor received text.
+    static func confirmFocusedInsertion(_ snapshot: PrePasteSnapshot, text: String) async -> Bool {
+        guard !Task.isCancelled, let current = capture(), current.pid == snapshot.pid,
+              CFEqual(current.element, snapshot.element),
+              await confirm(snapshot, pastedText: text, deadline: 0.1) != nil,
+              let final = capture(), final.pid == snapshot.pid,
+              CFEqual(final.element, snapshot.element),
+              let expected = expectedInsertion(afterSelection: snapshot.selection, pastedText: text)
+        else { return false }
+        return final.selection.length == 0 && final.selection.location == expected.caret
+    }
+
     /// Waits for the pasted text to actually appear, then verifies it byte-for-byte.
     ///
     /// The caret is expected to end up `pastedText` further along than it started. That
@@ -97,7 +109,7 @@ enum AXTextAnchorCapture {
         ) else { return nil }
         let end = Date().addingTimeInterval(deadline)
 
-        while Date() < end {
+        while !Task.isCancelled && Date() < end {
             if let caret = copyRange(snapshot.element, kAXSelectedTextRangeAttribute),
                caret.length == 0,
                caret.location == expectedCaret,
@@ -129,7 +141,7 @@ enum AXTextAnchorCapture {
         pastedText: String
     ) -> (range: CFRange, caret: Int)? {
         let length = pastedText.utf16.count
-        guard length > 0, selection.location >= 0 else { return nil }
+        guard length > 0, selection.location >= 0, selection.location <= Int.max - length else { return nil }
         return (
             CFRange(location: selection.location, length: length),
             selection.location + length

@@ -4,6 +4,20 @@ import AppKit
 @testable import Zerm
 
 struct RefineInPlaceTests {
+    @Test func autoSendRequiresSuccessfulCurrentConfirmedPaste() {
+        for result in [CursorPaster.PasteResult.commandNotPosted, .interrupted, .commandPosted] {
+            for current in [true, false] {
+                for confirmed in [true, false] {
+                    for focused in [true, false] {
+                        let sends = CursorPaster.canAutoSend(result: result, currentRun: current, confirmed: confirmed, sameField: focused)
+                        #expect(sends == (result == .commandPosted && current && confirmed && focused))
+                    }
+                }
+            }
+        }
+        #expect(AXTextAnchorCapture.expectedInsertion(afterSelection: CFRange(location: Int.max, length: 0), pastedText: "a") == nil)
+    }
+
 
     // MARK: - Clipboard publication
 

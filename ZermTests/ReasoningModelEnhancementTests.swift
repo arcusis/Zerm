@@ -73,15 +73,9 @@ struct ReasoningModelEnhancementTests {
         #expect(AIEnhancementOutputFilter.filter(input) == "Set the header to <div> and ship it.")
     }
 
-    // MARK: - Reasoning handling stays live even with no reasoning model shipped
-
-    /// Nothing shipped sets this today: the catalogue's only Qwen3 build is the 2507 *Instruct*
-    /// release, whose template has no `enable_thinking` switch, so prefilling one would push
-    /// tokens it never expects. The flag must never be inferred from the file name.
-    @Test func noCatalogueModelPrefillsAReasoningBlockItsTemplateDoesNotSupport() {
-        for package in LocalLLMModelManager.packages {
-            #expect(!package.disablesThinking, "\(package.fileName)")
-        }
+    @Test func onlyVerifiedHybridTemplatesDisableThinking() {
+        let enabled = LocalLLMModelManager.packages.filter(\.disablesThinking).map(\.fileName)
+        #expect(Set(enabled) == ["Qwen3.5-0.8B-Q4_K_M.gguf", "Qwen3.5-2B-Q4_K_M.gguf"])
     }
 
     /// The bridge's reasoning-skip must keep working regardless of the catalogue: a user's own

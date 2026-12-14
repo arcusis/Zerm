@@ -5,7 +5,7 @@ import os
 
 extension KeyboardShortcuts.Name {
     // Ships with a sensible default (⌃⌥R) so Read Aloud works out of the box; the user can rebind it.
-    static let readSelectedTextAloud = Self("readSelectedTextAloud", default: .init(.r, modifiers: [.control, .option]))
+    static let readSelectedTextAloud = Self("readSelectedTextAloud", initial: .init(.r, modifiers: [.control, .option]))
 }
 
 /// Orchestrates the Read Aloud feature: hotkey → fetch selected text → synthesize → play.

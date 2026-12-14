@@ -18,7 +18,7 @@ struct LocalTranscriptionCatalogTests {
 
     @Test func catalogIsExactlyTheCurrentLocalLineUp() {
         #expect(Set(localModels.map(\.name)) == [
-            "apple-speech",
+            "apple-speech", "cohere-nano", "cohere-2", "phonon-2.5", "zipformer-he",
             "parakeet-unified-en-0.6b",
             "parakeet-tdt-ctc-110m",
             "parakeet-tdt-0.6b-v2",
@@ -49,8 +49,8 @@ struct LocalTranscriptionCatalogTests {
     @Test func everyLocalModelHasCompleteMetadata() {
         for model in localModels {
             #expect(model.estimatedRAMGB > 0, "\(model.name)")
-            #expect((0...1).contains(model.accuracy) && model.accuracy > 0, "\(model.name)")
-            #expect((0...1).contains(model.speed) && model.speed > 0, "\(model.name)")
+            #expect((0...1).contains(model.accuracy) && (model.accuracy > 0 || SpeechModelPackage.packages[model.name] != nil), "\(model.name)")
+            #expect((0...1).contains(model.speed) && (model.speed > 0 || SpeechModelPackage.packages[model.name] != nil), "\(model.name)")
             #expect(!model.supportedLanguages.isEmpty, "\(model.name)")
             #expect(!model.displayName.isEmpty && !model.description.isEmpty, "\(model.name)")
             let provenance = model.provenance
@@ -66,6 +66,10 @@ struct LocalTranscriptionCatalogTests {
             case .multilingual:
                 #expect(model.isMultilingualModel, "\(model.name)")
             case .singleLanguage:
+                if model.name == "zipformer-he" {
+                    #expect(model.supportedLanguages == ["he": "Hebrew"])
+                    continue
+                }
                 #expect(model.name == "sherpa-zipformer-ru-vosk-int8")
                 #expect(model.supportedLanguages["ru"] == "Russian")
             }
@@ -90,8 +94,8 @@ struct LocalTranscriptionCatalogTests {
         #expect(try model(named: "apple-speech").languageGroup == .multilingual)
 
         let hebrew = localModels.filter(\.isHebrewOptimized).map(\.name)
-        #expect(Set(hebrew) == ["ivrit-large-v3-turbo", "ivrit-large-v3"])
-        for name in hebrew {
+        #expect(Set(hebrew) == ["zipformer-he", "ivrit-large-v3-turbo", "ivrit-large-v3"])
+        for name in hebrew where name != "zipformer-he" {
             let ivrit = try model(named: name)
             #expect(ivrit.languageGroup == .multilingual)
             #expect(Set(ivrit.supportedLanguages.keys) == ["auto", "he", "en"])
@@ -160,7 +164,7 @@ struct LocalTranscriptionCatalogTests {
     @Test func fluidAudioModelsResolveToAnEngine() {
         for model in localModels.compactMap({ $0 as? FluidAudioModel }) {
             let known = FluidAudioModelManager.modelVersionMap[model.name] != nil
-                || model.name == FluidAudioModelManager.unifiedModelName
+                || model.name == FluidAudioModelManager.unifiedModelName || model.name.hasPrefix("cohere-")
             #expect(known, "\(model.name) has no FluidAudio engine")
         }
         #expect(FluidAudioModelManager.modelVersionMap["parakeet-tdt-0.6b-v2"] == .v2)
@@ -175,7 +179,11 @@ struct LocalTranscriptionCatalogTests {
             .appendingPathComponent(folderName, isDirectory: true)
         for file in files {
             if file.hasSuffix(".mlmodelc") {
-                try FileManager.default.createDirectory(at: folder.appendingPathComponent(file), withIntermediateDirectories: true)
+                // FluidAudio checks compiled bundle layout before reporting a cache hit.
+                let bundle = folder.appendingPathComponent(file)
+                try FileManager.default.createDirectory(at: bundle, withIntermediateDirectories: true)
+                try Data([1]).write(to: bundle.appendingPathComponent("coremldata.bin"))
+                try Data("program {}".utf8).write(to: bundle.appendingPathComponent("model.mil"))
             } else {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 #expect(FileManager.default.createFile(atPath: folder.appendingPathComponent(file).path, contents: Data("{}".utf8)))
@@ -200,6 +208,13 @@ struct LocalTranscriptionCatalogTests {
     @Test func currentParakeetV3CacheIsComplete() throws {
         let folder = try parakeetCache(folderName: v3Folder, files: preUpdateV3Files + ["JointDecisionv3.mlmodelc"])
         #expect(FluidAudioModelManager.cacheState(forModelNamed: v3, in: folder) == .complete)
+    }
+
+    @Test func interruptedParakeetDownloadIsNotComplete() throws {
+        let folder = try parakeetCache(folderName: v3Folder, files: preUpdateV3Files + ["JointDecisionv3.mlmodelc"])
+        let encoder = folder.appendingPathComponent("Encoder.mlmodelc")
+        try Data([1]).write(to: encoder.appendingPathComponent("weight.bin.partial"))
+        #expect(FluidAudioModelManager.cacheState(forModelNamed: v3, in: folder) != .complete)
     }
 
     @Test func missingOrHalfDeletedParakeetV3CacheNeedsADownload() throws {

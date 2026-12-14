@@ -42,6 +42,23 @@ final class KeychainService {
         return save(data: data, forKey: key, syncable: syncable)
     }
 
+    /// Insert-only for encryption keys. A duplicate must never update existing ciphertext's key.
+    func insertIfAbsent(data: Data, forKey key: String) -> Bool {
+        #if DEBUG
+        guard defaults.object(forKey: localPrefix + key) == nil else { return false }
+        defaults.set(data, forKey: localPrefix + key)
+        return true
+        #else
+        var query = baseQuery(forKey: key, syncable: false)
+        query[kSecValueData as String] = data
+        let status = SecItemAdd(query as CFDictionary, nil)
+        if status != errSecSuccess && status != errSecDuplicateItem {
+            logger.error("Keychain creation failed with status \(status, privacy: .public)")
+        }
+        return status == errSecSuccess
+        #endif
+    }
+
     /// Saves data to Keychain.
     @discardableResult
     func save(data: Data, forKey key: String, syncable: Bool = true) -> Bool {

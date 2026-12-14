@@ -1,5 +1,6 @@
 import AppKit
 import CryptoKit
+import os
 import Foundation
 
 typealias ClipboardHistoryPasteOperation = @Sendable (ClipboardItem, Bool) async throws -> Void
@@ -72,6 +73,7 @@ actor ClipboardHistoryStore {
     private var payloadBarcodes: [UUID: [String]] = [:]
     private var thumbnails: [UUID: Data] = [:]
     private var searchIndex = ClipboardHistorySearchIndex()
+    private let logger = Logger(subsystem: "com.arcusis.zerm", category: "ClipboardHistoryStore")
     private var indexWriteTask: Task<Void, Never>?
     private var pasteSequenceLastID: UUID?
     private var indexingImageIDs: Set<UUID> = []
@@ -94,20 +96,34 @@ actor ClipboardHistoryStore {
             resolvedKey = keyData
         } else {
             let keyName = "clipboardHistoryEncryptionKey"
-            if let saved = KeychainService.shared.getData(forKey: keyName, syncable: false) {
-                resolvedKey = saved
-            } else {
-                let generated = Data((0..<32).map { _ in UInt8.random(in: .min ... .max) })
-                guard KeychainService.shared.save(data: generated, forKey: keyName, syncable: false) else {
-                    throw ClipboardHistoryError.keychainUnavailable
-                }
-                resolvedKey = generated
-            }
+            resolvedKey = try Self.resolveKey(
+                directory: directoryURL,
+                read: { KeychainService.shared.getData(forKey: keyName, syncable: false) },
+                insert: { KeychainService.shared.insertIfAbsent(data: $0, forKey: keyName) }
+            )
         }
         encryption = try ClipboardHistoryEncryption(keyData: resolvedKey)
         metadata = []
         payloads = [:]
         dirtyPayloadIDs = []
+    }
+
+    /// A temporarily inaccessible key must never be replaced. A simultaneous first
+    /// launch can win the insert, so use the key actually present after creation.
+    static func resolveKey(directory: URL, read: () -> Data?, insert: (Data) -> Bool) throws -> Data {
+        if let saved = read() { return saved }
+        let existing: [String]
+        do { existing = try FileManager.default.contentsOfDirectory(atPath: directory.path) }
+        catch CocoaError.fileReadNoSuchFile { existing = [] }
+        guard !existing.contains(where: { $0.hasSuffix(".enc") }) else {
+            Logger(subsystem: "com.arcusis.zerm", category: "ClipboardHistoryStore")
+                .error("Clipboard storage key unavailable. Preserving encrypted history.")
+            throw ClipboardHistoryError.keychainUnavailable
+        }
+        let generated = Data((0..<32).map { _ in UInt8.random(in: .min ... .max) })
+        if insert(generated) { return generated }
+        guard let saved = read() else { throw ClipboardHistoryError.keychainUnavailable }
+        return saved
     }
 
     /// Inserts a new clipboard payload or moves a matching content hash to the top.
@@ -136,10 +152,10 @@ actor ClipboardHistoryStore {
             payloadBarcodes.removeValue(forKey: metadata[index].id)
             refreshSearchDocument(metadata[index])
             dirtyPayloadIDs.insert(metadata[index].id)
-            try enforceRetention(now: now)
-            try save(writeIndex: !FileManager.default.fileExists(atPath: indexURL.path))
-            scheduleIndexWrite()
             let saved = makeItem(metadata[index])
+            try enforceRetention(now: now)
+            try save(deferCaches: true)
+            guard metadataIndexByID[saved.id] != nil else { return saved }
             publish(.updated(storeID: feedStoreID, item: saved))
             if saved.kind == .image { Task { await self.indexImageText(saved.id) } }
             return saved
@@ -171,9 +187,9 @@ actor ClipboardHistoryStore {
         if let thumbnailData = item.thumbnailData { thumbnails[row.id] = thumbnailData }
         dirtyPayloadIDs.insert(row.id)
         try enforceRetention(now: now)
-        try save(writeIndex: !FileManager.default.fileExists(atPath: indexURL.path))
-        scheduleIndexWrite()
+        try save(deferCaches: true)
         let saved = makeItem(row)
+        guard metadataIndexByID[row.id] != nil else { return saved }
         publish(.inserted(storeID: feedStoreID, item: saved))
         if saved.kind == .image { Task { await self.indexImageText(saved.id) } }
         return saved
@@ -223,8 +239,8 @@ actor ClipboardHistoryStore {
         }
         try enforceRetention(now: now)
         if changed { rebuildSortIndexes() }
-        try save(writeIndex: false)
-        scheduleIndexWrite()
+        try save(deferCaches: true)
+        inserted.removeAll { metadataIndexByID[$0.id] == nil }
         if !inserted.isEmpty { publish(.insertedBatch(storeID: feedStoreID, items: inserted)) }
         for id in updatedIDs {
             if let row = metadata.first(where: { $0.id == id }) {
@@ -961,20 +977,25 @@ actor ClipboardHistoryStore {
             if FileManager.default.fileExists(atPath: tagsURL.path) {
                 tags = try JSONDecoder().decode([ClipboardTag].self, from: encryption.open(Data(contentsOf: tagsURL)))
             }
-            if FileManager.default.fileExists(atPath: searchIndexURL.path) {
-                searchIndex = try JSONDecoder().decode(ClipboardHistorySearchIndex.self, from: encryption.open(Data(contentsOf: searchIndexURL)))
-                if !searchIndex.includesFullText { refreshAllSearchDocuments(); try save() }
+            guard Set(metadata.map(\.id)).count == metadata.count else { throw ClipboardHistoryError.corruptStore }
+            let digest = Data(SHA256.hash(data: encryptedIndex))
+            if let cached = try? JSONDecoder().decode(
+                ClipboardHistorySearchIndex.self, from: encryption.open(Data(contentsOf: searchIndexURL))
+            ), cached.includesFullText, cached.metadataDigest == digest {
+                searchIndex = cached
             } else {
-                for row in metadata {
-                    let payload = try loadPayload(row.id)
-                    if let index = metadata.firstIndex(where: { $0.id == row.id }) {
-                        metadata[index].payloadSize = row.payloadSize ?? payload.representations.reduce(0) { $0 + $1.data.count }
-                        metadata[index].recognizedText = payload.recognizedText
-                        metadata[index].barcodePayloads = payload.barcodePayloads
-                    }
+                // Cached indexes can be missing, stale after a crash, or corrupt.
+                // Never discard the authoritative history because of a derived file.
+                for index in metadata.indices where metadata[index].payloadSize == nil {
+                    guard let payload = try? loadPayload(metadata[index].id) else { continue }
+                    metadata[index].payloadSize = payload.representations.reduce(0) { $0 + $1.data.count }
+                    metadata[index].recognizedText = payload.recognizedText
+                    metadata[index].barcodePayloads = payload.barcodePayloads
                 }
                 refreshAllSearchDocuments()
-                try save()
+                searchIndex.metadataDigest = digest
+                logger.notice("Rebuilt missing or stale clipboard search cache")
+                scheduleIndexWrite()
             }
             if FileManager.default.fileExists(atPath: sortIndexURL.path),
                let savedOrders = try? JSONDecoder().decode([SortKey: [UUID]].self, from: encryption.open(Data(contentsOf: sortIndexURL))) {
@@ -1021,11 +1042,9 @@ actor ClipboardHistoryStore {
         else { rebuildSortIndexes() }
     }
 
-    private func save(writeIndex: Bool = true) throws {
-        if writeIndex {
-            indexWriteTask?.cancel()
-            indexWriteTask = nil
-        }
+    private func save(deferCaches: Bool = false) throws {
+        indexWriteTask?.cancel()
+        indexWriteTask = nil
         try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
@@ -1047,31 +1066,54 @@ actor ClipboardHistoryStore {
             }
             payloads.removeValue(forKey: id)
         }
-        for id in pendingBlobDeletes where !activeIDs.contains(id) {
-            try? FileManager.default.removeItem(at: directoryURL.appendingPathComponent("\(id.uuidString).blob.enc"))
-            try? FileManager.default.removeItem(at: directoryURL.appendingPathComponent("\(id.uuidString).thumb.enc"))
-        }
-        pendingBlobDeletes.removeAll()
-        if writeIndex {
-            try encryption.seal(encoder.encode(metadata)).write(to: indexURL, options: .atomic)
-            try encryption.seal(encoder.encode(searchIndex)).write(to: searchIndexURL, options: .atomic)
-            try encryption.seal(encoder.encode(sortOrderIDs)).write(to: sortIndexURL, options: .atomic)
-        }
         if tagsDirty {
             try encryption.seal(encoder.encode(tags)).write(to: tagsURL, options: .atomic)
             tagsDirty = false
         }
+        // Commit the encrypted manifest before acknowledging a capture or pruning old blobs.
+        let manifest = try encryption.seal(encoder.encode(metadata))
+        try manifest.write(to: indexURL, options: .atomic)
+        searchIndex.metadataDigest = Data(SHA256.hash(data: manifest))
         dirtyPayloadIDs.removeAll()
+        for id in pendingBlobDeletes {
+            if !activeIDs.contains(id) {
+                for suffix in ["blob", "thumb"] {
+                    let url = directoryURL.appendingPathComponent("\(id.uuidString).\(suffix).enc")
+                    do { try FileManager.default.removeItem(at: url) }
+                    catch CocoaError.fileNoSuchFile { continue }
+                    catch {
+                        logger.error("Could not delete retired clipboard payload")
+                        throw error
+                    }
+                }
+            }
+            pendingBlobDeletes.remove(id)
+        }
+        if deferCaches { scheduleIndexWrite() } else { writeCaches() }
+    }
+
+    private func writeCaches() {
+        do {
+            let encoder = JSONEncoder()
+            try encryption.seal(encoder.encode(searchIndex)).write(to: searchIndexURL, options: .atomic)
+            try encryption.seal(encoder.encode(sortOrderIDs)).write(to: sortIndexURL, options: .atomic)
+        } catch {
+            logger.error("Clipboard cache write failed. History will rebuild indexes on next load.")
+        }
     }
 
     private func scheduleIndexWrite() {
         indexWriteTask?.cancel()
-        indexWriteTask = Task {
-            try? await Task.sleep(nanoseconds: 180_000_000)
-            guard !Task.isCancelled else { return }
-            try? self.save()
-            self.indexWriteTask = nil
+        indexWriteTask = Task { [weak self] in
+            do { try await Task.sleep(nanoseconds: 180_000_000) } catch { return }
+            await self?.finishCacheWrite()
         }
+    }
+
+    private func finishCacheWrite() {
+        guard !Task.isCancelled else { return }
+        writeCaches()
+        indexWriteTask = nil
     }
 
     private func publish(_ change: ClipboardHistoryChange) {

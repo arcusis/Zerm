@@ -93,7 +93,7 @@ class AudioDeviceManager: ObservableObject {
                 if let device = availableDevices.first(where: { $0.uid == savedUID }) {
                     selectedDeviceID = device.id
                 } else {
-                    logger.warning("🎙️ Saved device UID \(savedUID, privacy: .public) is no longer available")
+                    logger.warning("🎙️ Saved device is no longer available")
                     UserDefaults.standard.removeObject(forKey: UserDefaults.Keys.selectedAudioDeviceUID)
                     fallbackToDefaultDevice()
                 }
@@ -117,8 +117,7 @@ class AudioDeviceManager: ObservableObject {
             return
         }
 
-        let newDeviceName = getDeviceName(deviceID: newDeviceID) ?? "Unknown Device"
-        logger.notice("🎙️ Auto-selecting new device: \(newDeviceName, privacy: .public)")
+        logger.notice("🎙️ Auto-selecting new device: \(newDeviceID, privacy: .public)")
         selectDevice(id: newDeviceID)
     }
 
@@ -127,7 +126,7 @@ class AudioDeviceManager: ObservableObject {
             return device.id
         }
         if let device = availableDevices.first {
-            logger.warning("🎙️ No built-in device found, using: \(device.name, privacy: .public)")
+            logger.warning("🎙️ No built-in device found, using device \(device.id, privacy: .public)")
             return device.id
         }
         return nil
@@ -415,7 +414,7 @@ class AudioDeviceManager: ObservableObject {
         for device in sortedDevices {
             if let availableDevice = availableDevices.first(where: { $0.uid == device.id }) {
                 selectedDeviceID = availableDevice.id
-                logger.notice("🎙️ Selected prioritized device: \(device.name, privacy: .public)")
+                logger.notice("🎙️ Selected prioritized device: \(availableDevice.id, privacy: .public)")
                 notifyDeviceChange()
                 return
             }

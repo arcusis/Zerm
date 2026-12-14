@@ -116,17 +116,17 @@ struct CloudRequestBuilderTests {
     // MARK: - ElevenLabs
 
     @Test func elevenLabsSendsModelLanguageAndKeyterms() {
-        let urlRequest = ElevenLabsProvider.makeURLRequest(request(model: "scribe_v2", language: "he", prompt: "ignored", vocabulary: ["Zerm", "a very long phrase with too many words", "{braces}"]))
+        let urlRequest = ElevenLabsProvider.makeURLRequest(request(model: "scribe_v3", language: "he", prompt: "ignored", vocabulary: ["Zerm", "a very long phrase with too many words", "{braces}"]))
         let fields = MultipartFields(urlRequest)
         #expect(urlRequest.value(forHTTPHeaderField: "xi-api-key") == "test-key")
-        #expect(fields.values("model_id") == ["scribe_v2"])
+        #expect(fields.values("model_id") == ["scribe_v3"])
         #expect(fields.values("language_code") == ["he"])
         #expect(fields.values("keyterms") == ["Zerm"])
         #expect(fields.values("prompt").isEmpty)
     }
 
     @Test func elevenLabsOmitsLanguageForAutoDetect() {
-        let fields = MultipartFields(ElevenLabsProvider.makeURLRequest(request(model: "scribe_v2")))
+        let fields = MultipartFields(ElevenLabsProvider.makeURLRequest(request(model: "scribe_v3")))
         #expect(fields.values("language_code").isEmpty)
     }
 
@@ -136,7 +136,7 @@ struct CloudRequestBuilderTests {
         let urlRequest = MistralProvider.makeURLRequest(request(model: MistralProvider.transcribeModelName, language: "fr", vocabulary: ["Zerm"]))
         let fields = MultipartFields(urlRequest)
         #expect(urlRequest.value(forHTTPHeaderField: "Authorization") == "Bearer test-key")
-        #expect(fields.values("model") == ["voxtral-mini-2602"])
+        #expect(fields.values("model") == ["voxtral-mini-transcribe-3-0"])
         #expect(fields.values("language") == ["fr"])
         #expect(fields.values("context_bias") == ["Zerm"])
         #expect(fields.values("prompt").isEmpty)
@@ -169,9 +169,9 @@ struct CloudRequestBuilderTests {
     // MARK: - Soniox
 
     @Test func sonioxPutsOutputFormatInContextText() throws {
-        let urlRequest = try SonioxProvider.makeCreateRequest(request(model: "stt-async-v5", language: "he", prompt: "שלום.", vocabulary: ["Zerm"]), fileID: "file-1")
+        let urlRequest = try SonioxProvider.makeCreateRequest(request(model: "stt-async-v6", language: "he", prompt: "שלום.", vocabulary: ["Zerm"]), fileID: "file-1")
         let body = try jsonObject(urlRequest)
-        #expect(body["model"] as? String == "stt-async-v5")
+        #expect(body["model"] as? String == "stt-async-v6")
         #expect(body["file_id"] as? String == "file-1")
         #expect(body["language_hints"] as? [String] == ["he"])
         #expect(body["language_hints_strict"] == nil)
@@ -181,7 +181,7 @@ struct CloudRequestBuilderTests {
     }
 
     @Test func sonioxOmitsEmptyContextAndHints() throws {
-        let body = try jsonObject(try SonioxProvider.makeCreateRequest(request(model: "stt-async-v5"), fileID: "file-1"))
+        let body = try jsonObject(try SonioxProvider.makeCreateRequest(request(model: "stt-async-v6"), fileID: "file-1"))
         #expect(body["context"] == nil)
         #expect(body["language_hints"] == nil)
     }
@@ -189,10 +189,11 @@ struct CloudRequestBuilderTests {
     // MARK: - AssemblyAI
 
     @Test func assemblyAIFallsBackToUniversal2AndSendsKeyterms() throws {
-        let urlRequest = try AssemblyAIProvider.makeSubmitRequest(request(model: "universal-3-5-pro", language: "he", prompt: "ignored", vocabulary: ["Zerm"]), audioURL: "https://cdn/upload")
+        let urlRequest = try AssemblyAIProvider.makeSubmitRequest(request(model: "assemblyai-stt-3-7", language: "he", prompt: "ignored", vocabulary: ["Zerm"]), audioURL: "https://cdn/upload")
         let body = try jsonObject(urlRequest)
         #expect(urlRequest.value(forHTTPHeaderField: "authorization") == "test-key")
-        #expect(body["speech_models"] as? [String] == ["universal-3-5-pro", "universal-2"])
+        #expect(body["disfluencies"] as? Bool == false)
+        #expect(body["speech_models"] as? [String] == ["assemblyai-stt-3-7", "universal-2"])
         #expect(body["language_code"] as? String == "he")
         #expect(body["language_detection"] == nil)
         #expect(body["keyterms_prompt"] as? [String] == ["Zerm"])
