@@ -164,7 +164,7 @@ struct BlueTTSFrontendTests {
         #expect(normalized.range(of: #"\d"#, options: .regularExpression) == nil)
     }
 
-    @MainActor @Test func BlueRoutesHebrewAndEnglishAndKeepsRussianOnApple() throws {
+    @MainActor @Test func blueRoutesHebrewAndEnglishAndKeepsRussianOnApple() throws {
         let provider = BlueTTSProvider()
         let voice = try #require(provider.voices.first)
         let hebrew = try TTSLanguageRouter.resolve(

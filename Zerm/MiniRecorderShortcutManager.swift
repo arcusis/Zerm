@@ -210,7 +210,7 @@ class MiniRecorderShortcutManager: ObservableObject {
     }
 
     private func removePowerModeShortcuts() {
-        KeyboardShortcuts.Name.powerModeSlots.forEach { KeyboardShortcuts.setShortcut(nil, for: $0) }
+        for name in KeyboardShortcuts.Name.powerModeSlots { KeyboardShortcuts.setShortcut(nil, for: name) }
     }
 
     private func setupPromptShortcuts() {
@@ -259,7 +259,7 @@ class MiniRecorderShortcutManager: ObservableObject {
     }
 
     private func removePromptShortcuts() {
-        KeyboardShortcuts.Name.promptSlots.forEach { KeyboardShortcuts.setShortcut(nil, for: $0) }
+        for name in KeyboardShortcuts.Name.promptSlots { KeyboardShortcuts.setShortcut(nil, for: name) }
     }
 
     /// Clears every shortcut this manager owns.

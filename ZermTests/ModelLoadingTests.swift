@@ -24,7 +24,7 @@ private final class CountingContextLoader {
     }
 
     func finishHeldLoads() {
-        heldLoads.forEach { $0.resume() }
+        for load in heldLoads { load.resume() }
         heldLoads = []
     }
 }

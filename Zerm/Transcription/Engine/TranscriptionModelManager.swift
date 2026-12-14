@@ -87,7 +87,7 @@ class TranscriptionModelManager: ObservableObject {
         whisperModelManager?.releaseModel(otherThan: model.name)
 
         NotificationCenter.default.post(name: .didChangeModel, object: nil, userInfo: ["modelName": model.name])
-        NotificationCenter.default.post(name: .AppSettingsDidChange, object: nil)
+        NotificationCenter.default.post(name: .appSettingsDidChange, object: nil)
     }
 
     // MARK: - Refresh all available models

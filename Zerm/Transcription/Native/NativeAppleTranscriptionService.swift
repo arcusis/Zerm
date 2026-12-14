@@ -308,7 +308,7 @@ private final class NativeResultGate: @unchecked Sendable {
         let waiters = waiters
         self.waiters.removeAll()
         lock.unlock()
-        waiters.forEach { $0.cancel() }
+        for waiter in waiters { waiter.cancel() }
         continuation.resume(with: result)
         return true
     }

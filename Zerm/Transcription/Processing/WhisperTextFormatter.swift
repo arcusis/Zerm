@@ -3,9 +3,9 @@ import NaturalLanguage
 
 struct WhisperTextFormatter {
     static func format(_ text: String) -> String {
-        let TARGET_WORD_COUNT = 50
-        let MAX_SENTENCES_PER_CHUNK = 4
-        let MIN_WORDS_FOR_SIGNIFICANT_SENTENCE = 4
+        let targetWordCount = 50
+        let maxSentencesPerChunk = 4
+        let minWordsForSignificantSentence = 4
 
         var finalFormattedText = ""
 
@@ -35,7 +35,7 @@ struct WhisperTextFormatter {
             var currentChunkWordCount = 0
             var currentChunkSignificantSentenceCount = 0
 
-            // Build a tentative chunk based on TARGET_WORD_COUNT
+            // Build a tentative chunk based on targetWordCount
             for i in processedSentenceGlobalIndex..<allSentencesFromInput.count {
                 let sentence = allSentencesFromInput[i]
 
@@ -51,18 +51,18 @@ struct WhisperTextFormatter {
                 currentChunkTentativeSentences.append(sentence)
                 currentChunkWordCount += wordsInSentence
 
-                if wordsInSentence >= MIN_WORDS_FOR_SIGNIFICANT_SENTENCE {
+                if wordsInSentence >= minWordsForSignificantSentence {
                     currentChunkSignificantSentenceCount += 1
                 }
 
-                if currentChunkWordCount >= TARGET_WORD_COUNT {
+                if currentChunkWordCount >= targetWordCount {
                     break  // Word target met for this tentative chunk
                 }
             }
 
-            // Now, apply MAX_SENTENCES_PER_CHUNK rule based on significant sentences
+            // Now, apply maxSentencesPerChunk rule based on significant sentences
             var sentencesForThisFinalChunk = [String]()
-            if currentChunkSignificantSentenceCount > MAX_SENTENCES_PER_CHUNK {
+            if currentChunkSignificantSentenceCount > maxSentencesPerChunk {
                 var significantSentencesCountedInTrim = 0
                 for sentenceInTentativeChunk in currentChunkTentativeSentences {
                     sentencesForThisFinalChunk.append(sentenceInTentativeChunk)
@@ -79,9 +79,9 @@ struct WhisperTextFormatter {
                         return true
                     }
 
-                    if wordsInCurrentSentenceForTrim >= MIN_WORDS_FOR_SIGNIFICANT_SENTENCE {
+                    if wordsInCurrentSentenceForTrim >= minWordsForSignificantSentence {
                         significantSentencesCountedInTrim += 1
-                        if significantSentencesCountedInTrim >= MAX_SENTENCES_PER_CHUNK {
+                        if significantSentencesCountedInTrim >= maxSentencesPerChunk {
                             break  // Reached the cap of significant sentences for this chunk
                         }
                     }

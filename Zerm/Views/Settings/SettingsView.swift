@@ -4,104 +4,6 @@ import KeyboardShortcuts
 import SwiftData
 import SwiftUI
 
-enum SettingsPane: String, CaseIterable, Identifiable {
-    case general
-    case shortcutsAutomation
-    case audio
-    case clipboardHistory
-    case modelsProviders
-    case permissionsPrivacy
-    case storageBackup
-    case advanced = "advancedDiagnostics"
-    case diagnostics
-
-    var id: Self { self }
-
-    var title: LocalizedStringKey {
-        switch self {
-        case .general: "General"
-        case .shortcutsAutomation: "Shortcuts & Automation"
-        case .audio: "Audio"
-        case .clipboardHistory: "Clipboard History"
-        case .modelsProviders: "Models & Providers"
-        case .permissionsPrivacy: "Permissions & Privacy"
-        case .storageBackup: "Storage & Backup"
-        case .advanced: "Advanced"
-        case .diagnostics: "Diagnostics"
-        }
-    }
-
-    var tabTitle: LocalizedStringKey {
-        switch self {
-        case .general: "General"
-        case .shortcutsAutomation: "Shortcuts"
-        case .audio: "Audio"
-        case .clipboardHistory: "Clipboard History"
-        case .modelsProviders: "Models"
-        case .permissionsPrivacy: "Privacy"
-        case .storageBackup: "Storage"
-        case .advanced: "Advanced"
-        case .diagnostics: "Diagnostics"
-        }
-    }
-
-    var description: LocalizedStringKey {
-        switch self {
-        case .general: "Choose launch behavior, recorder appearance, and update checks."
-        case .shortcutsAutomation: "Set dictation shortcuts, paste behavior, and Power Modes."
-        case .audio: "Choose microphones and control recording feedback."
-        case .clipboardHistory: "Control local clipboard capture, privacy, and storage."
-        case .modelsProviders: "Choose local or cloud models and configure their languages."
-        case .permissionsPrivacy: "Review system access and privacy controls."
-        case .storageBackup: "Review storage use, retention, and portable settings backups."
-        case .advanced: "Change experimental audio behavior."
-        case .diagnostics: "Review logs and prepare files for troubleshooting."
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .general: "gearshape"
-        case .shortcutsAutomation: "command"
-        case .audio: "waveform"
-        case .clipboardHistory: "clipboard"
-        case .modelsProviders: "cpu"
-        case .permissionsPrivacy: "hand.raised"
-        case .storageBackup: "externaldrive"
-        case .advanced: "slider.horizontal.3"
-        case .diagnostics: "stethoscope"
-        }
-    }
-
-    var accessibilityIdentifier: String {
-        switch self {
-        case .general: "settings-tab-general"
-        case .shortcutsAutomation: "settings-tab-shortcuts"
-        case .audio: "settings-tab-audio"
-        case .clipboardHistory: "settings-tab-clipboard-history"
-        case .modelsProviders: "settings-tab-models"
-        case .permissionsPrivacy: "settings-tab-privacy"
-        case .storageBackup: "settings-tab-storage"
-        case .advanced: "settings-tab-advanced"
-        case .diagnostics: "settings-tab-diagnostics"
-        }
-    }
-
-    var paneAccessibilityIdentifier: String {
-        switch self {
-        case .general: "settings-pane-general"
-        case .shortcutsAutomation: "settings-pane-shortcuts"
-        case .audio: "settings-pane-audio"
-        case .clipboardHistory: "settings-pane-clipboard-history"
-        case .modelsProviders: "settings-pane-models"
-        case .permissionsPrivacy: "settings-pane-privacy"
-        case .storageBackup: "settings-pane-storage"
-        case .advanced: "settings-pane-advanced"
-        case .diagnostics: "settings-pane-diagnostics"
-        }
-    }
-}
-
 struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var updaterViewModel: UpdaterViewModel
@@ -784,14 +686,15 @@ struct SettingsView: View {
         hotkeyManager.hotkeyMode1 = .hybrid
         hotkeyManager.hotkeyMode2 = .hybrid
 
-        [
+        let names = [
             KeyboardShortcuts.Name.toggleMiniRecorder,
             .toggleMiniRecorder2,
             .pasteLastTranscription,
             .pasteLastEnhancement,
             .retryLastTranscription,
             .cancelRecorder,
-        ].forEach { KeyboardShortcuts.setShortcut(nil, for: $0) }
+        ]
+        for name in names { KeyboardShortcuts.setShortcut(nil, for: name) }
 
         isCustomCancelEnabled = false
         shortcutRefresh += 1
@@ -831,164 +734,5 @@ struct SettingsView: View {
         .accessibilityValue(Text(LocalizedStringKey(binding.wrappedValue.displayName)))
         .accessibilityIdentifier(accessibilityIdentifier)
         .fixedSize()
-    }
-}
-
-// MARK: - Expandable Settings Row (entire row clickable)
-
-struct ExpandableSettingsRow<Content: View>: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.layoutDirection) private var layoutDirection
-    @Binding var isExpanded: Bool
-    @Binding var isEnabled: Bool
-    let label: String
-    var infoMessage: String? = nil
-    var infoURL: String? = nil
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Toggle(isOn: $isEnabled) {
-                    HStack(spacing: 4) {
-                        Text(verbatim: label)
-                        if let message = infoMessage {
-                            if let url = infoURL {
-                                InfoTip(message, learnMoreURL: url)
-                            } else {
-                                InfoTip(message)
-                            }
-                        }
-                    }
-                }
-
-                Spacer()
-
-                Button(action: toggleExpanded) {
-                    Image(systemName: "chevron.forward")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(.secondary)
-                        // The forward chevron points left in right-to-left layouts, so it turns the other way to point down.
-                        .rotationEffect(
-                            .degrees(isEnabled && isExpanded ? (layoutDirection == .rightToLeft ? -90 : 90) : 0))
-                }
-                .buttonStyle(.plain)
-                .disabled(!isEnabled)
-                .help(isExpanded ? "Collapse" : "Expand")
-                .accessibilityLabel(isExpanded ? "Collapse options" : "Expand options")
-                .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
-            }
-
-            if isEnabled && isExpanded {
-                VStack(alignment: .leading, spacing: 8) {
-                    content()
-                }
-                .padding(.top, 12)
-                .padding(.leading, 4)
-                .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
-            }
-        }
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: isExpanded)
-        .onChange(of: isEnabled) { _, newValue in
-            if newValue {
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                    isExpanded = true
-                }
-            } else {
-                isExpanded = false
-            }
-        }
-    }
-
-    private func toggleExpanded() {
-        guard isEnabled else { return }
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-            isExpanded.toggle()
-        }
-    }
-}
-
-// MARK: - Power Mode Section
-
-struct PowerModeSection: View {
-    @ObservedObject private var powerModeManager = PowerModeManager.shared
-    @AppStorage("powerModeUIFlag") private var powerModeUIFlag = false
-    @State private var showDisableAlert = false
-
-    // A Power Mode no longer changes global settings, so there are no preferences to persist
-    // or revert after a recording.
-    var body: some View {
-        Section {
-            Toggle(isOn: toggleBinding) {
-                HStack(spacing: 4) {
-                    Text("Power Mode")
-                    InfoTip(
-                        String(localized: "Apply custom settings based on active app or website."),
-                        learnMoreURL: Links.docString(.powerMode)
-                    )
-                }
-            }
-            .toggleStyle(.switch)
-        } header: {
-            Text("Power Mode")
-        } footer: {
-            Text("Apply app-specific settings when a matching app or website is active.")
-        }
-        .alert("Power Mode Still Active", isPresented: $showDisableAlert) {
-            Button("Got it", role: .cancel) {}
-        } message: {
-            Text("Disable or remove your Power Modes first.")
-        }
-    }
-
-    private var toggleBinding: Binding<Bool> {
-        Binding(
-            get: { powerModeUIFlag },
-            set: { newValue in
-                if newValue {
-                    powerModeUIFlag = true
-                } else if powerModeManager.configurations.allSatisfy({ !$0.isEnabled }) {
-                    powerModeUIFlag = false
-                } else {
-                    showDisableAlert = true
-                }
-            }
-        )
-    }
-}
-
-// MARK: - Experimental Section
-
-struct ExperimentalSection: View {
-    @AppStorage("UseVoiceProcessingIO") private var useVoiceProcessingIO = false
-
-    var body: some View {
-        Section {
-            Toggle(isOn: $useVoiceProcessingIO) {
-                HStack(spacing: 4) {
-                    Text("Echo Cancel / AGC")
-                    InfoTip(
-                        String(
-                            localized:
-                                "Uses VoiceProcessingIO for acoustic echo cancellation and automatic gain control. Helpful in noisy rooms or when speakers are on. Restart recording after changing."
-                        ))
-                }
-            }
-        } header: {
-            Text("Experimental")
-        } footer: {
-            Text("Test alternate audio processing behavior for difficult recording environments.")
-        }
-    }
-}
-
-// MARK: - Text Extension
-
-extension Text {
-    func settingsDescription() -> some View {
-        self
-            .font(.system(size: 12))
-            .foregroundColor(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
     }
 }

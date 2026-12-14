@@ -139,10 +139,12 @@ struct DictationSessionTests {
         let generation = tracker.begin(powerModeId: nil)
         let config = PowerModeConfig(name: "GitHub", emoji: "🐙")
 
-        async let resolution = tracker.resolvePowerMode(for: generation, isLive: { true }) {
-            try? await Task.sleep(nanoseconds: 100_000_000)
-            return config
-        }
+        async let resolution = tracker.resolvePowerMode(
+            for: generation, isLive: { true },
+            using: {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+                return config
+            })
         tracker.stop()
         guard case .stale = await resolution else {
             Issue.record("a stopped recording must not be configured")
@@ -154,10 +156,12 @@ struct DictationSessionTests {
         let tracker = DictationSessionTracker()
         let first = tracker.begin(powerModeId: nil)
 
-        async let resolution = tracker.resolvePowerMode(for: first, isLive: { true }) {
-            try? await Task.sleep(nanoseconds: 100_000_000)
-            return nil
-        }
+        async let resolution = tracker.resolvePowerMode(
+            for: first, isLive: { true },
+            using: {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+                return nil
+            })
         let second = tracker.begin(powerModeId: nil)
         guard case .stale = await resolution else {
             Issue.record("the old recording must not configure the new one")
@@ -170,14 +174,14 @@ struct DictationSessionTests {
         let tracker = DictationSessionTracker()
         let generation = tracker.begin(powerModeId: nil)
         let config = PowerModeConfig(name: "Mail", emoji: "✉️")
-        let resolution = await tracker.resolvePowerMode(for: generation, isLive: { true }) { config }
+        let resolution = await tracker.resolvePowerMode(for: generation, isLive: { true }, using: { config })
         guard case .resolved(let resolved) = resolution else {
             Issue.record("expected a resolution")
             return
         }
         #expect(resolved?.id == config.id)
 
-        let notLive = await tracker.resolvePowerMode(for: generation, isLive: { false }) { config }
+        let notLive = await tracker.resolvePowerMode(for: generation, isLive: { false }, using: { config })
         guard case .stale = notLive else {
             Issue.record("a recording that is no longer recording is stale")
             return
