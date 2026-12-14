@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 import Cocoa
 import KeyboardShortcuts
 import AVFoundation

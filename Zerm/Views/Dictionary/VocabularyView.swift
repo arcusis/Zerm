@@ -52,7 +52,7 @@ struct VocabularyView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 } icon: {
                     Image(systemName: "info.circle.fill")
-                        .foregroundColor(.blue)
+                        .foregroundColor(.accentColor)
                 }
             }
 
@@ -71,7 +71,7 @@ struct VocabularyView: View {
                     Button(action: addWords) {
                         Image(systemName: "plus.circle.fill")
                             .symbolRenderingMode(.hierarchical)
-                            .foregroundStyle(.blue)
+                            .foregroundStyle(Color.accentColor)
                             .font(.system(size: 16, weight: .semibold))
                     }
                     .buttonStyle(.borderless)

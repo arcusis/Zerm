@@ -106,7 +106,7 @@ enum AppDefaults {
             // runs after the paste and uses its own, much shorter budget — see
             // EnhancementRequestBuilder.refineTimeout.
             "EnhancementTimeoutSeconds": 15,
-            "EnhancementRetryOnTimeout": true,
+            "EnhancementRetryOnTimeout": false,
 
             // Read Aloud speaks the selection exactly by default: deterministic, needs no
             // downloaded model, and never hands the selection to a language model. The AI
@@ -180,7 +180,6 @@ enum AppDefaults {
             // deliberately chose a short timeout keeps it.
             if defaults.integer(forKey: "EnhancementTimeoutSeconds") == 2 {
                 defaults.set(15, forKey: "EnhancementTimeoutSeconds")
-                defaults.set(true, forKey: "EnhancementRetryOnTimeout")
             }
             defaults.set(4, forKey: "ZermFastDefaultsVersion")
         }

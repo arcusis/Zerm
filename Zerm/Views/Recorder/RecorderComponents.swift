@@ -97,6 +97,7 @@ struct RecorderRecordButton: View {
 // MARK: - Processing Indicator
 
 struct ProcessingIndicator: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var rotation: Double = 0
     let color: Color
 
@@ -107,6 +108,7 @@ struct ProcessingIndicator: View {
             .frame(width: 14, height: 14)
             .rotationEffect(.degrees(rotation))
             .onAppear {
+                guard !reduceMotion else { return }
                 withAnimation(.linear(duration: 1).repeatForever(autoreverses: false)) {
                     rotation = 360
                 }
@@ -124,6 +126,7 @@ struct ProgressAnimation: View {
     private let dotSize: CGFloat = 3
     private let dotSpacing: CGFloat = 2
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var currentDot = 0
     @State private var timer: Timer?
 
@@ -149,6 +152,10 @@ struct ProgressAnimation: View {
 
     private func startAnimation() {
         timer?.invalidate()
+        guard !reduceMotion else {
+            currentDot = dotCount - 1
+            return
+        }
         currentDot = 0
         timer = Timer.scheduledTimer(withTimeInterval: animationSpeed, repeats: true) { _ in
             currentDot = (currentDot + 1) % (dotCount + 2)
@@ -191,6 +198,8 @@ struct RecorderPromptButton: View {
                 isEnhancementEnabled.wrappedValue = true
             }
         }
+        .accessibilityLabel("Enhancement")
+        .accessibilityAddTraits(isEnhancementEnabled.wrappedValue ? .isSelected : [])
         .frame(width: buttonSize)
         .padding(padding)
         .onHover {
@@ -271,6 +280,7 @@ struct RecorderPowerModeButton: View {
         ) {
             activePopover = activePopover == .power ? .none : .power
         }
+        .accessibilityLabel("Power Modes")
         .frame(width: buttonSize)
         .padding(padding)
         .onHover {
@@ -364,7 +374,7 @@ struct RecorderStatusDisplay: View {
             } else if currentState == .speaking {
                 // Read Aloud shows the same animated bars as recording, driven by the TTS
                 // output level (see TTSPlayer metering tap → recorder.audioMeter).
-                AudioVisualizer(audioMeter: audioMeter, color: .white, isActive: true)
+                AudioVisualizer(audioMeter: audioMeter, color: ZermBrand.mint, isActive: true)
                     .scaleEffect(y: menuBarHeight != nil ? min(1.0, (menuBarHeight! - 8) / 25) : 1.0, anchor: .center)
                     .transition(.opacity)
             } else if currentState == .enhancing {
@@ -372,7 +382,7 @@ struct RecorderStatusDisplay: View {
             } else if currentState == .transcribing {
                 ProcessingStatusDisplay(mode: .transcribing, color: .white).transition(.opacity)
             } else if currentState == .recording {
-                AudioVisualizer(audioMeter: audioMeter, color: .white, isActive: true)
+                AudioVisualizer(audioMeter: audioMeter, color: ZermBrand.mint, isActive: true)
                     .scaleEffect(y: menuBarHeight != nil ? min(1.0, (menuBarHeight! - 8) / 25) : 1.0, anchor: .center)
                     .transition(.opacity)
             } else {

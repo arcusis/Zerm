@@ -6,7 +6,7 @@ Open work is tracked in `arcusis/Zerm` GitHub Issues. Issue counts and tracker s
 
 - **No signed/notarized build has been produced from this tree**, so the branded DMG window and the update-from-public-build path are unproven.
 
-## Active P1 Bugs (open in GitHub)
+## Historical P1 list (check GitHub for current status)
 
 | Issue | Title | Notes |
 |-------|-------|-------|

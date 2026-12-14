@@ -8,10 +8,7 @@ An [enhancement](enhancement.html) prompt does better work when it knows what yo
 writing about. Zerm can supply two kinds of context, each optional and each off unless
 you switch it on in Enhancement settings.
 
-Neither applies when your [output mode](output-modes.html) is Instant, because no model
-runs at all in that mode. Clipboard context is used by Instant + Refine and Enhanced.
-Screen context is used only by Enhanced: Instant + Refine has already pasted by the time
-the screen could be read.
+Instant skips enhancement context. Enhanced and Instant + Refine can use clipboard context. To include screen text during background refinement, enable both **Screen Context** and **Allow screen context in Instant + Refine**. The second option is off by default.
 
 ![Context settings](img/contextual-awareness.png)
 
@@ -32,13 +29,7 @@ This is the broader of the two, and the one to think about before enabling. It r
 what is on screen rather than what you chose to share, which means it may include
 whatever else happens to be visible.
 
-**How it works:** when a recording starts in Enhanced, Zerm captures the screen, extracts
-text from the image, and includes that text in the prompt. What is sent to the model is
-text, not the image. Zerm waits at most a second for it, so a slow capture never holds
-up your text.
-
-**What is kept:** nothing. The extracted text is held only for the duration of the
-enhancement and then cleared. It is not written to disk and not saved to history.
+Zerm starts screen capture when recording begins if the chosen mode allows it. It extracts text from the image and includes available text in the enhancement request. A cloud provider can receive that text, including private information visible on screen.
 
 **Permission:** requires Screen Recording. macOS often needs Zerm fully quit and
 reopened before a fresh grant takes effect — see [permissions](permissions.html).
@@ -71,5 +62,4 @@ and it has no permission or switch of its own.
 
 ## Turning it all off
 
-Set the output mode to **Instant**. No context is gathered, no model is called, and the
-transcript goes straight to your cursor.
+Set the output mode to **Instant**. This skips AI enhancement. Your selected speech model still processes the audio. Choose a local speech model to keep transcription on your Mac.

@@ -36,7 +36,7 @@ struct TranscriptionDetailView: View {
                                 .font(.system(size: 14))
                                 .frame(minHeight: 120)
                                 .padding(8)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(.thinMaterial))
+                                .zermSurface(cornerRadius: 12)
                             HStack {
                                 Button("Save") {
                                     transcription.text = editedText
@@ -49,7 +49,7 @@ struct TranscriptionDetailView: View {
                                     )
                                     isEditing = false
                                 }
-                                .buttonStyle(.borderedProminent)
+                                .zermProminentButton()
                                 .controlSize(.small)
                                 Button("Cancel") { isEditing = false }
                                     .controlSize(.small)
@@ -299,19 +299,7 @@ private struct MessageBubble: View {
                         .padding(.vertical, 10)
                 }
                 .frame(maxHeight: 350)
-                .background {
-                    if isEnhanced {
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .fill(Color.accentColor.opacity(0.2))
-                    } else {
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .fill(.thinMaterial)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.5)
-                            )
-                    }
-                }
+                .zermSurface(cornerRadius: 18, isSelected: isEnhanced)
                 .overlay(alignment: .bottomTrailing) {
                     CopyIconButton(textToCopy: text)
                         .padding(8)

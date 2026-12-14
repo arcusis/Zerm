@@ -107,7 +107,7 @@ class Recorder: NSObject, ObservableObject {
 
     func startRecording(toOutputFile url: URL, completion: @escaping (Result<Void, Error>) -> Void) {
         let currentDeviceID = deviceManager.getCurrentDevice()
-        logger.notice("startRecording called – deviceID=\(currentDeviceID, privacy: .public), file=\(url.lastPathComponent, privacy: .public)")
+        logger.notice("startRecording called – deviceID=\(currentDeviceID, privacy: .public)")
         deviceManager.isRecordingActive = true
 
         let lastDeviceID = UserDefaults.standard.string(forKey: "lastUsedMicrophoneDeviceID")
@@ -118,8 +118,7 @@ class Recorder: NSObject, ObservableObject {
         }
         UserDefaults.standard.set(String(currentDeviceID), forKey: "lastUsedMicrophoneDeviceID")
 
-        let resolvedName = deviceManager.availableDevices.first(where: { $0.id == currentDeviceID })?.name ?? "unknown"
-        DebugLogger.shared.log("Recorder", "start requested: device=\(currentDeviceID) (\(resolvedName)) mode=\(deviceManager.inputMode.rawValue) file=\(url.lastPathComponent)")
+        DebugLogger.shared.log("Recorder", "start requested: device=\(currentDeviceID) mode=\(deviceManager.inputMode.rawValue)")
         if currentDeviceID == 0 {
             DebugLogger.shared.log("Recorder", "no input device resolved (deviceID=0, mode=\(deviceManager.inputMode.rawValue))")
         }

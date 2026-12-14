@@ -69,6 +69,12 @@ enum EnhancementLanguageGuard {
         for script in Script.allCases {
             let inputRatio = originalLetters.ratio(script)
             let outputRatio = enhancedLetters.ratio(script)
+            // A short name can be the only use of a script in a long sentence.
+            // Ratios alone missed "דנה" being transliterated to "Danna".
+            if script != .other, originalLetters.counts[script, default: 0] >= 2,
+               enhancedLetters.counts[script, default: 0] == 0 {
+                return false
+            }
             // A script the speaker barely used must not appear as a real share of the output.
             if inputRatio < 0.05 && outputRatio >= 0.08 {
                 return false

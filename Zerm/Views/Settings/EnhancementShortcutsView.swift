@@ -58,7 +58,7 @@ struct EnhancementShortcutsView: View {
                 Spacer()
                 Button("Restore Defaults") {
                     KeyboardShortcuts.setShortcut(
-                        KeyboardShortcuts.Name.toggleEnhancement.defaultShortcut,
+                        KeyboardShortcuts.Name.toggleEnhancement.initialShortcut,
                         for: .toggleEnhancement
                     )
                     shortcutRefresh += 1

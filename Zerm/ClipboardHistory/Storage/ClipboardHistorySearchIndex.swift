@@ -1,6 +1,7 @@
 import Foundation
 
 struct ClipboardHistorySearchIndex: Codable {
+    var metadataDigest: Data?
     private var documents: [UUID: Document] = [:]
     private var payloadTextVersion: Int? = 2
     var includesFullText: Bool { payloadTextVersion == 2 }

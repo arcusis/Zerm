@@ -26,6 +26,7 @@ build/
 .local-build/
 .test-build/
 .ci-packages/
+.ci-derived/
 
 # Carthage / Accio (unused, kept for safety)
 Carthage/Build/

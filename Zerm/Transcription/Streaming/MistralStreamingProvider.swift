@@ -31,7 +31,7 @@ final class MistralStreamingProvider: StreamingTranscriptionProvider {
         startEventForwarding()
 
         do {
-            try await client.connect(apiKey: apiKey, model: "voxtral-mini-transcribe-realtime-2602", language: language)
+            try await client.connect(apiKey: apiKey, model: "voxtral-mini-transcribe-realtime-3-0", language: language)
         } catch {
             // Clean up forwarding task on connection failure
             forwardingTask?.cancel()

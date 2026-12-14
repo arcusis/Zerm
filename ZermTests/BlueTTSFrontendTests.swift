@@ -139,7 +139,7 @@ struct BlueTTSFrontendTests {
         }
     }
 
-    private static func createEspeakArchive(from directory: URL, at archive: URL) throws {
+    @MainActor private static func createEspeakArchive(from directory: URL, at archive: URL) throws {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/tar")
         process.arguments = ["-c", "-j", "-f", archive.path, "-C", directory.path, EspeakDataSupport.directoryName]

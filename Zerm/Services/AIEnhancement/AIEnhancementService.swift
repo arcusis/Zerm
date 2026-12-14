@@ -236,16 +236,17 @@ class AIEnhancementService: ObservableObject {
     }
 
     /// The provider a dictation with these overrides would use, for deciding what to prewarm.
-    func resolvedProvider(for overrides: EnhancementOverrides) -> AIProvider {
+    func localPackageToWarm(for overrides: EnhancementOverrides) -> LocalLLMPackage? {
         guard let prompt = EnhancementRequestBuilder.resolvePrompt(overrides.promptID ?? selectedPromptId, in: allPrompts) else {
-            return aiService.selectedProvider
+            return nil
         }
-        return EnhancementRequestBuilder.resolveProviderAndModel(
+        let (provider, model) = EnhancementRequestBuilder.resolveProviderAndModel(
             overrides: overrides,
             prompt: prompt,
             globalProvider: aiService.selectedProvider,
             modelForProvider: aiService.model(for:)
-        ).0
+        )
+        return provider == .localLLM ? LocalLLMModelManager.enhancementPackage(named: model) : nil
     }
 
     /// Text visible in the frontmost window, or nil without Screen Recording permission.

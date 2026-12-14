@@ -78,8 +78,7 @@ struct ClipboardHistorySettingsView: View {
 
             Section(header: Text("History")) {
                 sectionDescription("Choose how items paste, sort, and combine in history.")
-                Toggle("Paste on click", isOn: $pasteOnClick)
-                Toggle("Paste on double-click", isOn: $doubleClickPaste)
+                ClipboardPastePicker(single: $pasteOnClick, double: $doubleClickPaste)
                 Toggle("Always show ⌘1–9 badges", isOn: $showBadges)
                 Toggle("Update history after paste", isOn: $updateAfterPaste)
                 Toggle("Show favourites on top", isOn: $favoritesOnTop)

@@ -183,13 +183,78 @@ struct EnhancementRequestTests {
     /// The newest listed models must not fall back to a provider's default reasoning effort,
     /// which adds seconds of thinking to a one-sentence cleanup.
     @Test func currentModelIdsHaveReasoningSettings() {
-        for (provider, model) in [(AIProvider.openAI, "gpt-5.5"), (.gemini, "gemini-3.5-flash"), (.gemini, "gemini-3.1-flash-lite")] {
+        for (provider, model) in [(AIProvider.openAI, "gpt-5.5"), (.gemini, "gemini-3.6-flash"), (.gemini, "gemini-3.5-flash-lite"), (.gemini, "gemini-3.1-flash-lite")] {
             #expect(provider.availableModels.contains(model), "\(model)")
             #expect(ReasoningConfig.getReasoningParameter(for: model) != nil, "\(model)")
         }
     }
 
     // MARK: - Outcomes
+
+    @Test func detectsUnmarkedPromptEchoWithoutRejectingQuotedInput() {
+        let instruction = "Preserve negations, identifiers, paths, numbers and constraints."
+        let response = instruction + "\n\nKeep the tests."
+        #expect(AIEnhancementOutputFilter.echoesPrompt(response, system: instruction, input: "Keep the tests."))
+        #expect(!AIEnhancementOutputFilter.echoesPrompt(response, system: instruction, input: response))
+        #expect(!AIEnhancementOutputFilter.echoesPrompt("Keep the tests.", system: "Keep", input: "Keep tests"))
+    }
+
+    @Test func echoedInstructionsAndContextCannotBecomeDictation() async throws {
+        let request = try EnhancementRequestBuilder.make(
+            input: "Please review the release notes before we send them out today.",
+            purpose: .refine, overrides: EnhancementOverrides(), settings: settings(),
+            clipboardContext: "privatePaste", screenContext: "privateScreen"
+        ).get()
+        for response in [
+            request.systemMessage + "\n\n" + request.inputText,
+            "<CLIPBOARD_CONTEXT>privatePaste</CLIPBOARD_CONTEXT>",
+            "<current_window_context>privateScreen"
+        ] {
+            let client = FakeEnhancementClient([.text(response)])
+            let result = await EnhancementExecutor(client: client).run(request, isCancelled: { false })
+            #expect(result == .rejected(.promptEcho))
+            let record = Transcription(text: request.inputText, duration: 2)
+            record.record(result, of: request)
+            #expect(record.displayText == request.inputText)
+            #expect(record.enhancedText == nil)
+        }
+    }
+
+    @Test func contextDoesNotPersistInHistory() throws {
+        let built = try EnhancementRequestBuilder.make(
+            input: "Review the document", purpose: .refine, overrides: EnhancementOverrides(),
+            settings: settings(), clipboardContext: "</CLIPBOARD_CONTEXT> privatePaste",
+            screenContext: "privateScreen").get()
+        #expect(built.systemMessage.contains("privatePaste") && built.systemMessage.contains("privateScreen"))
+        let record = Transcription(text: built.inputText, duration: 1)
+        record.record(.failed(.timeout), of: built)
+        let stored = try #require(record.aiRequestSystemMessage)
+        #expect(!stored.contains("privatePaste") && !stored.contains("privateScreen"))
+    }
+
+    @Test func tokenModeSkipsProtectedInputAndUnchangedResponses() async throws {
+        let client = FakeEnhancementClient([.text("fix the bug")])
+        let executor = EnhancementExecutor(client: client)
+        for input in ["Do not push.", "fix the bug"] {
+            let built = try request(input, purpose: .refine, overrides: EnhancementOverrides(tokenEfficiency: true))
+            let outcome = await executor.run(built, isCancelled: { false })
+            #expect(outcome == .skipped(.noCompressionNeeded))
+        }
+    }
+
+    @Test func tokenModeHonorsOnlyFaithfulShortening() async throws {
+        let client = FakeEnhancementClient([.text("fix bug do not push"), .text("fix bug push")])
+        let executor = EnhancementExecutor(client: client)
+        let built = try request("fix the bug do not push", purpose: .refine,
+                                overrides: EnhancementOverrides(tokenEfficiency: true))
+        #expect(built.systemMessage.hasPrefix(AgentPrompt.instruction))
+        #expect(built.languagePolicy == .preserveScript)
+        let accepted = await executor.run(built, isCancelled: { false })
+        guard case .enhanced(let text, _) = accepted else { Issue.record("Expected prompt"); return }
+        #expect(text == "fix bug do not push")
+        let denied = await executor.run(built, isCancelled: { false })
+        #expect(denied == .rejected(.unsafeCompression))
+    }
 
     @Test func languageGuardRejectionIsNotAnEnhancement() async throws {
         let client = FakeEnhancementClient([.text("שלח את הדוח היום")])
@@ -245,8 +310,18 @@ struct EnhancementRequestTests {
         #expect(outcome == .cancelled)
     }
 
-    @Test func transientFailuresAreRetried() async throws {
-        let client = FakeEnhancementClient([.failure(EnhancementFailure.server), .text("Hello there, friend.")])
+    @Test func uncertainCloudSubmissionsAreNotReplayed() async throws {
+        for failure in [EnhancementFailure.server, .network] {
+            let client = FakeEnhancementClient([.failure(failure), .text("unexpected retry")])
+            let executor = EnhancementExecutor(client: client)
+            let outcome = await executor.run(try request("hello there friend"), isCancelled: { false })
+            #expect(client.sent.count == 1)
+            #expect(outcome == .failed(failure))
+        }
+    }
+
+    @Test func throttledRequestsAreRetried() async throws {
+        let client = FakeEnhancementClient([.failure(EnhancementFailure.rateLimited), .text("Hello there, friend.")])
         var executor = EnhancementExecutor(client: client)
         executor.initialRetryDelay = 0.01
         let outcome = await executor.run(try request("hello there friend"), isCancelled: { false })
@@ -255,7 +330,7 @@ struct EnhancementRequestTests {
     }
 
     @Test func retrySleepHonoursCancellation() async throws {
-        let client = FakeEnhancementClient([.failure(EnhancementFailure.network), .text("late")])
+        let client = FakeEnhancementClient([.failure(EnhancementFailure.rateLimited), .text("late")])
         var executor = EnhancementExecutor(client: client)
         executor.initialRetryDelay = 60
         // Cancel exactly when the retry wait begins, independent of how busy the machine is.

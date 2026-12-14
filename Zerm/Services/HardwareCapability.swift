@@ -224,7 +224,8 @@ enum HardwareCapability {
         let runnable = models
             .compactMap { $0 as? any LocalTranscriptionModel }
             .filter { model in
-                guard canRun(model, on: profile) else { return false }
+                // Keep unrated releases selectable without making them automatic recommendations.
+                guard model.accuracy > 0, canRun(model, on: profile) else { return false }
                 if case .good = fit(forEstimatedRAMGB: model.estimatedRAMGB, physicalMemoryGB: profile.physicalMemoryGB) {
                     return true
                 }

@@ -1,23 +1,8 @@
 name: Release
 
-# Native macOS release workflow.
-#
-# Current status: MANUAL
-#   The exact DMG and Sparkle ZIP assets are produced on the release Mac by
-#   scripts/release.sh (Developer ID signing + notarization + stapling) and
-#   uploaded together to GitHub Releases. See BUILDING.md.
-#   "Building a Release".
-#
-# Future: automate with a self-hosted macOS runner or GitHub's macos-latest
-#   (requires exporting the Developer ID certificate and notary API key as
-#   repository secrets).
-#
-# Windows / Linux: Zerm is a native macOS Swift app (AppKit + SwiftUI).
-#   There is no Windows or Linux build. The archived Tauri prototype that
-#   previously built cross-platform installers is no longer maintained.
-
+# Maintainers sign and notarize both assets on macOS. See BUILDING.md.
+# Validate drafts by tag and published releases on the released event.
 on:
-  # Manual trigger only — for running any future automated steps
   workflow_dispatch:
     inputs:
       tag:
@@ -25,35 +10,27 @@ on:
         required: true
         type: string
 
-  # Keep the published changelog in step with GitHub Releases.
-  #
-  # Only `released`. Publishing a release fires `published` AND `released`, and
-  # every asset upload fires `edited`, so the old four-type list ran this whole
-  # workflow three times per release and raced three identical changelog branches
-  # against each other. `deleted` was pointless here: the regenerated changelog
-  # reads the releases list, which a deletion also changes, but a deleted release
-  # cannot be validated by the tag job below.
   release:
     types: [released]
 
 permissions:
-  contents: write
-  # createCommitOnBranch needs contents; opening the changelog PR needs this.
-  # Without it `gh pr create` fails with "Resource not accessible by integration".
-  pull-requests: write
+  contents: read
 
 jobs:
   validate-release:
     name: Validate release tag and assets
     runs-on: ubuntu-latest
+    # A draft release and its assets are visible only to tokens with write access.
+    permissions:
+      contents: write
     env:
       RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.event.release.tag_name }}
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Tags are not fetched by the default shallow checkout, so `git rev-parse`
-          # below reported every tag as missing — including ones that plainly exist.
+          # Manual validation can target an older release tag.
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Verify tag exists
         run: |
@@ -65,7 +42,7 @@ jobs:
             exit 1
           }
           if git rev-parse --verify "refs/tags/${TAG}^{commit}" >/dev/null 2>&1; then
-            echo "Tag $TAG exists — release is valid"
+            echo "Found release tag $TAG"
           else
             echo "Tag $TAG not found. Create the tag first:"
             echo "  git tag $TAG && git push origin $TAG"
@@ -114,8 +91,9 @@ jobs:
       - name: Validate tagged appcast contract
         run: |
           set -euo pipefail
-          git show "${RELEASE_TAG}:docs/appcast.xml" > "$RUNNER_TEMP/zerm-appcast.xml"
-          git show "${RELEASE_TAG}:Zerm.xcodeproj/project.pbxproj" > "$RUNNER_TEMP/zerm-project.pbxproj"
+          git show "refs/tags/$RELEASE_TAG:Zerm/Info.plist" > "$RUNNER_TEMP/zerm-info.plist"
+          git show "refs/tags/$RELEASE_TAG:docs/appcast.xml" > "$RUNNER_TEMP/zerm-appcast.xml"
+          git show "refs/tags/${RELEASE_TAG}:Zerm.xcodeproj/project.pbxproj" > "$RUNNER_TEMP/zerm-project.pbxproj"
 
           python3 - <<'PY'
           import os
@@ -138,15 +116,16 @@ jobs:
           title = (item.findtext("title") or "").strip()
           bundle_version = (item.findtext(f"{{{sparkle}}}shortVersionString") or "").strip()
           build_version = (item.findtext(f"{{{sparkle}}}version") or "").strip()
-          enclosure = item.find("enclosure")
+          enclosures = item.findall("enclosure")
+          if len(enclosures) != 1:
+              raise SystemExit("expected exactly one Sparkle enclosure")
+          enclosure = enclosures[0]
           if title != label:
               raise SystemExit(f"appcast title {title!r} does not match release label {label!r}")
           if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", bundle_version):
               raise SystemExit(f"appcast bundle version is not Apple Major.Minor.Patch: {bundle_version!r}")
           if not re.fullmatch(r"[1-9][0-9]*", build_version):
               raise SystemExit(f"appcast build version is not a positive integer: {build_version!r}")
-          if enclosure is None:
-              raise SystemExit("appcast item has no enclosure")
           expected_url = f"https://github.com/arcusis/Zerm/releases/download/{tag}/{expected_zip}"
           if enclosure.get("url") != expected_url:
               raise SystemExit(f"appcast enclosure URL {enclosure.get('url')!r} does not match {expected_url!r}")
@@ -181,7 +160,7 @@ jobs:
           print(f"Validated {tag}: release label {label}, bundle {bundle_version}, build {build_version}")
           PY
 
-      - name: Validate Sparkle ZIP identity
+      - name: Verify Sparkle ZIP signature, length and bundle identity
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -194,20 +173,46 @@ jobs:
           python3 - <<'PY'
           import os
           import pathlib
+          import base64
           import plistlib
+          import subprocess
+          import xml.etree.ElementTree as ET
           import zipfile
 
           archive = pathlib.Path(os.environ["RUNNER_TEMP"]) / "zerm-release" / os.environ["EXPECTED_ZIP"]
+          # Verify the downloaded bytes before parsing the archive. Trust the
+          # key from the tagged project, never a key supplied only by the ZIP.
+          temp = pathlib.Path(os.environ["RUNNER_TEMP"])
+          enclosure = ET.parse(temp / "zerm-appcast.xml").find("./channel/item/enclosure")
+          if enclosure.get("length") != str(archive.stat().st_size):
+              raise SystemExit("Sparkle ZIP size differs from the appcast")
+          sparkle = "http://www.andymatuschak.org/xml-namespaces/sparkle"
+          signature = base64.b64decode(enclosure.attrib[f"{{{sparkle}}}edSignature"], validate=True)
+          public_key = plistlib.loads((temp / "zerm-info.plist").read_bytes())["SUPublicEDKey"]
+          raw_key = base64.b64decode(public_key, validate=True)
+          if len(raw_key) != 32 or len(signature) != 64:
+              raise SystemExit("Invalid Ed25519 key or signature length")
+          # Wrap the raw Ed25519 key as SubjectPublicKeyInfo for OpenSSL.
+          key_file = temp / "sparkle-key.der"
+          key_file.write_bytes(bytes.fromhex("302a300506032b6570032100") + raw_key)
+          sig_file = temp / "sparkle.sig"
+          sig_file.write_bytes(signature)
+          subprocess.run([
+              "openssl", "pkeyutl", "-verify", "-pubin", "-keyform", "DER",
+              "-inkey", key_file, "-rawin", "-in", archive, "-sigfile", sig_file,
+          ], check=True)
+
           with zipfile.ZipFile(archive) as release_zip:
               plist_entries = [
                   name for name in release_zip.namelist()
-                  if name.endswith("Zerm.app/Contents/Info.plist")
+                  if name == "Zerm.app/Contents/Info.plist"
               ]
               if len(plist_entries) != 1:
                   raise SystemExit(f"expected one Zerm.app Info.plist, found {len(plist_entries)}")
               info = plistlib.loads(release_zip.read(plist_entries[0]))
 
           expected = {
+              "SUPublicEDKey": public_key,
               "CFBundleIdentifier": "com.arcusis.zerm",
               "CFBundleShortVersionString": os.environ["APPCAST_BUNDLE_VERSION"],
               "CFBundleVersion": os.environ["APPCAST_BUILD_VERSION"],
@@ -220,41 +225,27 @@ jobs:
           PY
 
   publish-changelog:
-    name: Regenerate site changelog
+    name: Check published changelog
+    if: github.event_name == 'release'
     needs: validate-release
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: Production
+          persist-credentials: false
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22"
+          node-version: "24"
 
       - name: Regenerate derived pages
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/build-site.mjs
 
-      # This job cannot publish the changelog itself, and pretending otherwise is
-      # what made it useless for so long. The history:
-      #
-      #   1. It committed as github-actions[bot] and pushed to Production. The
-      #      "Require signed commits" ruleset covers ~ALL branches with no bypass
-      #      actors, so the push was rejected — every release, silently, which is
-      #      how the site changelog got stuck at 2.6.1 while 2.7.0 shipped.
-      #   2. Creating the commit via GraphQL createCommitOnBranch fixed the signing
-      #      (GitHub signs those server-side) and that part does work.
-      #   3. But Production takes changes by pull request only, and the org forbids
-      #      GitHub Actions from creating pull requests:
-      #        "GitHub Actions is not permitted to create or approve pull requests"
-      #      That is an org-wide security policy. Loosening it for a changelog is a
-      #      bad trade, so this job no longer tries.
-      #
-      # Instead it reports drift and fails loudly. Regenerating is a one-liner a
-      # maintainer runs with their own credentials, and `make release` does it as
-      # part of cutting a release.
+      # Production requires a reviewed pull request. Report drift without
+      # granting the workflow permission to modify the branch.
       - name: Check the site is in step with published releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -271,7 +262,7 @@ jobs:
           git diff --name-only -- docs/ | sed 's/^/  /'
           echo ""
           echo "Regenerate and open a PR:"
-          echo "  node scripts/build-site.mjs && git add docs/ && git commit -m 'Regenerate site changelog from releases'"
+          echo "  node scripts/build-site.mjs && git diff -- docs/"
           echo ""
           echo "Diff of what would change:"
           git --no-pager diff --stat -- docs/

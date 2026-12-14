@@ -87,7 +87,7 @@ struct DictationSessionConfiguration {
     let globalTextCleanup: TextCleanupPreferences
     /// Captured at start only when clipboard context is on; never written to disk.
     let clipboardContext: String?
-    /// On-screen text, captured in the background at start for Enhanced output only.
+    /// On-screen text, captured in the background at start for opted-in AI output.
     let screenContext: Task<String?, Never>?
     let explicitOutputMode: DictationOutputMode?
     let explicitPromptID: UUID?
@@ -113,7 +113,8 @@ struct DictationSessionConfiguration {
         return EnhancementOverrides(
             promptID: explicitPromptID ?? powerMode?.selectedPrompt.flatMap(UUID.init(uuidString:)),
             provider: provider,
-            model: provider == nil ? nil : powerMode?.selectedAIModel
+            model: provider == nil ? nil : powerMode?.selectedAIModel,
+            tokenEfficiency: powerMode?.tokenEfficiency == true
         )
     }
 

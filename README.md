@@ -30,12 +30,8 @@ Zerm is based on the open-source project
 the native macOS app architecture, dictation workflow, transcription pipeline,
 Power Mode concept, model management, and many supporting services.
 
-This repository is not trying to hide that lineage. Zerm is a modified GPLv3
-derivative adapted for Arcusis branding, product direction, and ongoing
-development. We keep the GPLv3 license, preserve attribution, and link back to
-the upstream project so users and contributors can inspect the original work.
-
-Additional attribution details are kept in [NOTICE](./NOTICE).
+Zerm is a modified GPLv3 derivative of VoiceInk. See [NOTICE](./NOTICE)
+for upstream credits and third-party licenses.
 
 ## Contents
 
@@ -51,28 +47,53 @@ Additional attribution details are kept in [NOTICE](./NOTICE).
 
 ## Features
 
-Zerm is built around **three on-device AI models** the app downloads and manages for you — speech-to-text, text-to-speech, and a small agentic LLM — so the core experience is fast, private, and works offline. Cloud providers remain available for every task as an option.
+Choose a model for each task. After downloading the required models, you can dictate, transcribe files, and read text aloud on your Mac. You can also configure cloud providers separately for each task.
 
-| Model | Job | Engine |
+| Task | Local model examples | Runtime |
 | --- | --- | --- |
-| 🎙️ Parakeet / Whisper | Speech-to-Text (dictation, file transcription) | FluidAudio / `whisper.cpp` |
-| 🔊 Kokoro | Text-to-Speech (Read Aloud) | `sherpa-onnx` |
-| 🧠 Gemma | Agentic layer (smart reading + enhancement) | `llama.cpp` |
+| Dictation and file transcription | Parakeet, Whisper | FluidAudio, `whisper.cpp` |
+| Read Aloud | Kokoro | `sherpa-onnx` |
+| Text refinement and Smart Reading | Gemma, Qwen | `llama.cpp` |
 
-- **Fast dictation workflow** — global shortcut, push-to-talk recording, auto-stop, and auto-paste at the cursor.
-- **Read Aloud** — select text anywhere, press a shortcut, and Zerm reads it in a natural voice (local Kokoro or cloud).
-- **Smart Reading** — text is cleaned (acronyms, URLs, code, emoji, tables) and optionally rewritten by the on-device LLM so it sounds human, not robotic.
-- **AI enhancement** — one Output setting (Instant, Instant + Refine, or Enhanced) decides whether text is cleaned up by the local model (no API key) or a cloud provider; skipped or failed enhancements are reported, never silent.
-- **Transcribe File** — drop in audio or video for a full transcript with speaker identification, renameable speakers, and TXT, Markdown, SRT, WebVTT, or JSON export.
-- **Power Mode** — per-app and per-website model, language, output, prompt, and text settings that inherit your global settings unless you override them.
-- **Local + cloud everywhere** — Parakeet, Whisper (including ivrit.ai Hebrew models), and Apple Speech locally, with hardware-based recommendations; eleven cloud speech providers; Kokoro for TTS; Gemma/Ollama for the LLM — plus cloud providers you explicitly configure.
-- **Personal dictionary**, **history**, and a **dashboard** that follows the range you pick.
-- **English and Hebrew** throughout the interface.
-- **Explicit macOS permissions flow** for microphone, Accessibility, and screen context.
+- **Dictation** — hold a shortcut to record, or use automatic stop. Paste the transcript at the cursor.
+- **Output timing** — Instant pastes the transcript immediately. Instant + Refine edits it in place when the destination supports it. Enhanced waits for the result before pasting.
+- **Read Aloud** — select text and press a shortcut to listen. Smart Reading can simplify URLs, tables, and code for speech.
+- **File transcription** — label and rename speakers, then export TXT, Markdown, SRT, WebVTT, or JSON.
+- **Power Modes** — override the model, language, output timing, or prompt for specific apps and websites.
+- **Clipboard History** — search saved items, filter by source app, and copy or paste an earlier item.
+- **Vocabulary** — save preferred spellings and define explicit word replacements.
+- **Interface languages** — English and Hebrew.
 
 User documentation lives on the [website](https://zerem.arcusis.com/docs/).
 
 See the [project wiki](https://github.com/arcusis/Zerm/wiki) for architecture and subsystem docs.
+
+### Dictation for coding agents
+
+In Enhancement, choose **Instant** and enable **Refine after pasting** to paste immediately and let AI edit in place. If Zerm cannot safely edit the original field, check History for the refinement. Choose **Enhanced** to wait for one final paste.
+
+In Power Modes, use the pencil to edit a mode and turn on **Token efficiency**. Local rules trim spoken introductions before paste. With AI enabled, Zerm also asks for a shorter instruction and rejects rewrites that fail its preservation checks. Review commands before sending. Use Vocabulary for preferred spellings and word replacements for explicit aliases.
+
+### Local Power Mode access
+
+Enable **Power Modes → … → Local agent access** only if you trust other processes in your login session. While enabled, they can read mode summaries, app identifiers, website rules, installed enhancement models and global output timing. Each write requires approval in Zerm. The interface excludes transcripts, prompts and credentials.
+
+With Zerm running, use the Swift command line tool from this checkout.
+
+```sh
+scripts/zermctl.swift
+scripts/zermctl.swift '{"action":"create","name":"Code agent","apps":["com.example.Editor"],"output":"instantRefine","tokenEfficiency":true}'
+```
+
+Replace the example bundle identifier with your editor’s. To change a mode, send `"action":"update"`, the `id` from the list, and only the fields to change. Supported fields are `name`, `enabled`, `apps` (replaces the entire app list), `output` (`instant`, `instantRefine`, or `enhanced`), `tokenEfficiency`, and `localModel` (an installed model display name).
+
+For individual assignments use `addApps`, `removeApps`, `addWebsites`, and `removeWebsites` with arrays of bundle identifiers or website rules. Use the mode UUID returned by the list. For example, this request adds one editor and one site while retaining the other assignments.
+
+```json
+{"action":"update","id":"<mode UUID>","addApps":["com.example.Editor"],"addWebsites":["github.com/arcusis"]}
+```
+
+Use a hostname with an optional port and path. Website rules include subdomains and child paths. URLs with credentials, query strings or fragments are excluded from the bridge. Missing removals, duplicate assignments and conflicting edits reject the entire change. Review the previous and proposed settings in Zerem before applying.
 
 ## Install
 
@@ -80,41 +101,22 @@ Download the latest macOS build from the
 [Releases](https://github.com/arcusis/Zerm/releases) page or the
 [project website](https://zerem.arcusis.com/).
 
-Zerm is currently focused on macOS.
-
 ## Requirements
 
-- macOS 14.4 or later
+- Apple silicon Mac running macOS 14.4 or later
 - Microphone permission
 - Accessibility permission for auto-paste and global insertion workflows
 - Screen Recording permission only when screen/context-aware features are enabled
 
 ## Build From Source
 
-The Xcode project lives at the repository root (`Zerm.xcodeproj`).
-
-Prerequisites:
-
-- Xcode 16 or newer
-- macOS 14.4 or newer
-- Swift Package Manager dependencies resolved by Xcode
-
-Build from the command line:
+On an Apple silicon Mac with Xcode and Git installed, build a development copy from the repository root.
 
 ```sh
-xcodebuild \
-  -project Zerm.xcodeproj \
-  -scheme Zerm \
-  -configuration Debug \
-  CODE_SIGNING_ALLOWED=NO \
-  build
+make dev-app
 ```
 
-Or use the Makefile to build, sign ad-hoc, and install to `/Applications`:
-
-```sh
-make install
-```
+The Makefile prepares the native dependencies and creates `.dev-build/Zerm Dev.app` with a separate bundle identifier. Run `make test` for the unit suite. Use `make install` only when you intend to replace `/Applications/Zerm.app`.
 
 For detailed local build notes, see [BUILDING.md](./BUILDING.md).
 
@@ -150,7 +152,7 @@ for project notes on runtime privacy behavior.
 
 ## Contributing
 
-Issues and pull requests are welcome when they are aligned with the macOS app.
+Please [report bugs and suggest improvements](https://github.com/arcusis/Zerm/issues/new/choose). Maintainers use pull requests for review. See [Contributing](CONTRIBUTING.md) for project policy and local verification.
 
 Before opening a PR:
 

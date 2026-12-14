@@ -46,6 +46,49 @@ struct FileTranscriptStore: Sendable {
         return try? JSONDecoder().decode(FileTranscript.self, from: data)
     }
 
+    func pendingURL(_ id: UUID) -> URL {
+        directory.appendingPathComponent("\(id.uuidString).pending-import")
+    }
+
+    /// Cleanup owns only files beneath Recordings. Never follow an imported row's
+    /// absolute URL outside this directory, or remove a directory recursively.
+    func removeFiles(id: UUID, audio: String?) throws {
+        var files = [pendingURL(id), url(for: id)]
+        if let audio, let file = URL(string: audio), file.isFileURL,
+           file.deletingLastPathComponent().standardizedFileURL.path == directory.standardizedFileURL.path,
+           file.pathExtension.lowercased() == "wav" {
+            files.append(file)
+        }
+        for file in files {
+            do {
+                let properties = try file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+                guard properties.isRegularFile == true, properties.isSymbolicLink != true else { continue }
+                try FileManager.default.removeItem(at: file)
+            } catch CocoaError.fileNoSuchFile { continue }
+            catch CocoaError.fileReadNoSuchFile { continue }
+        }
+    }
+
+    /// Keep the files until the database transaction commits. Callers must not
+    /// announce deletion on failure. Remaining files can be swept after the grace period.
+    func deleteHistory(_ rows: [Transcription], in context: ModelContext, save: () throws -> Void) throws {
+        guard !rows.isEmpty else { return }
+        let entries = rows.map { ($0.id, $0.audioFileURL) }
+        // An already committed import must never be resurrected by its stale marker.
+        for (id, _) in entries where FileManager.default.fileExists(atPath: pendingURL(id).path) {
+            try FileManager.default.removeItem(at: pendingURL(id))
+        }
+        // Avoid rolling back unrelated edits if deletion cannot be committed.
+        if context.hasChanges { try context.save() }
+        for row in rows { context.delete(row) }
+        do { try save() }
+        catch {
+            context.rollback()
+            throw error
+        }
+        for (id, audio) in entries { try removeFiles(id: id, audio: audio) }
+    }
+
     func remove(_ transcriptionID: UUID) {
         let url = url(for: transcriptionID)
         guard FileManager.default.fileExists(atPath: url.path) else { return }
@@ -73,12 +116,64 @@ struct FileTranscriptionHistory {
     func save(_ transcript: FileTranscript, audio: URL, transcriptionDuration: TimeInterval) throws {
         let id = transcript.transcriptionID
         let audioDestination = store.audioURL(for: id)
-        try FileManager.default.createDirectory(at: store.directory, withIntermediateDirectories: true)
-        if FileManager.default.fileExists(atPath: audioDestination.path) {
-            try FileManager.default.removeItem(at: audioDestination)
+        let manager = FileManager.default
+        try manager.createDirectory(at: store.directory, withIntermediateDirectories: true)
+        guard !manager.fileExists(atPath: audioDestination.path),
+              !store.hasTranscript(for: id), try !hasRow(id: id) else {
+            throw CocoaError(.fileWriteFileExists)
         }
-        try FileManager.default.moveItem(at: audio, to: audioDestination)
+        // Publish the audio last. A complete pair can be replayed after process
+        // death, but an unrelated sidecar is never evidence of an unfinished import.
+        let marker = store.pendingURL(id)
+        try JSONEncoder().encode(transcriptionDuration).write(to: marker, options: .atomic)
+        do {
+            try store.save(transcript)
+            try manager.moveItem(at: audio, to: audioDestination)
+        } catch {
+            store.remove(id)
+            try? manager.removeItem(at: marker)
+            throw error
+        }
+        try commit(transcript, duration: transcriptionDuration)
+    }
 
+    private func hasRow(id: UUID) throws -> Bool {
+        var query = FetchDescriptor<Transcription>(predicate: #Predicate { $0.id == id })
+        query.fetchLimit = 1
+        return try !modelContext.fetch(query).isEmpty
+    }
+
+    func recoverInterruptedImports() throws {
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: store.directory.path) else { return }
+        let markers = try manager.contentsOfDirectory(at: store.directory, includingPropertiesForKeys: nil)
+        for marker in markers where marker.pathExtension == "pending-import" {
+            guard let id = UUID(uuidString: marker.deletingPathExtension().lastPathComponent),
+                  marker.lastPathComponent == store.pendingURL(id).lastPathComponent else { continue }
+            do {
+                if try hasRow(id: id) {
+                    try manager.removeItem(at: marker)
+                    continue
+                }
+                let audio = store.audioURL(for: id)
+                guard let transcript = store.load(id), transcript.transcriptionID == id,
+                      !transcript.isEmpty, manager.fileExists(atPath: audio.path),
+                      try audio.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+                    logger.error("Incomplete file import. Preserving available files for recovery.")
+                    continue
+                }
+                let duration = try JSONDecoder().decode(Double.self, from: Data(contentsOf: marker))
+                try commit(transcript, duration: duration)
+                logger.notice("Recovered interrupted file import.")
+            } catch {
+                logger.error("Could not reconcile pending file import. Will retry next launch.")
+            }
+        }
+    }
+
+    private func commit(_ transcript: FileTranscript, duration transcriptionDuration: TimeInterval) throws {
+        let id = transcript.transcriptionID
+        let audioDestination = store.audioURL(for: id)
         let transcription = Transcription(
             text: transcript.plainText,
             duration: transcript.duration,
@@ -89,21 +184,16 @@ struct FileTranscriptionHistory {
         )
         transcription.id = id
 
-        do {
-            try store.save(transcript)
-        } catch {
-            try? FileManager.default.removeItem(at: audioDestination)
-            throw error
-        }
         modelContext.insert(transcription)
         do {
             try modelContext.save()
         } catch {
             modelContext.delete(transcription)
-            store.remove(id)
-            try? FileManager.default.removeItem(at: audioDestination)
+            logger.error("File import database save failed. Keeping audio and transcript for recovery.")
             throw error
         }
+        do { try FileManager.default.removeItem(at: store.pendingURL(id)) }
+        catch { logger.error("Committed import marker will be reconciled on next launch.") }
         didSave(transcription)
     }
 

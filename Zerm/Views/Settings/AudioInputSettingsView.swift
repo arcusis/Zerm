@@ -375,7 +375,7 @@ struct InputModeCard: View {
                 Image(systemName: icon)
                     .font(.system(size: 28))
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(isSelected ? .blue : .secondary)
+                    .foregroundStyle(isSelected ? Color.accentColor : .secondary)
                 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(LocalizedStringKey(mode.rawValue))
@@ -406,7 +406,7 @@ struct DeviceSelectionCard: View {
             HStack {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(isSelected ? .blue : .secondary)
+                    .foregroundStyle(isSelected ? Color.accentColor : .secondary)
                     .font(.system(size: 18))
                 
                 Text(verbatim: name)
@@ -496,14 +496,14 @@ struct DevicePriorityCard: View {
                     HStack(spacing: 2) {
                         Button(action: onMoveUp) {
                             Image(systemName: "chevron.up")
-                                .foregroundStyle(canMoveUp ? .blue : .secondary.opacity(0.5))
+                                .foregroundStyle(canMoveUp ? Color.accentColor : .secondary.opacity(0.5))
                         }
                         .disabled(!canMoveUp)
                         .accessibilityLabel(Text(verbatim: moveUpAccessibilityLabel))
                         
                         Button(action: onMoveDown) {
                             Image(systemName: "chevron.down")
-                                .foregroundStyle(canMoveDown ? .blue : .secondary.opacity(0.5))
+                                .foregroundStyle(canMoveDown ? Color.accentColor : .secondary.opacity(0.5))
                         }
                         .disabled(!canMoveDown)
                         .accessibilityLabel(Text(verbatim: moveDownAccessibilityLabel))
@@ -514,7 +514,7 @@ struct DevicePriorityCard: View {
                 Button(action: onTogglePriority) {
                     Image(systemName: isPrioritized ? "minus.circle.fill" : "plus.circle.fill")
                         .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(isPrioritized ? .red : .blue)
+                        .foregroundStyle(isPrioritized ? .red : Color.accentColor)
                 }
                 .accessibilityLabel(Text(verbatim: togglePriorityAccessibilityLabel))
             }

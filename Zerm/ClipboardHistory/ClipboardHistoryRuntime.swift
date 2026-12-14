@@ -201,31 +201,37 @@ final class ClipboardHistoryRuntime {
         return true
     }
 
+    private func flushBeforeTermination() {
+        guard let store else { return }
+        let clearOnQuit = bool(ClipboardHistorySettings.Keys.clearOnQuit)
+        let keepFavorites = bool(ClipboardHistorySettings.Keys.keepFavoritesOnClear, defaultValue: true)
+        let keepTagged = bool(ClipboardHistorySettings.Keys.keepTaggedOnClear, defaultValue: true)
+        let finished = DispatchSemaphore(value: 0)
+        Task.detached {
+            defer { finished.signal() }
+            if clearOnQuit {
+                try? await store.clear(
+                    includingPinned: true,
+                    keepingFavorites: keepFavorites,
+                    keepingTagged: keepTagged
+                )
+            }
+            // Search and sort cache writes are debounced; persist the last ones before the process exits.
+            try? await store.flushPendingWrites()
+        }
+        finished.wait()
+    }
+
     func installLifecycleHooks() {
         guard !didInstallLifecycleHooks else { return }
         didInstallLifecycleHooks = true
-        let lifecycleDefaults = defaults
         notificationTokens.append(notificationCenter.addObserver(
             forName: NSApplication.willTerminateNotification,
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            guard let store = self?.store else { return }
-            let clearOnQuit = lifecycleDefaults.object(forKey: ClipboardHistorySettings.Keys.clearOnQuit) as? Bool ?? false
-            let finished = DispatchSemaphore(value: 0)
-            Task.detached {
-                if clearOnQuit {
-                    try? await store.clear(
-                        includingPinned: true,
-                        keepingFavorites: lifecycleDefaults.object(forKey: ClipboardHistorySettings.Keys.keepFavoritesOnClear) as? Bool ?? true,
-                        keepingTagged: lifecycleDefaults.object(forKey: ClipboardHistorySettings.Keys.keepTaggedOnClear) as? Bool ?? true
-                    )
-                }
-                // Index writes are debounced; persist the last ones before the process exits.
-                try? await store.flushPendingWrites()
-                finished.signal()
-            }
-            finished.wait()
+            // NotificationCenter delivers this observer on the main queue.
+            MainActor.assumeIsolated { self?.flushBeforeTermination() }
         })
         notificationTokens.append(lockNotificationCenter.addObserver(
             forName: Notification.Name("com.apple.screenIsLocked"),

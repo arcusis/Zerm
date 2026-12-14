@@ -7,52 +7,19 @@ assignees: Arcusis
 
 ---
 
-## 🐛 Bug Report
+## What happened?
 
-### **Describe the bug**
-A clear and concise description of what the bug is.
+Describe the expected and observed results. For dictation, compare History with the text inserted in the target app.
 
-### **To Reproduce**
-Describe how to reproduce the issue. 
+## Steps to reproduce
 
-### **Expected behavior**
-A clear and concise description of what you expected to happen.
+1.
 
-### **Screenshots**
-If applicable, add screenshots to help explain your problem.
+## Environment
 
-> **📋 IMPORTANT: System Information**
->
-> Copy the system information from Zerm's **Dashboard tab** (there's a copy button 📋 next to the "Feedback or Issues?" button) and paste it here. This includes all technical details needed for debugging.
+- Zerm version and build
+- macOS version and Mac chip
+- Model, language, output setting and Power Mode, if applicable
+- Target app and version, if applicable
 
-```
-Paste the copied system information here (includes Zerm version, macOS version, hardware specs, transcription settings, and all configuration details)
-```
-
-### **Logs and Error Messages**
-Include any error messages, logs, or crash reports (upload large crash files as attachments):
-
-```
-Paste error messages or logs here
-```
-
-### **Additional Context**
-- **Frequency**: [e.g., Happens every time, Intermittent, Only once]
-- **Impact**: [e.g., Prevents transcription, Affects accuracy, UI issue, Performance problem]
-- **Workarounds**: [Any temporary solutions you've found]
-- **Recent Changes**: [Any recent macOS updates, Zerm updates, or system changes]
-
-### **Zerm Debug Information**
-If possible, include:
-- Zerm app logs (found in Console.app under Zerm)
-- Any relevant entries from system logs
-- Screenshot of Zerm settings/preferences
-
----
-
-**Before submitting:**
-- [ ] I have checked existing issues to avoid duplicates
-- [ ] I have tried restarting Zerm and my Mac
-- [ ] I have included all relevant environment and configuration details
-
-Thank you for helping make Zerm better! 🙏
+Use synthetic examples. Remove private text, clipboard contents, local paths and credentials from any attachments or log excerpts.

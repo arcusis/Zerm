@@ -16,13 +16,13 @@ set -euo pipefail
 #                                        # validate + sign an existing Release app
 #   RELEASE_LABEL=1.2.8.2 RELEASE_TAG=v1.2.8.2 scripts/release.sh
 #                                        # GitHub label/tag independent of bundle version
-#   SKIP_NOTARIZE=1 scripts/release.sh   # dry run: build + sign only
+#   SKIP_NOTARIZE=1 scripts/release.sh   # package locally without notarization
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SIGN_IDENTITY="${SIGN_IDENTITY:-Developer ID Application: Arcusis LTD (F9Z784RA6D)}"
 TEAM_ID="${TEAM_ID:-F9Z784RA6D}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-zerm-notary}"
-DERIVED_DATA="$REPO_ROOT/.release-build"
+DERIVED_DATA="$REPO_ROOT/.release-build/packaging"
 WORK_DIR="$DERIVED_DATA/package"
 APP_PATH="$DERIVED_DATA/Build/Products/Release/Zerm.app"
 
@@ -160,6 +160,35 @@ if [ "${SKIP_NOTARIZE:-0}" != "1" ]; then
     fi
 fi
 
+# Use the notes for this label unless the maintainer supplied an override.
+if [ -z "${RELEASE_NOTES_HTML:-}" ]; then
+    RELEASE_NOTES_FILE="${RELEASE_NOTES_FILE:-$REPO_ROOT/release-notes/$RELEASE_LABEL.html}"
+    if [ ! -f "$RELEASE_NOTES_FILE" ]; then
+        echo "error: release notes not found at $RELEASE_NOTES_FILE" >&2
+        exit 1
+    fi
+    RELEASE_NOTES_HTML=$(cat "$RELEASE_NOTES_FILE")
+fi
+if [[ ! "$RELEASE_NOTES_HTML" =~ [^[:space:]] || "$RELEASE_NOTES_HTML" == *']]>'* ]]; then
+    echo "error: release notes must contain text and must not close the appcast CDATA section." >&2
+    exit 1
+fi
+
+if [ -n "${DMGBUILD_BIN:-}" ] && [ ! -x "$DMGBUILD_BIN" ]; then
+    echo "error: DMGBUILD_BIN must point to an executable dmgbuild."
+    exit 1
+fi
+if [[ "$SIGN_IDENTITY" == "Developer ID Application:"* ]]; then
+    matches=$(security find-identity -v -p codesigning | grep -Fc "\"$SIGN_IDENTITY\"" || true)
+    if [ "$matches" -gt 1 ]; then
+        echo "Multiple signing certificates match. Set SIGN_IDENTITY to the intended Developer ID certificate fingerprint." >&2
+        exit 1
+    fi
+fi
+if [ -z "$PREBUILT_SOURCE" ]; then
+    ZERM_DEPS_DIR="${ZERM_DEPS_DIR:-$HOME/Zerm-Dependencies}"
+    make -C "$REPO_ROOT" verify-release-deps DEPS_DIR="$ZERM_DEPS_DIR"
+fi
 rm -rf "$DERIVED_DATA"
 if [ -n "$PREBUILT_SOURCE" ]; then
     echo "==> Staging validated prebuilt Release app"
@@ -172,6 +201,8 @@ else
     # shellcheck disable=SC2016 # Xcode, not this shell, expands $(inherited).
     xcodebuild -project "$REPO_ROOT/Zerm.xcodeproj" -scheme Zerm -configuration Release \
         -derivedDataPath "$DERIVED_DATA" \
+        -onlyUsePackageVersionsFromResolvedFile \
+        ZERM_DEPS_DIR="$ZERM_DEPS_DIR" \
         ARCHS=arm64 \
         CODE_SIGN_STYLE=Manual \
         CODE_SIGN_IDENTITY="$SIGN_IDENTITY" \
@@ -267,8 +298,7 @@ mkdir -p "$STAGING"
 ditto "$APP_PATH" "$STAGING/Zerm.app"
 ln -s /Applications "$STAGING/Applications"
 
-# Branded installer window. Best effort: if anything here fails the release still ships, it
-# just falls back to Finder's default plain listing.
+# Require installer styling unless the operator explicitly opts out.
 VOLUME_NAME="Zerm $RELEASE_LABEL"
 BRANDED_DMG=0
 mkdir -p "$STAGING/.background"
@@ -282,7 +312,8 @@ elif swift "$REPO_ROOT/scripts/make-dmg-background.swift" \
         "$RELEASE_LABEL"; then
     BRANDED_DMG=1
 else
-    echo "    background render failed; falling back to an unstyled DMG"
+    echo "Installer background render failed. Set SKIP_DMG_BRANDING=1 to ship it unstyled."
+    [ "${SKIP_DMG_BRANDING:-0}" = "1" ] || exit 1
     rm -rf "$STAGING/.background"
 fi
 
@@ -293,13 +324,34 @@ if [ "$BRANDED_DMG" = "1" ]; then
         SetFile -a C "$STAGING" 2>/dev/null || true
     fi
 
+    # Optional headless backend for release hosts without Finder automation.
+    if [ -n "${DMGBUILD_BIN:-}" ]; then
+        cat > "$WORK_DIR/installer-settings.py" <<'PYSETTINGS'
+files = [defines["app"]]
+symlinks = {"Applications": "/Applications"}
+icon_locations = {"Zerm.app": (170, 218), "Applications": (490, 218)}
+background = defines["background"]
+window_rect = ((200, 140), (660, 420))
+icon_size = 128
+text_size = 12
+default_view = "icon-view"
+format = "UDZO"
+filesystem = "HFS+"
+PYSETTINGS
+        "$DMGBUILD_BIN" --no-hidpi -s "$WORK_DIR/installer-settings.py" \
+            -D app="$APP_PATH" -D background="$STAGING/.background/background.png" \
+            "$VOLUME_NAME" "$DMG_PATH"
+    else
     RW_DMG="$WORK_DIR/zerm-rw.dmg"
     rm -f "$RW_DMG"
     # Read-write first: Finder can only record window geometry on a mounted writable volume.
     hdiutil create -volname "$VOLUME_NAME" -srcfolder "$STAGING" -ov -format UDRW "$RW_DMG"
     # Must mount at the default /Volumes path. With `-mountpoint` pointing elsewhere Finder
     # cannot address the volume by name and every styling command fails with -1728.
-    hdiutil detach "/Volumes/$VOLUME_NAME" -force >/dev/null 2>&1 || true
+    if [ -e "/Volumes/$VOLUME_NAME" ]; then
+        echo "error: installer volume already in use. Eject it before retrying."
+        exit 1
+    fi
     hdiutil attach "$RW_DMG" -noverify -noautoopen
     sleep 2
 
@@ -344,32 +396,34 @@ APPLESCRIPT
 
     sleep 3
     sync
-    hdiutil detach "/Volumes/$VOLUME_NAME" -force || true
+    hdiutil detach "/Volumes/$VOLUME_NAME"
     hdiutil convert "$RW_DMG" -format UDZO -imagekey zlib-level=9 -o "$DMG_PATH"
     rm -f "$RW_DMG"
-
-    # Verify the DMG that actually ships, not the read-write volume it was built from. An
-    # earlier version checked the staging volume, reported success, and shipped an unstyled DMG
-    # anyway: the reference was present there and gone after convert.
-    VERIFY_MOUNT="$WORK_DIR/verify-mount"
-    rm -rf "$VERIFY_MOUNT"; mkdir -p "$VERIFY_MOUNT"
-    BACKGROUND_REFS=0
-    if hdiutil attach "$DMG_PATH" -nobrowse -noverify -mountpoint "$VERIFY_MOUNT" >/dev/null 2>&1; then
-        BACKGROUND_REFS=$(strings "$VERIFY_MOUNT/.DS_Store" 2>/dev/null | grep -c "background.png" || true)
-        hdiutil detach "$VERIFY_MOUNT" -force >/dev/null 2>&1 || true
     fi
-    rm -rf "$VERIFY_MOUNT"
 
-    if [ "${BACKGROUND_REFS:-0}" -gt 0 ]; then
-        echo "    installer window styled (verified in the shipped DMG)"
-    else
-        echo "error: the shipped DMG has no installer background."
-        echo "  Set SKIP_DMG_BRANDING=1 to ship it unstyled."
-        [ "${SKIP_DMG_BRANDING:-0}" = "1" ] || exit 1
-    fi
 else
     hdiutil create -volname "$VOLUME_NAME" -srcfolder "$STAGING" -ov -format UDZO "$DMG_PATH"
 fi
+
+# Verify the actual sealed bundle after writing installer metadata. FinderInfo
+# on Zerm.app can invalidate strict verification even on an accepted DMG.
+(
+    VERIFY_MOUNT=$(mktemp -d "$WORK_DIR/verify-mount.XXXXXX")
+    hdiutil attach "$DMG_PATH" -nobrowse -noautoopen -readonly -mountpoint "$VERIFY_MOUNT" >/dev/null
+    trap 'hdiutil detach "$VERIFY_MOUNT" >/dev/null && rmdir "$VERIFY_MOUNT"' EXIT
+    codesign --verify --deep --strict "$VERIFY_MOUNT/Zerm.app"
+    cmp "$APP_PATH/Contents/MacOS/Zerm" "$VERIFY_MOUNT/Zerm.app/Contents/MacOS/Zerm"
+    [ "$(readlink "$VERIFY_MOUNT/Applications")" = /Applications ]
+    if [ "$BRANDED_DMG" = "1" ]; then
+        if strings "$VERIFY_MOUNT/.DS_Store" | grep "background.png" >/dev/null; then
+            echo "    installer window styled (verified in the shipped DMG)"
+        else
+            echo "error: the shipped DMG has no installer background."
+            [ "${SKIP_DMG_BRANDING:-0}" = "1" ] || exit 1
+        fi
+    fi
+)
+
 codesign --force --sign "$SIGN_IDENTITY" --timestamp "$DMG_PATH"
 
 if [ "${SKIP_NOTARIZE:-0}" != "1" ]; then
@@ -389,7 +443,11 @@ spctl -a -vv -t open --context context:primary-signature "$DMG_PATH" || [ "${SKI
 echo "==> Generating Sparkle appcast entry (if sign_update available)"
 SPARKLE_PRIVATE_KEY_FILE="${SPARKLE_PRIVATE_KEY_FILE:-$HOME/.zerm/sparkle_eddsa_private.key}"
 SIGN_UPDATE=""
-if command -v sign_update >/dev/null 2>&1; then
+# Prefer the tool shipped with the resolved Sparkle package, so it matches the framework in the app.
+PACKAGED_SIGN_UPDATE="$DERIVED_DATA/SourcePackages/artifacts/sparkle/Sparkle/bin/sign_update"
+if [ -x "$PACKAGED_SIGN_UPDATE" ]; then
+    SIGN_UPDATE="$PACKAGED_SIGN_UPDATE"
+elif command -v sign_update >/dev/null 2>&1; then
     SIGN_UPDATE="sign_update"
 elif [ -x "$REPO_ROOT/.sparkle-bin/sign_update" ]; then
     SIGN_UPDATE="$REPO_ROOT/.sparkle-bin/sign_update"
@@ -427,22 +485,14 @@ if [ -z "$ED_SIG" ] && [ "${SKIP_APPCAST_SIGNATURE:-0}" != "1" ]; then
     exit 1
 fi
 
-# Per-release notes for the Sparkle feed. Override per release, e.g.
-#   RELEASE_NOTES_HTML='                    <li>Fixed the thing.</li>' scripts/release.sh
-# Release notes shown in the in-app update dialog.
-#
-# There is deliberately no useful default. A silent fallback shipped 2.8.0 — a release
-# with a whole new Recording tab — describing itself to every user as "maintenance and
-# stability improvements". Better to stop and make the author write them.
-if [ -z "${RELEASE_NOTES_HTML:-}" ]; then
-    if [ -n "${RELEASE_NOTES_FILE:-}" ] && [ -f "${RELEASE_NOTES_FILE}" ]; then
-        RELEASE_NOTES_HTML="$(cat "${RELEASE_NOTES_FILE}")"
+# Verify against the public key embedded in the app. A valid signature from
+# a different key would silently break updates for existing installations.
+if [ -n "$ED_SIG" ]; then
+    PUBLIC_KEY=$(plutil -extract SUPublicEDKey raw "$APP_PATH/Contents/Info.plist")
+    if [ -n "${VERIFY_UPDATE_BIN:-}" ]; then
+        "$VERIFY_UPDATE_BIN" "$PUBLIC_KEY" "$SIG_VALUE" "$UPDATE_ZIP"
     else
-        echo "error: no release notes supplied."
-        echo "  RELEASE_NOTES_HTML='<li>...</li>' scripts/release.sh"
-        echo "  RELEASE_NOTES_FILE=notes.html   scripts/release.sh"
-        echo "These are what users read in the update dialog; do not ship without them."
-        exit 1
+        swift "$REPO_ROOT/scripts/verify-update.swift" "$PUBLIC_KEY" "$SIG_VALUE" "$UPDATE_ZIP"
     fi
 fi
 
@@ -450,7 +500,7 @@ PUB_DATE=$(date -u +"%a, %d %b %Y %H:%M:%S +0000")
 APPCAST_OUT="$REPO_ROOT/docs/appcast.xml"
 mkdir -p "$REPO_ROOT/docs"
 # Also keep root appcast.xml in sync for local/dev reference.
-cat > "$APPCAST_OUT" <<APPCAST
+cat > "$WORK_DIR/appcast.xml" <<APPCAST
 <?xml version="1.0" standalone="yes"?>
 <rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
     <channel>
@@ -472,11 +522,17 @@ ${RELEASE_NOTES_HTML}
     </channel>
 </rss>
 APPCAST
+xmllint --noout --nonet "$WORK_DIR/appcast.xml"
+cp "$WORK_DIR/appcast.xml" "$APPCAST_OUT"
 cp "$APPCAST_OUT" "$REPO_ROOT/appcast.xml"
 cp "$UPDATE_ZIP" "$EXPORTED_UPDATE_ZIP"
-echo "Appcast written to docs/appcast.xml (publish via GitHub Pages)."
+echo "Appcast written to docs/appcast.xml (publish via Cloudflare Workers and sync legacy feeds)."
 echo "Update zip: $EXPORTED_UPDATE_ZIP"
 echo ""
-echo "Done: $DMG_PATH"
+if [ "${SKIP_NOTARIZE:-0}" = "1" ] || [ -z "$ED_SIG" ]; then
+    echo "Local packaging only. Do not distribute these artifacts."
+    exit 0
+fi
+echo "Verified installer: $DMG_PATH"
 echo "Upload both required assets with:"
 echo "  gh release upload $RELEASE_TAG \"$DMG_PATH\" \"$EXPORTED_UPDATE_ZIP\""

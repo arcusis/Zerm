@@ -3,6 +3,23 @@ import Testing
 @testable import Zerm
 
 struct UsageStatsTests {
+    @Test func chartCentersAndSelectionFollowCalendarIntervals() throws {
+        var calendar = Self.calendar
+        calendar.timeZone = try #require(TimeZone(identifier: "America/New_York"))
+        let first = try #require(calendar.date(from: DateComponents(year: 2026, month: 3, day: 8)))
+        let second = try #require(calendar.date(byAdding: .day, value: 1, to: first))
+        let series = UsageChartSeries(buckets: [first, second].map {
+            UsageBucket(start: $0, totals: UsageTotals(sessions: 1, words: 19384, recordedSeconds: 6200))
+        }, unit: .day, calendar: calendar)
+        #expect(series.labelDates == series.centers)
+        #expect(series.center(for: first) == first.addingTimeInterval(11.5 * 3600))
+        #expect(series.start(containing: second.addingTimeInterval(-1)) == first)
+        #expect(series.start(containing: second) == second)
+        #expect(series.wordTicks == [0, 5000, 10000, 15000, 20000])
+        #expect(series.rateTicks == [160, 170, 180, 190, 200])
+        #expect(UsageChartSeries.empty.labelDates.isEmpty)
+    }
+
 
     /// Fixed zone so the midnight boundary is the same wherever the suite runs.
     private static var calendar: Calendar {

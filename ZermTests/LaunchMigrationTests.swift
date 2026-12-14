@@ -8,6 +8,29 @@ import Testing
 @MainActor
 struct LaunchMigrationTests {
 
+    @Test func unreadablePowerModesSurviveStartup() throws {
+        let defaults = isolatedDefaults()
+        let damaged = Data("[{\"name\":".utf8)
+        defaults.set(damaged, forKey: PowerModeManager.configKey)
+        let manager = PowerModeManager(defaults: defaults)
+        #expect(defaults.data(forKey: PowerModeManager.configKey) == damaged)
+        #expect(manager.configurations.isEmpty)
+    }
+
+    @Test func oneBadModeDoesNotEraseValidModes() throws {
+        let defaults = isolatedDefaults()
+        let mode = PowerModeConfig(id: UUID(), name: "Preserved", emoji: "A", isDefault: true)
+        let entry = try JSONSerialization.jsonObject(with: JSONEncoder().encode(mode))
+        let mixed = try JSONSerialization.data(withJSONObject: [entry, ["id": "broken"]])
+        defaults.set(mixed, forKey: PowerModeManager.configKey)
+        let manager = PowerModeManager(defaults: defaults)
+        #expect(manager.configurations.map(\.id) == [mode.id])
+        #expect(defaults.data(forKey: PowerModeManager.configKey) == mixed)
+        manager.saveConfigurations()
+        #expect(defaults.data(forKey: PowerModeManager.configKey + ".recovery") == mixed)
+        #expect(PowerModeManager(defaults: defaults).configurations.map(\.id) == [mode.id])
+    }
+
     private func inMemoryContext() throws -> ModelContext {
         let container = try ModelContainer(
             for: Transcription.self,
@@ -159,21 +182,31 @@ struct LaunchMigrationTests {
         #expect(defaults.bool(forKey: RetiredCloudTranscriptionMigration.completionKey))
     }
 
+    @Test func retainsStreamingOptOutAndNewerChoices() {
+        let defaults = isolatedDefaults()
+        defaults.set(false, forKey: "streaming-enabled-stt-async-v5")
+        defaults.set(true, forKey: "streaming-enabled-scribe_v2")
+        defaults.set(false, forKey: "streaming-enabled-scribe_v3")
+        RetiredCloudTranscriptionMigration.run(defaults: defaults)
+        #expect(defaults.object(forKey: "streaming-enabled-stt-async-v6") as? Bool == false)
+        #expect(defaults.object(forKey: "streaming-enabled-scribe_v3") as? Bool == false)
+    }
+
     @Test func retiredCloudReplacementsMatchProviders() {
         let replacements = RetiredCloudTranscriptionMigration.replacements
         #expect(replacements["gemini-2.5-pro"] == "gemini-3.5-transcribe")
         #expect(replacements["gpt-4o-transcribe"] == "gpt-transcribe")
         #expect(replacements["gpt-4o-mini-transcribe"] == "gpt-transcribe")
-        #expect(replacements["voxtral-mini-latest"] == "voxtral-mini-2602")
+        #expect(replacements["voxtral-mini-latest"] == "voxtral-mini-transcribe-3-0")
     }
 
     @Test func cloudMigrationLeavesOtherSelectionsAlone() {
         let defaults = isolatedDefaults()
-        defaults.set("scribe_v2", forKey: "CurrentTranscriptionModel")
+        defaults.set("scribe_v3", forKey: "CurrentTranscriptionModel")
 
         RetiredCloudTranscriptionMigration.run(defaults: defaults)
 
-        #expect(defaults.string(forKey: "CurrentTranscriptionModel") == "scribe_v2")
+        #expect(defaults.string(forKey: "CurrentTranscriptionModel") == "scribe_v3")
     }
 
     @Test func cloudMigrationRewritesPowerModeConfigurationsAndSession() throws {
@@ -203,7 +236,7 @@ struct LaunchMigrationTests {
         #expect(migrated[1]["selectedTranscriptionModelName"] as? String == "parakeet-tdt-0.6b-v3")
         #expect(migrated[2]["selectedTranscriptionModelName"] == nil)
         #expect(migrated[3]["selectedTranscriptionModelName"] as? String == "gpt-transcribe")
-        #expect(migrated[4]["selectedTranscriptionModelName"] as? String == "voxtral-mini-2602")
+        #expect(migrated[4]["selectedTranscriptionModelName"] as? String == "voxtral-mini-transcribe-3-0")
 
         let sessionData = try #require(defaults.data(forKey: RetiredCloudTranscriptionMigration.powerModeSessionKey))
         let migratedSession = try #require(try JSONSerialization.jsonObject(with: sessionData) as? [String: Any])

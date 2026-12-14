@@ -34,11 +34,8 @@ struct OnboardingClipboardHistoryView: View {
                     .foregroundStyle(.white.opacity(0.8))
                     Button("Continue") { withAnimation { showTutorial = true } }
                         .font(.headline)
-                        .foregroundStyle(.white)
                         .frame(width: 200, height: 50)
-                        .background(Color.accentColor)
-                        .clipShape(Capsule())
-                        .buttonStyle(ScaleButtonStyle())
+                        .buttonStyle(ZermCapsuleButtonStyle())
                 }
                 .padding(32)
             }

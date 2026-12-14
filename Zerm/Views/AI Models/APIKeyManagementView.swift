@@ -22,7 +22,10 @@ struct APIKeyManagementView: View {
             HStack {
                 Picker(selection: $aiService.selectedProvider) {
                     ForEach(AIProvider.enhancementProviders, id: \.self) { provider in
-                        Text(LocalizedStringKey(provider.rawValue)).tag(provider)
+                        HStack {
+                            CompanyMark(company: provider.rawValue, size: 18)
+                            Text(LocalizedStringKey(provider.rawValue))
+                        }.tag(provider)
                     }
                 } label: {
                     HStack(spacing: 4) {
@@ -34,7 +37,7 @@ struct APIKeyManagementView: View {
                     }
                 }
                 .pickerStyle(.automatic)
-                .tint(.blue)
+                .tint(.accentColor)
                 
                 if aiService.selectedProvider == .localLLM {
                     Spacer()
@@ -340,10 +343,10 @@ struct APIKeyManagementView: View {
                                         Text("Get API Key")
                                     }
                                     .font(.caption)
-                                    .foregroundColor(.blue)
+                                    .foregroundColor(.accentColor)
                                     .padding(.vertical, 4)
                                     .padding(.horizontal, 8)
-                                    .background(Color.blue.opacity(0.1))
+                                    .background(Color.accentColor.opacity(0.1))
                                     .cornerRadius(6)
                                 }
                                 .buttonStyle(.plain)

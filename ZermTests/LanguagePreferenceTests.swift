@@ -211,7 +211,7 @@ struct LanguageSelectionFixTests {
     }
 
     @Test func modelsAreOnlyAskedForLanguagesTheyList() throws {
-        let voxtral = try #require(TranscriptionModelRegistry.models.first { $0.name == "voxtral-mini-2602" })
+        let voxtral = try #require(TranscriptionModelRegistry.models.first { $0.name == "voxtral-mini-transcribe-3-0" })
         let gpt = try #require(TranscriptionModelRegistry.models.first { $0.name == "gpt-transcribe" })
         #expect(voxtral.requestLanguage(for: "he") == nil)
         #expect(!voxtral.supportsLanguage("he"))

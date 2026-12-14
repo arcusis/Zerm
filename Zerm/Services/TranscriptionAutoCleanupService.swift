@@ -28,7 +28,12 @@ final class TranscriptionAutoCleanupService {
 
     private init() {}
 
+    nonisolated static func canSweep(_ container: ModelContainer) -> Bool {
+        !container.configurations.isEmpty && container.configurations.allSatisfy { !$0.isStoredInMemoryOnly }
+    }
+
     func startMonitoring(modelContext: ModelContext) {
+        guard Self.canSweep(modelContext.container) else { return }
         self.modelContext = modelContext
 
         NotificationCenter.default.addObserver(
@@ -60,6 +65,7 @@ final class TranscriptionAutoCleanupService {
     }
 
     func runManualCleanup(modelContext: ModelContext) async {
+        guard Self.canSweep(modelContext.container) else { return }
         let modelContainer = modelContext.container
         let effectiveMinutes = max(retentionMinutes, 0)
         await Task.detached(priority: .utility) {
@@ -98,20 +104,10 @@ final class TranscriptionAutoCleanupService {
             return
         }
 
-        if let urlString = transcription.audioFileURL,
-           let url = URL(string: urlString) {
-            do {
-                try FileManager.default.removeItem(at: url)
-            } catch {
-                logger.error("Failed to delete audio file: \(error.localizedDescription, privacy: .public)")
-            }
-        }
-        FileTranscriptStore.recordings.remove(transcription.id)
-
-        modelContext.delete(transcription)
-
         do {
-            try modelContext.save()
+            try FileTranscriptStore.recordings.deleteHistory([transcription], in: modelContext) {
+                try modelContext.save()
+            }
             NotificationCenter.default.post(name: .transcriptionDeleted, object: nil)
         } catch {
             logger.error("Failed to save after transcription deletion: \(error.localizedDescription, privacy: .public)")
@@ -122,11 +118,11 @@ final class TranscriptionAutoCleanupService {
         modelContainer: ModelContainer,
         effectiveMinutes: Int
     ) async {
-        guard UserDefaults.standard.bool(forKey: Self.keyIsEnabled) else {
+        guard Self.canSweep(modelContainer), UserDefaults.standard.bool(forKey: Self.keyIsEnabled) else {
             return
         }
 
-        let cutoffDate = Date().addingTimeInterval(TimeInterval(-effectiveMinutes * 60))
+        let cutoffDate = Date().addingTimeInterval(-Double(effectiveMinutes) * 60)
         let logger = Logger(subsystem: "com.arcusis.zerm", category: "TranscriptionAutoCleanupService")
 
         do {
@@ -138,22 +134,12 @@ final class TranscriptionAutoCleanupService {
                 }
             )
             let items = try backgroundContext.fetch(descriptor)
-            var deletedCount = 0
-            for transcription in items {
-                if RecordingAudioStore.shouldPreserveAudio(status: transcription.transcriptionStatus) {
-                    continue
-                }
-                if let urlString = transcription.audioFileURL,
-                   let url = URL(string: urlString),
-                   FileManager.default.fileExists(atPath: url.path) {
-                    try? FileManager.default.removeItem(at: url)
-                }
-                FileTranscriptStore.recordings.remove(transcription.id)
-                backgroundContext.delete(transcription)
-                deletedCount += 1
-            }
+            let expired = items.filter { !RecordingAudioStore.shouldPreserveAudio(status: $0.transcriptionStatus) }
+            let deletedCount = expired.count
             if deletedCount > 0 {
-                try backgroundContext.save()
+                try FileTranscriptStore.recordings.deleteHistory(expired, in: backgroundContext) {
+                    try backgroundContext.save()
+                }
                 logger.notice("Cleaned up \(deletedCount, privacy: .public) old transcription(s)")
                 await MainActor.run {
                     NotificationCenter.default.post(name: .transcriptionDeleted, object: nil)
@@ -169,7 +155,7 @@ final class TranscriptionAutoCleanupService {
         modelContainer: ModelContainer,
         recordingsDirectory: URL
     ) async {
-        guard UserDefaults.standard.bool(forKey: Self.keyIsEnabled) else {
+        guard Self.canSweep(modelContainer), UserDefaults.standard.bool(forKey: Self.keyIsEnabled) else {
             return
         }
 
@@ -201,8 +187,17 @@ final class TranscriptionAutoCleanupService {
                 let fileName = fileURL.lastPathComponent
                 if referencedFiles.contains(fileName) { continue }
                 if RecordingAudioStore.isWithinOrphanGrace(fileURL) { continue }
-                try? FileManager.default.removeItem(at: fileURL)
-                deletedCount += 1
+                let suffix = fileName.hasSuffix(".segments.json") ? ".segments.json" : ".wav"
+                guard fileName.hasSuffix(suffix),
+                      let id = UUID(uuidString: String(fileName.dropLast(suffix.count)).replacingOccurrences(of: "retranscribed_", with: "")),
+                      !FileManager.default.fileExists(atPath: FileTranscriptStore(directory: recordingsDirectory).pendingURL(id).path),
+                      try fileURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else { continue }
+                do {
+                    try FileManager.default.removeItem(at: fileURL)
+                    deletedCount += 1
+                } catch {
+                    logger.error("Could not remove unreferenced recording")
+                }
             }
 
             if deletedCount > 0 {

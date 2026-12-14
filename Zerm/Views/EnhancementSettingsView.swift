@@ -41,11 +41,13 @@ struct EnhancementSettingsView: View {
     var body: some View {
         Form {
             Section {
-                // The output mode is the only enhancement switch: Instant never uses AI.
-                Picker(selection: $enhancementService.outputMode) {
-                    ForEach(DictationOutputMode.allCases) { mode in
-                        Text(verbatim: mode.title).tag(mode)
-                    }
+                // One stored mode. Timing and optional refinement are independent decisions in the UI.
+                Picker(selection: Binding(
+                    get: { enhancementService.outputMode.pastesImmediately },
+                    set: { enhancementService.outputMode = $0 ? .instant : .enhanced }
+                )) {
+                    Text("Instant").tag(true)
+                    Text("Enhanced").tag(false)
                 } label: {
                     HStack(spacing: 4) {
                         Text("Output")
@@ -57,6 +59,12 @@ struct EnhancementSettingsView: View {
                 }
                 .pickerStyle(.menu)
 
+                if enhancementService.outputMode.pastesImmediately {
+                    Toggle("Refine after pasting", isOn: Binding(
+                        get: { enhancementService.outputMode == .instantRefine },
+                        set: { enhancementService.outputMode = $0 ? .instantRefine : .instant }
+                    ))
+                }
                 Text(verbatim: enhancementService.outputMode.subtitle)
                     .font(.caption)
                     .foregroundColor(.secondary)

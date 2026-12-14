@@ -7,8 +7,8 @@ import Foundation
 /// registered. Adding a page means adding a `Doc` case; CI fails the build if the
 /// matching page has not been published.
 enum Links {
-    /// The published site. GitHub Pages, served from `docs/` on the Production branch.
-    static let site = URL(string: "https://arcusis.github.io/Zerm/")!
+    /// The published site. Cloudflare Workers custom domain.
+    static let site = URL(string: "https://zerem.arcusis.com/")!
 
     static let repository = URL(string: "https://github.com/arcusis/Zerm")!
 

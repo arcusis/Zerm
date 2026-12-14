@@ -14,6 +14,7 @@ struct UsageTrendCharts: View {
     let range: UsageRange
     let series: UsageChartSeries
 
+    @Environment(\.locale) private var locale
     @State private var selectedStart: Date?
     @State private var isTableExpanded = false
 
@@ -27,9 +28,9 @@ struct UsageTrendCharts: View {
     /// charts each time — while the pointer sat inside a single bar.
     private var selectionBinding: Binding<Date?> {
         Binding(
-            get: { selectedStart },
+            get: { selectedStart.map(series.center(for:)) },
             set: { proposed in
-                let snapped = proposed.flatMap { series.nearestStart(to: $0) }
+                let snapped = proposed.flatMap { series.start(containing: $0) }
                 if snapped != selectedStart {
                     selectedStart = snapped
                 }
@@ -38,12 +39,17 @@ struct UsageTrendCharts: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        var caption = range.caption
+        caption.locale = locale
+        let volume = selectedBucket ?? series.bucket(startingAt: series.peakBucketID)
+        let speed = selectedBucket ?? series.bucket(startingAt: series.ratePoints.last?.start)
+        return VStack(alignment: .leading, spacing: 16) {
             chartCard(
                 title: "Words Dictated",
-                subtitle: String(localized: range.caption),
-                readout: selectedBucket.map {
-                    String(localized: "usage_words \($0.totals.words)")
+                subtitle: String(localized: caption),
+                date: volume?.start,
+                readout: volume.map {
+                    Text("usage_words \($0.totals.words)")
                 }
             ) {
                 wordsChart
@@ -52,11 +58,12 @@ struct UsageTrendCharts: View {
             if series.hasRateSeries {
                 chartCard(
                     title: "Words Per Minute",
-                    subtitle: String(localized: "Dictation speed · \(String(localized: range.caption))"),
-                    readout: selectedBucket.map { bucket in
+                    subtitle: String(localized: caption),
+                    date: speed?.start,
+                    readout: speed.map { bucket in
                         bucket.totals.recordedSeconds > 0
-                            ? String(localized: "\(UsageFormatters.decimal(bucket.totals.wordsPerMinute, fractionLength: 0)) wpm")
-                            : String(localized: "No dictation")
+                            ? Text("\(UsageFormatters.decimal(bucket.totals.wordsPerMinute, fractionLength: 0, locale: locale)) wpm")
+                            : Text("No dictation")
                     }
                 ) {
                     rateChart
@@ -83,7 +90,7 @@ struct UsageTrendCharts: View {
     private var wordsChart: some View {
         // Read once, outside the mark builder: anything referenced inside it is evaluated
         // per plotted element.
-        let peakID = selectedStart == nil ? series.peakBucketID : nil
+        let highlighted = selectedStart ?? series.peakBucketID
 
         return Chart(series.buckets) { bucket in
             BarMark(
@@ -91,7 +98,7 @@ struct UsageTrendCharts: View {
                 y: .value("Words", bucket.totals.words),
                 width: .ratio(0.68)
             )
-            .foregroundStyle(UsageChartPalette.words)
+            .foregroundStyle(UsageChartPalette.words.opacity(bucket.start == highlighted ? 1 : 0.8))
             .clipShape(
                 UnevenRoundedRectangle(
                     topLeadingRadius: 4,
@@ -101,23 +108,11 @@ struct UsageTrendCharts: View {
                     style: .continuous
                 )
             )
-
-            if peakID == bucket.id {
-                PointMark(
-                    x: .value("Date", bucket.start, unit: bucketUnit),
-                    y: .value("Words", bucket.totals.words)
-                )
-                .opacity(0)
-                .annotation(position: .top, spacing: 4) {
-                    Text(verbatim: UsageFormatters.number(bucket.totals.words))
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundColor(.secondary)
-                }
-            }
         }
+        .chartYScale(domain: 0...(series.wordTicks.last ?? 1), range: .plotDimension(endPadding: 6))
         .chartXScale(domain: series.xDomain)
         .chartXAxis { xAxis }
-        .chartYAxis { yAxis }
+        .chartYAxis { yAxis(series.wordTicks) }
         .chartXSelection(value: selectionBinding)
         .chartOverlay { proxy in
             selectionRule(proxy: proxy)
@@ -126,7 +121,7 @@ struct UsageTrendCharts: View {
     }
 
     private var rateChart: some View {
-        let labelsLastPoint = selectedStart == nil
+        let highlighted = selectedStart ?? series.ratePoints.last?.start
 
         return Chart(series.ratePoints) { point in
             LineMark(
@@ -138,25 +133,20 @@ struct UsageTrendCharts: View {
             .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
             .interpolationMethod(.monotone)
 
-            if point.isIsolated || point.isLast {
+            if range == .week || point.isIsolated || point.start == highlighted {
                 PointMark(
                     x: .value("Date", point.start, unit: bucketUnit),
                     y: .value("Words per minute", point.wordsPerMinute)
                 )
-                .symbolSize(64)
+                .symbolSize(point.start == highlighted ? 64 : 26)
                 .foregroundStyle(UsageChartPalette.rate)
-                .annotation(position: .top, spacing: 4) {
-                    if point.isLast && labelsLastPoint {
-                        Text(verbatim: UsageFormatters.decimal(point.wordsPerMinute, fractionLength: 0))
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundColor(.secondary)
-                    }
-                }
             }
         }
+        .chartYScale(domain: (series.rateTicks.first ?? 0)...(series.rateTicks.last ?? 1),
+                     range: .plotDimension(startPadding: 5, endPadding: 5))
         .chartXScale(domain: series.xDomain)
         .chartXAxis { xAxis }
-        .chartYAxis { yAxis }
+        .chartYAxis { yAxis(series.rateTicks) }
         .chartXSelection(value: selectionBinding)
         .chartOverlay { proxy in
             selectionRule(proxy: proxy)
@@ -171,7 +161,7 @@ struct UsageTrendCharts: View {
         GeometryReader { geometry in
             if let selectedStart,
                let plotFrame = proxy.plotFrame,
-               let offset = proxy.position(forX: selectedStart) {
+               let offset = proxy.position(forX: series.center(for: selectedStart)) {
                 let frame = geometry[plotFrame]
                 Rectangle()
                     .fill(Color.secondary.opacity(0.35))
@@ -192,20 +182,31 @@ struct UsageTrendCharts: View {
     }
 
     private var xAxis: some AxisContent {
-        AxisMarks(preset: .aligned, values: .automatic(desiredCount: 5)) { _ in
-            AxisValueLabel(format: xLabelFormat)
-                .font(.system(size: 10))
-                .foregroundStyle(Color.secondary)
+        AxisMarks(preset: .aligned, values: series.labelDates) { value in
+            AxisValueLabel(centered: false, anchor: .top, collisionResolution: .greedy, offsetsMarks: false) {
+                if let date = value.as(Date.self) {
+                    Text(date, format: xLabelFormat.locale(locale))
+                        .padding(.horizontal, 5)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Color.primary.opacity(0.72))
+                }
+            }
         }
     }
 
-    private var yAxis: some AxisContent {
-        AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { _ in
+    private func yAxis(_ ticks: [Double]) -> some AxisContent {
+        AxisMarks(position: .leading, values: ticks) { value in
             AxisGridLine()
                 .foregroundStyle(Color.secondary.opacity(0.14))
-            AxisValueLabel()
-                .font(.system(size: 10))
-                .foregroundStyle(Color.secondary)
+            AxisValueLabel {
+                if let number = value.as(Double.self) {
+                    Text(number, format: .number.notation(.compactName))
+                        .font(.system(size: 11))
+                        .monospacedDigit()
+                        .foregroundStyle(Color.primary.opacity(0.72))
+                        .frame(width: 48, alignment: .trailing)
+                }
+            }
         }
     }
 
@@ -214,7 +215,8 @@ struct UsageTrendCharts: View {
     private func chartCard<Content: View>(
         title: LocalizedStringKey,
         subtitle: String,
-        readout: String?,
+        date: Date?,
+        readout: Text?,
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -229,13 +231,13 @@ struct UsageTrendCharts: View {
 
                 Spacer()
 
-                if let selectedBucket {
+                if let date {
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text(verbatim: bucketLabel(selectedBucket.start))
+                        Text(verbatim: bucketLabel(date))
                             .font(.system(size: 11))
                             .foregroundColor(.secondary)
-                        Text(verbatim: readout ?? "–")
-                            .font(.system(size: 12, weight: .semibold))
+                        readout
+                            .font(.system(size: 14, weight: .semibold))
                             .monospacedDigit()
                     }
                 }
@@ -248,9 +250,9 @@ struct UsageTrendCharts: View {
     }
 
     private func bucketLabel(_ date: Date) -> String {
-        date.formatted(range.isMonthly
-            ? .dateTime.month(.abbreviated).year()
-            : .dateTime.month(.abbreviated).day())
+        date.formatted((range.isMonthly
+            ? Date.FormatStyle.dateTime.month(.abbreviated).year()
+            : Date.FormatStyle.dateTime.month(.abbreviated).day()).locale(locale))
     }
 }
 

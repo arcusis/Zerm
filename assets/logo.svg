@@ -1,79 +1,44 @@
-<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- Apple-style squircle background with subtle radial sheen -->
+  <title>Zerm app icon</title>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#1f1f24"/>
-      <stop offset="100%" stop-color="#101013"/>
+    <linearGradient id="tile" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#16382b"/><stop offset="1" stop-color="#071a12"/>
     </linearGradient>
-    <linearGradient id="mic" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.98"/>
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.84"/>
+    <linearGradient id="rim" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.18"/><stop offset="1" stop-color="#fff" stop-opacity="0.02"/>
     </linearGradient>
-    <linearGradient id="ring" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55"/>
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.30"/>
+    <linearGradient id="capsule" x1="382" y1="184" x2="642" y2="614" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6ddd53"/><stop offset="0.45" stop-color="#1fa556"/><stop offset="1" stop-color="#026748"/>
     </linearGradient>
-    <radialGradient id="sheen" cx="50%" cy="0%" r="80%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.10"/>
-      <stop offset="60%" stop-color="#ffffff" stop-opacity="0"/>
-    </radialGradient>
+    <linearGradient id="shadow" x1="640" y1="240" x2="420" y2="614" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#047d57"/><stop offset="0.55" stop-color="#025248"/><stop offset="1" stop-color="#013c3c"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="520" y1="184" x2="390" y2="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d5fa8f"/><stop offset="0.5" stop-color="#bef665"/><stop offset="1" stop-color="#4fd04d"/>
+    </linearGradient>
+    <linearGradient id="cradle" x1="260" y1="470" x2="764" y2="700" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2aa547"/><stop offset="0.42" stop-color="#047d57"/><stop offset="0.62" stop-color="#45bc52"/><stop offset="1" stop-color="#c3f56c"/>
+    </linearGradient>
+    <linearGradient id="stand" x1="370" y1="0" x2="654" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#047d57"/><stop offset="1" stop-color="#6ddd53"/>
+    </linearGradient>
+    <clipPath id="capsuleClip"><rect x="382" y="184" width="260" height="430" rx="130"/></clipPath>
   </defs>
 
-  <!-- Squircle (continuous-corner) background. Approximated with d. -->
-  <path
-    fill="url(#bg)"
-    d="M512 32
-       C 200 32 32 200 32 512
-       S 200 992 512 992
-       S 992 824 992 512
-       S 824 32 512 32 Z"
-  />
-  <!-- Top sheen for the glassy lift -->
-  <path
-    fill="url(#sheen)"
-    d="M512 32
-       C 200 32 32 200 32 512
-       S 200 992 512 992
-       S 992 824 992 512
-       S 824 32 512 32 Z"
-  />
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#tile)"/>
+  <rect x="101" y="101" width="822" height="822" rx="184" fill="none" stroke="url(#rim)" stroke-width="2"/>
 
-  <!-- Tiny live red dot, top-right, like a recording indicator -->
-  <circle cx="780" cy="244" r="44" fill="#ff453a"/>
-  <circle cx="780" cy="244" r="56" fill="#ff453a" opacity="0.20"/>
+  <!-- Stem and foot -->
+  <path fill="#036048" d="M477 690h70v100h-70z"/>
+  <rect x="370" y="772" width="284" height="62" rx="31" fill="url(#stand)"/>
 
-  <!-- Microphone capsule -->
-  <rect
-    x="412" y="270"
-    width="200" height="380"
-    rx="100" ry="100"
-    fill="url(#mic)"
-  />
+  <!-- Cradle -->
+  <path d="M292 469a220 220 0 0 0 440 0" fill="none" stroke="url(#cradle)" stroke-width="66" stroke-linecap="round"/>
 
-  <!-- U-shaped stand -->
-  <path
-    d="M 312 540
-       a 200 200 0 0 0 400 0"
-    fill="none"
-    stroke="url(#ring)"
-    stroke-width="32"
-    stroke-linecap="round"
-  />
-
-  <!-- Vertical post from capsule bottom to base -->
-  <rect
-    x="490" y="720"
-    width="44" height="88"
-    rx="22" ry="22"
-    fill="url(#ring)"
-  />
-
-  <!-- Horizontal base bar -->
-  <rect
-    x="372" y="788"
-    width="280" height="36"
-    rx="18" ry="18"
-    fill="url(#ring)"
-  />
+  <!-- Capsule: matte body, curved teal shadow, lime ribbon -->
+  <g clip-path="url(#capsuleClip)">
+    <path fill="url(#capsule)" d="M382 184h260v430H382z"/>
+    <path fill="url(#shadow)" d="M642 270C640 390 590 440 510 482C440 519 396 540 382 590V614H642Z"/>
+    <path fill="url(#ribbon)" d="M558 184C550 268 500 312 456 352C412 392 386 430 382 500V184Z"/>
+  </g>
 </svg>

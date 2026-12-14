@@ -14,6 +14,10 @@ struct UsageChartSeries: Equatable {
     let peakBucketID: Date?
     let xDomain: ClosedRange<Date>
 
+    let centers: [Date]
+    let wordTicks: [Double]
+    let rateTicks: [Double]
+    let labelDates: [Date]
     private let indexByStart: [Date: Int]
 
     /// A dictation rate only exists for buckets that actually recorded audio.
@@ -33,12 +37,24 @@ struct UsageChartSeries: Equatable {
 
     init(buckets: [UsageBucket], unit: Calendar.Component, calendar: Calendar = .current) {
         self.buckets = buckets
-        self.ratePoints = Self.ratePoints(in: buckets)
+        let rates = Self.ratePoints(in: buckets)
+        self.ratePoints = rates
+        let centers = buckets.map { bucket in
+            let end = calendar.date(byAdding: unit, value: 1, to: bucket.start) ?? bucket.start
+            return bucket.start.addingTimeInterval(end.timeIntervalSince(bucket.start) / 2)
+        }
+        self.centers = centers
+        // Label every day in a week. Space longer ranges evenly, including both ends.
+        let count = min(centers.count, centers.count <= 7 ? 7 : 6)
+        self.labelDates = (0..<count).map { centers[$0 * (centers.count - 1) / max(count - 1, 1)] }
+        let speeds = rates.map(\.wordsPerMinute)
+        self.rateTicks = Self.ticks(low: speeds.min() ?? 0, high: speeds.max() ?? 0, isRate: true)
         self.indexByStart = Dictionary(
             uniqueKeysWithValues: buckets.enumerated().map { ($1.start, $0) }
         )
 
         let peak = buckets.max { $0.totals.words < $1.totals.words }
+        self.wordTicks = Self.ticks(low: 0, high: Double(peak?.totals.words ?? 0), isRate: false)
         self.peakBucketID = (peak?.totals.words ?? 0) > 0 ? peak?.id : nil
 
         // Both charts are pinned to the same window so the two plots line up even when the
@@ -61,30 +77,34 @@ struct UsageChartSeries: Equatable {
         return buckets[index]
     }
 
-    /// Binary search rather than a linear scan: this runs on the hover path, where the
-    /// pointer can produce a lookup per mouse event.
-    func nearestStart(to date: Date) -> Date? {
-        guard let first = buckets.first else { return nil }
-        guard buckets.count > 1 else { return first.start }
+    func center(for start: Date) -> Date {
+        guard let index = indexByStart[start] else { return start }
+        return centers[index]
+    }
 
+    // Select the whole calendar interval, including its second half.
+    func start(containing date: Date) -> Date? {
+        guard !buckets.isEmpty, xDomain.contains(date) else { return nil }
         var low = 0
-        var high = buckets.count - 1
+        var high = buckets.count
         while low < high {
-            let mid = low + (high - low) / 2
-            if buckets[mid].start < date {
-                low = mid + 1
-            } else {
-                high = mid
-            }
+            let mid = (low + high) / 2
+            if buckets[mid].start <= date { low = mid + 1 }
+            else { high = mid }
         }
+        return buckets[max(0, low - 1)].start
+    }
 
-        let candidate = buckets[low].start
-        guard low > 0 else { return candidate }
-
-        let previous = buckets[low - 1].start
-        return abs(previous.timeIntervalSince(date)) <= abs(candidate.timeIntervalSince(date))
-            ? previous
-            : candidate
+    // Bars always start at zero. Give speed at least 40 WPM of context so tiny
+    // fluctuations don't look like large changes. Use readable, whole-number ticks.
+    private static func ticks(low: Double, high: Double, isRate: Bool) -> [Double] {
+        let span = max(isRate ? 40 : 4, high - low)
+        let magnitude = pow(10.0, floor(log10(span / 4)))
+        let multiples: [Double] = [1, 2, 2.5, 5, 10]
+        let step = ceil((multiples.first { $0 * magnitude >= span / 4 } ?? 10) * magnitude)
+        let start = isRate ? max(0, floor((low + (high - low) / 2 - 2 * step) / step) * step) : 0
+        let intervals = max(isRate ? 4 : 2, Int(min(5, ceil((high - start) / step))))
+        return (0...intervals).map { start + Double($0) * step }
     }
 
     private static func ratePoints(in buckets: [UsageBucket]) -> [RatePoint] {

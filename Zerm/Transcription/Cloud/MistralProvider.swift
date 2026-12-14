@@ -1,31 +1,30 @@
 import Foundation
 import SwiftData
 
-/// Mistral Voxtral Mini Transcribe 2 (`/v1/audio/transcriptions`). Dictionary terms go in
-/// repeated `context_bias` fields; there is no prompt field. Voxtral supports 13 languages and
+/// Mistral Voxtral Mini Transcribe 3 (`/v1/audio/transcriptions`). Dictionary terms go in
+/// repeated `context_bias` fields; there is no prompt field. Voxtral supports 53 languages and
 /// not Hebrew.
 /// https://docs.mistral.ai/api/endpoint/audio/transcriptions
 struct MistralProvider: CloudProvider {
     let modelProvider: ModelProvider = .mistral
     let providerKey: String = "Mistral"
-    let languageCodes: [String]? = ["ar", "de", "en", "es", "fr", "hi", "it", "ja", "ko", "nl", "pt", "ru", "zh"]
+    let languageCodes: [String]? = ["ar", "bn", "bg", "my", "ca", "zh", "cs", "da", "nl", "en", "et", "tl", "fi", "fr", "de", "el", "gu", "hi", "hu", "is", "id", "it", "ja", "kn", "km", "ko", "lv", "lt", "lb", "mk", "ms", "ml", "mt", "mr", "no", "or", "fa", "pl", "pt", "pa", "ro", "ru", "sr", "sk", "sl", "es", "sv", "ta", "te", "th", "tr", "uk", "vi"]
     let includesAutoDetect: Bool = true
     let documentationURL = URL(string: "https://docs.mistral.ai/studio/audio/speech_to_text/offline_transcription")!
 
-    static let transcribeModelName = "voxtral-mini-2602"
+    static let transcribeModelName = "voxtral-mini-transcribe-3-0"
     private static let endpoint = URL(string: "https://api.mistral.ai/v1/audio/transcriptions")!
 
     var models: [CloudModel] {[
         CloudModel(
             name: Self.transcribeModelName,
-            displayName: "Voxtral Mini Transcribe 2 (Mistral)",
-            description: String(localized: "Mistral's low-cost transcription model for 13 major languages. Does not support Hebrew."),
+            displayName: "Voxtral Mini Transcribe 3 (Mistral)",
+            description: String(localized: "Voxtral supports 53 languages, excluding Hebrew"),
             provider: .mistral,
-            speed: 0.99,
-            accuracy: 0.96,
+            speed: 0,
+            accuracy: 0,
             isMultilingual: true,
-            // Streaming disabled: the realtime model id (voxtral-mini-transcribe-realtime-2602)
-            // was retired by Mistral and now 400s on every connect (#36). Use batch transcription.
+            // Realtime uses a separate WebSocket contract. Keep batch until verified.
             supportsStreaming: false,
             supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .mistral),
             capabilities: [.vocabulary, .languageHint, .diarization],

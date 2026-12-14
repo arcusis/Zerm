@@ -15,6 +15,7 @@ enum EnhancementOutcome: Equatable {
 enum EnhancementSkipReason: Equatable {
     /// The user's "Skip short transcriptions" setting. Deliberate, so never notified.
     case shortTranscription
+    case noCompressionNeeded
     case notConfigured(EnhancementUnavailableReason)
 }
 
@@ -26,14 +27,6 @@ enum EnhancementFailure: Error, Equatable {
     case server
     case rateLimited
     case other(String)
-
-    /// Worth another attempt after a short wait.
-    var isTransient: Bool {
-        switch self {
-        case .network, .server, .rateLimited: return true
-        default: return false
-        }
-    }
 
     init(_ error: Error) {
         switch error {
@@ -76,6 +69,8 @@ enum EnhancementRejection: String, Equatable {
     case selfIntroduction
     /// Far longer than any cleanup of the input could be.
     case tooLong
+    case unsafeCompression
+    case promptEcho
 }
 
 /// What History stores about an enhancement.
@@ -102,6 +97,8 @@ extension EnhancementOutcome {
         switch self {
         case .enhanced, .cancelled:
             return nil
+        case .skipped(.noCompressionNeeded):
+            return "noCompressionNeeded"
         case .skipped(.shortTranscription):
             return "shortTranscription"
         case .skipped(.notConfigured(let reason)):
@@ -136,7 +133,7 @@ extension Transcription {
         enhancementOutcome = state.rawValue
         enhancementOutcomeReason = outcome.recordReason
         if let request {
-            aiRequestSystemMessage = request.systemMessage
+            aiRequestSystemMessage = request.historyInstructions
             aiRequestUserMessage = request.userMessage
         }
         guard case .enhanced(let text, let duration) = outcome else {

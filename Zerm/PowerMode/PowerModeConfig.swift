@@ -1,5 +1,6 @@
 import Foundation
 import KeyboardShortcuts
+import os
 
 enum AutoSendKey: String, Codable, CaseIterable {
     case none = "none"
@@ -44,6 +45,7 @@ struct PowerModeConfig: Codable, Identifiable, Equatable {
     /// global model selection applies.
     var selectedAIModel: String?
     /// On-screen text as enhancement context.
+    var tokenEfficiency = false
     var contextAwareness: Bool?
     var isTextFormattingEnabled: Bool?
     var punctuationCleanupMode: PunctuationCleanupMode?
@@ -56,7 +58,7 @@ struct PowerModeConfig: Codable, Identifiable, Equatable {
     enum CodingKeys: String, CodingKey {
         case id, name, emoji, appConfigs, urlConfigs
         case selectedTranscriptionModelName, selectedLanguage, outputMode, selectedPrompt
-        case selectedAIProvider, selectedAIModel, contextAwareness
+        case selectedAIProvider, selectedAIModel, contextAwareness, tokenEfficiency
         case textFormatting, punctuationCleanup, lowercase
         case autoSendKey, isEnabled, isDefault, hotkeyShortcut
         // Keys written by 2.8.5 and earlier.
@@ -120,6 +122,7 @@ struct PowerModeConfig: Codable, Identifiable, Equatable {
             let legacyOverride = try container.decodeIfPresent(String.self, forKey: .enhancementOverride)
             outputMode = legacyOverride == "off" ? .instant : nil
         }
+        tokenEfficiency = try container.decodeIfPresent(Bool.self, forKey: .tokenEfficiency) ?? false
         if container.contains(.contextAwareness) {
             contextAwareness = try container.decodeIfPresent(Bool.self, forKey: .contextAwareness)
         } else {
@@ -163,6 +166,7 @@ struct PowerModeConfig: Codable, Identifiable, Equatable {
         try container.encodeIfPresent(selectedPrompt, forKey: .selectedPrompt)
         try container.encodeIfPresent(selectedAIProvider, forKey: .selectedAIProvider)
         try container.encodeIfPresent(selectedAIModel, forKey: .selectedAIModel)
+        try container.encode(tokenEfficiency, forKey: .tokenEfficiency)
         try container.encode(contextAwareness, forKey: .contextAwareness)
         try container.encode(isTextFormattingEnabled, forKey: .textFormatting)
         try container.encode(punctuationCleanupMode, forKey: .punctuationCleanup)
@@ -207,6 +211,26 @@ struct URLConfig: Codable, Identifiable, Equatable {
         self.url = url
     }
 
+    /// Agent-visible website triggers are hosts with an optional path. Never export
+    /// credentials, query parameters, fragments or opaque legacy matching patterns.
+    static func website(_ input: String) -> String? {
+        let value = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard value.utf8.count <= 512, !value.contains(where: { $0.isWhitespace }),
+              !value.contains("\\") else { return nil }
+        let url = value.contains("://") ? value : "https://" + value
+        guard let parts = URLComponents(string: url),
+              ["http", "https"].contains(parts.scheme?.lowercased()),
+              parts.user == nil, parts.password == nil, parts.query == nil, parts.fragment == nil,
+              let host = parts.url?.host()?.lowercased(), host.utf8.count <= 253,
+              host == "localhost" || host.wholeMatch(of: #/(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?/#) != nil,
+              parts.port.map({ (1...65535).contains($0) }) ?? true else { return nil }
+        let name = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        guard name.contains(".") || name == "localhost" else { return nil }
+        var path = parts.percentEncodedPath.lowercased()
+        while path.hasSuffix("/") { path.removeLast() }
+        return name + (parts.port.map { ":\($0)" } ?? "") + path
+    }
+
     static func == (lhs: URLConfig, rhs: URLConfig) -> Bool {
         lhs.id == rhs.id
     }
@@ -220,11 +244,13 @@ class PowerModeManager: ObservableObject {
     static let configKey = "powerModeConfigurationsV2"
     private let activeConfigIdKey = "activeConfigurationId"
 
-    private init() {
-        loadConfigurations()
-        seedZermDefaultsIfNeeded()
+    private let defaults: UserDefaults
 
-        if let activeConfigIdString = UserDefaults.standard.string(forKey: activeConfigIdKey),
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        if loadConfigurations() { seedZermDefaultsIfNeeded() }
+
+        if let activeConfigIdString = defaults.string(forKey: activeConfigIdKey),
            let activeConfigId = UUID(uuidString: activeConfigIdString) {
             activeConfiguration = configurations.first { $0.id == activeConfigId }
         } else {
@@ -232,15 +258,33 @@ class PowerModeManager: ObservableObject {
         }
     }
 
-    private func loadConfigurations() {
-        if let data = UserDefaults.standard.data(forKey: Self.configKey),
-           let configs = try? JSONDecoder().decode([PowerModeConfig].self, from: data) {
-            configurations = configs
+    private let logger = Logger(subsystem: "com.arcusis.zerm", category: "PowerModeManager")
+
+    /// Only seed a new or fully decoded store. A newer build may understand unreadable rows.
+    private func loadConfigurations() -> Bool {
+        guard let stored = defaults.object(forKey: Self.configKey) else { return true }
+        if let data = stored as? Data {
+            let decoder = JSONDecoder()
+            if let modes = try? decoder.decode([PowerModeConfig].self, from: data) {
+                configurations = modes
+                return true
+            }
+            if let rows = (try? JSONSerialization.jsonObject(with: data)) as? [Any] {
+                configurations = rows.compactMap { row in
+                    guard JSONSerialization.isValidJSONObject(row),
+                          let bytes = try? JSONSerialization.data(withJSONObject: row) else { return nil }
+                    return try? decoder.decode(PowerModeConfig.self, from: bytes)
+                }
+            }
         }
+        // Preserve the original before a later explicit edit replaces the active list.
+        let recovery = Self.configKey + ".recovery"
+        if defaults.object(forKey: recovery) == nil { defaults.set(stored, forKey: recovery) }
+        logger.error("Power Mode decode failed. Kept original settings and loaded \(self.configurations.count) readable modes.")
+        return false
     }
 
     private func seedZermDefaultsIfNeeded() {
-        let defaults = UserDefaults.standard
         let seedVersionKey = "ZermPowerModeSeedVersion"
         let seededVersion = defaults.integer(forKey: seedVersionKey)
 
@@ -273,7 +317,7 @@ class PowerModeManager: ObservableObject {
 
     func saveConfigurations() {
         if let data = try? JSONEncoder().encode(configurations) {
-            UserDefaults.standard.set(data, forKey: Self.configKey)
+            defaults.set(data, forKey: Self.configKey)
         }
         NotificationCenter.default.post(name: NSNotification.Name("PowerModeConfigurationsDidChange"), object: nil)
     }
@@ -285,6 +329,7 @@ class PowerModeManager: ObservableObject {
         }
     }
 
+    @MainActor
     func removeConfiguration(with id: UUID) {
         KeyboardShortcuts.setShortcut(nil, for: .powerMode(id: id))
         configurations.removeAll { $0.id == id }
@@ -298,6 +343,7 @@ class PowerModeManager: ObservableObject {
     func updateConfiguration(_ config: PowerModeConfig) {
         if let index = configurations.firstIndex(where: { $0.id == config.id }) {
             configurations[index] = config
+            if activeConfiguration?.id == config.id { activeConfiguration = config }
             saveConfigurations()
         }
     }
@@ -320,9 +366,22 @@ class PowerModeManager: ObservableObject {
     }
 
     static func configuration(forURL url: String, in configurations: [PowerModeConfig]) -> PowerModeConfig? {
-        let cleanedURL = cleanURL(url)
+        let page = url.prefix { $0 != "?" && $0 != "#" }
+        let website = URLConfig.website(String(page))
         return configurations.first { config in
-            config.isEnabled && (config.urlConfigs ?? []).contains { cleanedURL.contains(cleanURL($0.url)) }
+            config.isEnabled && (config.urlConfigs ?? []).contains { trigger in
+                guard let pattern = URLConfig.website(trigger.url) else {
+                    // Preserve existing free-form patterns from the manual editor.
+                    let key = cleanURL(trigger.url)
+                    return !key.isEmpty && cleanURL(url).contains(key)
+                }
+                guard let website else { return false }
+                let target = website.split(separator: "/", maxSplits: 1)
+                let rule = pattern.split(separator: "/", maxSplits: 1)
+                guard target[0] == rule[0] || target[0].hasSuffix("." + rule[0]) else { return false }
+                return rule.count == 1 || (target.count == 2 &&
+                    (target[1] == rule[1] || target[1].hasPrefix(rule[1] + "/")))
+            }
         }
     }
 
@@ -418,7 +477,7 @@ class PowerModeManager: ObservableObject {
 
     func setActiveConfiguration(_ config: PowerModeConfig?) {
         activeConfiguration = config
-        UserDefaults.standard.set(config?.id.uuidString, forKey: activeConfigIdKey)
+        defaults.set(config?.id.uuidString, forKey: activeConfigIdKey)
         self.objectWillChange.send()
     }
 

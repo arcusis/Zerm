@@ -8,6 +8,42 @@ import Testing
 
 @Suite(.serialized)
 struct ClipboardHistoryScaleTests {
+    @Test func tighteningStorageLimitsPreservesNewestItemsAcrossReopen() async throws {
+        let suite = "ClipboardEvictionTests.\(UUID().uuidString)"
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        defaults.set(2_000, forKey: ClipboardHistorySettings.Keys.retentionCount)
+        let key = Data(repeating: 7, count: 32)
+        let store = try ClipboardHistoryStore(directoryURL: directory, keyData: key, defaults: defaults)
+        let source = ClipboardSourceApp(bundleIdentifier: "test.eviction", name: "Eviction")
+        let now = Date()
+        let rows = (0..<1_000).map { index -> ClipboardItem in
+            let value = String(format: "row-%04d", index)
+            let date = now.addingTimeInterval(Double(index) - 1_000)
+            return ClipboardItem(
+                contentHash: value, kind: index.isMultiple(of: 2) ? .plainText : .other,
+                representations: [ClipboardRepresentation(type: NSPasteboard.PasteboardType.string.rawValue, data: Data(value.utf8))],
+                preview: value, createdAt: date, lastUsedAt: date, sourceApp: source
+            )
+        }
+        _ = try await store.captureBatch(rows, now: now)
+        try await store.flushPendingWrites()
+        #expect(try await store.totalCount() == rows.count)
+        defaults.set([ClipboardItemKind.plainText.rawValue: 16], forKey: ClipboardHistorySettings.Keys.maximumSizeByKind)
+        defaults.set(48, forKey: ClipboardHistorySettings.Keys.maximumStorageSize)
+        let start = ProcessInfo.processInfo.systemUptime
+        try await store.cleanupExpired(now: now)
+        print("Eviction of 994 items (ms): \((ProcessInfo.processInfo.systemUptime - start) * 1_000)")
+        let expected = Set([999, 998, 997, 996, 995, 993].map { rows[$0].preview })
+        #expect(Set(try await store.recent().map(\.preview)) == expected)
+        let reopened = try ClipboardHistoryStore(directoryURL: directory, keyData: key, defaults: defaults)
+        #expect(Set(try await reopened.recent().map(\.preview)) == expected)
+    }
+
     @Test func tenThousandItemsCaptureAndSearchStayWithinBounds() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("clipboard-scale-\(UUID().uuidString)")
         let suite = "ClipboardHistoryScaleTests.\(UUID().uuidString)"
@@ -49,8 +85,6 @@ struct ClipboardHistoryScaleTests {
         let memoryDelta = max(0, Self.residentMemory() - memoryBefore)
 
         let measurements = "capture_10000_ms=\(Int(captureMilliseconds))\nsearch_ms=\(String(format: "%.2f", searchMilliseconds))\ncold_store_load_ms=\(String(format: "%.2f", loadMilliseconds))\nfirst_page_plus_count_ms=\(String(format: "%.2f", firstPageMilliseconds))\nresident_delta_mib=\(memoryDelta / 1_048_576)\n"
-        try? FileManager.default.createDirectory(atPath: "/tmp/zerm-work", withIntermediateDirectories: true)
-        try? measurements.write(toFile: "/tmp/zerm-work/389-scale-metrics.txt", atomically: true, encoding: .utf8)
         print("Clipboard scale: \(measurements.replacingOccurrences(of: "\n", with: "; "))")
         #expect(results.first?.preview == "scale row 9999")
         #expect(firstPage.count == 100)

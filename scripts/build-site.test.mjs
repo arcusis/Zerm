@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 
-import { esc, pageHero, releaseAssetUrl, releaseEntry, shell } from "./build-site.mjs";
+import { esc, pageHero, releaseAssetUrl, releaseEntry, shell, updateDownloads } from "./build-site.mjs";
 
 const DOCS = new URL("../docs/", import.meta.url);
 const read = (path) => readFileSync(new URL(path, DOCS), "utf8");
@@ -212,4 +212,20 @@ test("each demo tab labels its panel and one is initially selected", () => {
     assert.ok(tag.includes('aria-labelledby="' + id + '"'));
     assert.equal(tag.includes("hidden"), tab.includes('aria-selected="false"'));
   }
+});
+
+test("fallback downloads move together and reject incomplete or unpublished releases", () => {
+  const html = read("index.html");
+  const r = release();
+  assert.throws(() => updateDownloads(html, r), /Missing or invalid download/);
+  r.assets.push({ name: "Zerm-2.8.8-macos.zip", size: 40000000, url: ZIP });
+  const updated = updateDownloads(html, r);
+  assert.equal(updated.split(DMG).length - 1, 2);
+  assert.ok(updated.includes(ZIP));
+  assert.ok(updated.includes("v2.8.8 · Apple Silicon · 37.2&nbsp;MB"));
+  assert.equal(updateDownloads(updated, r), updated);
+  assert.throws(() => updateDownloads(html, { ...r, draft: true }), /stable release/);
+  assert.throws(() => updateDownloads(html, { ...r, prerelease: true }), /stable release/);
+  r.assets[0].url = "https://example.com/download.dmg";
+  assert.throws(() => updateDownloads(html, r), /Missing or invalid download/);
 });

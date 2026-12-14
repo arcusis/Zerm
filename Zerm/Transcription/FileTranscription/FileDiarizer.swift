@@ -28,11 +28,7 @@ enum FileDiarizer {
         speakers: SpeakerCount,
         onProgress: @escaping @Sendable (Double) async -> Void
     ) async throws -> [SpeakerTurn] {
-        var config = OfflineDiarizerConfig.default
-        if case .fixed(let count) = speakers {
-            config = config.withSpeakers(exactly: count)
-        }
-        let manager = OfflineDiarizerManager(config: config)
+        let manager = OfflineDiarizerManager(config: configuration(for: speakers))
         do {
             try await manager.prepareModels()
         } catch {
@@ -50,6 +46,16 @@ enum FileDiarizer {
         } catch OfflineDiarizationError.noSpeechDetected {
             return []
         }
+    }
+
+    static func configuration(for speakers: SpeakerCount) -> OfflineDiarizerConfig {
+        var config = OfflineDiarizerConfig.default
+        // A transcript line has one speaker, so overlapping speech must not produce overlapping turns.
+        config.exclusiveSegments = true
+        if case .fixed(let count) = speakers {
+            config = config.withSpeakers(exactly: count)
+        }
+        return config
     }
 
     /// Maps FluidAudio's string speaker ids to indices in order of first appearance.

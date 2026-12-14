@@ -127,7 +127,7 @@ struct ClipboardPreviewHTTPClient: Sendable {
 
 @MainActor
 protocol ClipboardLinkPresentationProviding: AnyObject {
-    func startFetchingMetadata(for url: URL, completionHandler: @escaping (LPLinkMetadata?, Error?) -> Void)
+    func startFetchingMetadata(for url: URL, completionHandler: @escaping @Sendable (LPLinkMetadata?, Error?) -> Void)
     func cancel()
 }
 
@@ -135,7 +135,7 @@ protocol ClipboardLinkPresentationProviding: AnyObject {
 private final class SystemClipboardLinkPresentationProvider: ClipboardLinkPresentationProviding {
     private let provider = LPMetadataProvider()
 
-    func startFetchingMetadata(for url: URL, completionHandler: @escaping (LPLinkMetadata?, Error?) -> Void) {
+    func startFetchingMetadata(for url: URL, completionHandler: @escaping @Sendable (LPLinkMetadata?, Error?) -> Void) {
         provider.timeout = 10
         provider.startFetchingMetadata(for: url, completionHandler: completionHandler)
     }

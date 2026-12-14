@@ -48,10 +48,7 @@
 <p>An <a href="enhancement.html">enhancement</a> prompt does better work when it knows what you are<br>
 writing about. Zerm can supply two kinds of context, each optional and each off unless<br>
 you switch it on in Enhancement settings.</p>
-<p>Neither applies when your <a href="output-modes.html">output mode</a> is Instant, because no model<br>
-runs at all in that mode. Clipboard context is used by Instant + Refine and Enhanced.<br>
-Screen context is used only by Enhanced: Instant + Refine has already pasted by the time<br>
-the screen could be read.</p>
+<p>Instant skips enhancement context. Enhanced and Instant + Refine can use clipboard context. To include screen text during background refinement, enable both <strong>Screen Context</strong> and <strong>Allow screen context in Instant + Refine</strong>. The second option is off by default.</p>
 <p><img src="img/contextual-awareness.png" alt="Context settings" style="max-width: 100%;"></p>
 <h2>Clipboard context</h2>
 <p>The current contents of your clipboard are passed to the model.</p>
@@ -63,12 +60,7 @@ can use AI. The captured value is cleared once the enhancement finishes.</p>
 <p>This is the broader of the two, and the one to think about before enabling. It reads<br>
 what is on screen rather than what you chose to share, which means it may include<br>
 whatever else happens to be visible.</p>
-<p><strong>How it works:</strong> when a recording starts in Enhanced, Zerm captures the screen, extracts<br>
-text from the image, and includes that text in the prompt. What is sent to the model is<br>
-text, not the image. Zerm waits at most a second for it, so a slow capture never holds<br>
-up your text.</p>
-<p><strong>What is kept:</strong> nothing. The extracted text is held only for the duration of the<br>
-enhancement and then cleared. It is not written to disk and not saved to history.</p>
+<p>Zerm starts screen capture when recording begins if the chosen mode allows it. It extracts text from the image and includes available text in the enhancement request. A cloud provider can receive that text, including private information visible on screen.</p>
 <p><strong>Permission:</strong> requires Screen Recording. macOS often needs Zerm fully quit and<br>
 reopened before a fresh grant takes effect — see <a href="permissions.html">permissions</a>.</p>
 <p>A recording switched to Enhanced mid-way with ⌘E does not get screen context, because<br>
@@ -91,8 +83,7 @@ sections alongside the transcript. That means:</p>
 runs, as spelling guidance. It is a fixed list you wrote yourself, not captured content,<br>
 and it has no permission or switch of its own.</p>
 <h2>Turning it all off</h2>
-<p>Set the output mode to <strong>Instant</strong>. No context is gathered, no model is called, and the<br>
-transcript goes straight to your cursor.</p>
+<p>Set the output mode to <strong>Instant</strong>. This skips AI enhancement. Your selected speech model still processes the audio. Choose a local speech model to keep transcription on your Mac.</p>
         </div>
         <p class="doc-more"><a class="text-link" href="./">All documentation</a></p>
       </section>

@@ -133,6 +133,24 @@ struct ClipboardHistoryEngineTests {
         }
     }
 
+    @Test func archiveImportCountsPayloadBytesBeforeFirstReopen() async throws {
+        let suite = "ClipboardArchiveLimits.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let store = try ClipboardHistoryStore(directoryURL: directory, keyData: Self.randomKey(), defaults: defaults)
+        let first = try #require(ClipboardItem.capture(representations: [Self.text("one")], sourceApp: Self.source))
+        let second = try #require(ClipboardItem.capture(representations: [Self.text("two")], sourceApp: Self.source))
+        defaults.set(5, forKey: ClipboardHistorySettings.Keys.maximumStorageSize)
+        try await store.mergeArchiveEntries([.init(item: first), .init(item: second)])
+        let retained = try await store.recent()
+        #expect(retained.count == 1)
+        #expect(retained.first?.payloadSize == 3)
+    }
+
     @Test func storageLimitEvictsOldestUnprotectedItemsFirst() async throws {
         let suite = "ClipboardHistoryStorageLimitTests.\(UUID().uuidString)"
         let settingsDefaults = try #require(UserDefaults(suiteName: suite))

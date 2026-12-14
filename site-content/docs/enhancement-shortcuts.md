@@ -30,9 +30,7 @@ need cleaning up.
 
 The binding is ⌘E by default and can be changed.
 
-Screen context is only captured when a recording starts in Enhanced, so switching to
-Enhanced with ⌘E mid-recording enhances without it. See
-[contextual awareness](contextual-awareness.html).
+Screen capture starts with the recording. Switching from Instant to Enhanced mid-recording cannot add context from the start. See [contextual awareness](contextual-awareness.html).
 
 ## Switch Enhancement Prompt — ⌘1 to ⌘0
 

@@ -5,12 +5,14 @@ struct EnhancementSettingsPanel: View {
     @AppStorage("SkipShortEnhancement") private var isSkipShortEnhancementEnabled = true
     @AppStorage("ShortEnhancementWordThreshold") private var shortEnhancementWordThreshold = 3
     @AppStorage("EnhancementTimeoutSeconds") private var enhancementTimeoutSeconds = 15
-    @AppStorage("EnhancementRetryOnTimeout") private var retryOnTimeout = true
+    @AppStorage("EnhancementRetryOnTimeout") private var retryOnTimeout = false
     @State private var isShortEnhancementExpanded = false
     @State private var isHandlingToggleChange = false
     @Environment(\.layoutDirection) private var layoutDirection
 
     var onDismiss: () -> Void
+
+    @AppStorage("RefineScreenContext") private var refineScreenContext = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -55,10 +57,17 @@ struct EnhancementSettingsPanel: View {
                     Toggle(isOn: $enhancementService.useScreenCaptureContext) {
                         HStack(spacing: 4) {
                             Text("Screen Context")
-                            InfoTip(String(localized: "Used in Enhanced output only: Instant + Refine has no time to read the screen. Including on-screen text adds it to enhancement requests. Zerm does not save that captured text to disk, but the request can send it to your configured enhancement provider. Choose an on-device provider to keep it on your Mac."))
+                            InfoTip(String(localized: "Screen text can be sent to your AI provider. Needs Screen Recording permission. Enable background screen context separately for Instant + Refine."))
                         }
                     }
                     .toggleStyle(.switch)
+                    Toggle("Allow screen context in Instant + Refine", isOn: $refineScreenContext)
+                    Text("When screen context is on, background refinement can send visible text to your AI provider. Choose On-Device to keep it on your Mac.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    if (enhancementService.useScreenCaptureContext || refineScreenContext) && !CGPreflightScreenCaptureAccess() {
+                        Text("Screen Recording permission is missing. Dictation will continue without screen text.")
+                            .foregroundStyle(.secondary)
+                    }
                 } header: {
                     Text("Context")
                 }

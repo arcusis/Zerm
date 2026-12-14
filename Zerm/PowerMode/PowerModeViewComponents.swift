@@ -60,6 +60,8 @@ struct PowerModeConfigurationsGrid: View {
     let onEditConfig: (PowerModeConfig) -> Void
     @EnvironmentObject var enhancementService: AIEnhancementService
     
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         LazyVStack(spacing: 12) {
             ForEach($powerModeManager.configurations) { $config in
@@ -69,6 +71,16 @@ struct PowerModeConfigurationsGrid: View {
                     powerModeManager: powerModeManager,
                     onEditConfig: onEditConfig
                 )
+                .dropDestination(for: String.self) { ids, _ in
+                    guard ids.count == 1, let value = ids.first, let id = UUID(uuidString: value),
+                          let source = powerModeManager.configurations.firstIndex(where: { $0.id == id }),
+                          let target = powerModeManager.configurations.firstIndex(where: { $0.id == config.id }),
+                          source != target else { return false }
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
+                        powerModeManager.moveConfigurations(fromOffsets: [source], toOffset: target > source ? target + 1 : target)
+                    }
+                    return true
+                }
             }
         }
     }
@@ -101,8 +113,6 @@ struct ConfigurationRow: View {
     let onEditConfig: (PowerModeConfig) -> Void
     @EnvironmentObject var enhancementService: AIEnhancementService
     @EnvironmentObject var transcriptionModelManager: TranscriptionModelManager
-    @State private var isHovering = false
-    
     private let maxAppIconsToShow = 5
     
     private var selectedPrompt: CustomPrompt? {
@@ -137,7 +147,7 @@ struct ConfigurationRow: View {
     }
     
     private var hasOverrideBadges: Bool {
-        config.selectedTranscriptionModelName != nil || config.selectedLanguage != nil
+        config.tokenEfficiency || config.selectedTranscriptionModelName != nil || config.selectedLanguage != nil
             || config.outputMode != nil || config.selectedAIProvider != nil
             || selectedPrompt != nil || config.contextAwareness == true || config.autoSendKey.isEnabled
     }
@@ -164,6 +174,12 @@ struct ConfigurationRow: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
+                Image(systemName: "line.3.horizontal")
+                    .foregroundStyle(.secondary)
+                    .frame(width: 24, height: 32)
+                    .contentShape(Rectangle())
+                    .draggable(config.id.uuidString) { Text(verbatim: config.name).padding(10).background(.regularMaterial) }
+                    .help("Drag to reorder").accessibilityLabel("Drag to reorder")
                 ZStack {
                     Circle()
                         .fill(Color(NSColor.controlBackgroundColor))
@@ -213,7 +229,13 @@ struct ConfigurationRow: View {
                 
                 Spacer()
                 
+                Button { onEditConfig(config) } label: {
+                    Image(systemName: "pencil").frame(width: 28, height: 28)
+                }
+                .buttonStyle(.borderless).help("Edit Power Mode").accessibilityLabel("Edit Power Mode")
+
                 Toggle("", isOn: $config.isEnabled)
+                    .accessibilityLabel(Text(verbatim: config.name))
                     .toggleStyle(SwitchToggleStyle(tint: .accentColor))
                     .labelsHidden()
                     .onChange(of: config.isEnabled) { _, _ in
@@ -226,7 +248,11 @@ struct ConfigurationRow: View {
             if hasOverrideBadges {
                 Divider()
                 
-                HStack(spacing: 8) {
+                FlowLayout(spacing: 6) {
+                    if config.tokenEfficiency {
+                        Label("Token efficiency", systemImage: "text.badge.minus")
+                            .font(.caption).foregroundStyle(Color.accentColor)
+                    }
                     if let model = selectedModel {
                         HStack(spacing: 4) {
                             Image(systemName: "waveform")
@@ -328,7 +354,7 @@ struct ConfigurationRow: View {
                         )
                     }
 
-                    if let selectedPrompt {
+                    if let selectedPrompt, !config.tokenEfficiency {
                         HStack(spacing: 4) {
                             Image(systemName: "sparkles")
                                 .font(.system(size: 10))
@@ -342,23 +368,18 @@ struct ConfigurationRow: View {
                         .foregroundColor(.accentColor)
                     }
 
-                    Spacer()
                 }
                 
-                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 8)
                 .padding(.horizontal, 16)
                 .background(Color.secondary.opacity(0.1))
             }
     }
     .clipShape(RoundedRectangle(cornerRadius: 16))
     .background(CardBackground(isSelected: isEditing))
-    .opacity(config.isEnabled ? 1.0 : 0.5)
+    .opacity(config.isEnabled ? 1.0 : 0.78)
 
-    .onHover { hovering in
-        withAnimation(.easeInOut(duration: 0.15)) {
-            isHovering = hovering
-        }
-    }
     .onTapGesture(count: 2) {
         onEditConfig(config)
     }
@@ -367,6 +388,12 @@ struct ConfigurationRow: View {
             onEditConfig(config)
         }) {
             Label("Edit", systemImage: "pencil")
+        }
+        if let index = powerModeManager.configurations.firstIndex(where: { $0.id == config.id }) {
+            Button("Move Up") { powerModeManager.moveConfigurations(fromOffsets: [index], toOffset: index - 1) }
+                .disabled(index == 0)
+            Button("Move Down") { powerModeManager.moveConfigurations(fromOffsets: [index], toOffset: index + 2) }
+                .disabled(index + 1 >= powerModeManager.configurations.count)
         }
         Button(role: .destructive, action: {
             let alert = NSAlert()

@@ -17,8 +17,21 @@ struct GladiaProvider: CloudProvider {
 
     var models: [CloudModel] {[
         CloudModel(
+            name: "solaria-3",
+            displayName: "Solaria 3 (Gladia)",
+            description: String(localized: "Automatic language switching across 29 languages"),
+            provider: .gladia,
+            speed: 0,
+            accuracy: 0,
+            isMultilingual: true,
+            supportedLanguages: LanguageDictionary.all.filter {
+                ["auto","ar","zh","cs","da","nl","en","tl","fi","fr","de","el","hi","hu","id","it","ja","ko","mk","ms","fa","pl","pt","ro","ru","es","sv","th","tr","vi","en"].contains($0.key)
+            },
+            capabilities: [.languageHint, .diarization]
+        ),
+        CloudModel(
             name: "solaria-1",
-            displayName: "Solaria (Gladia)",
+            displayName: "Solaria 1 (Gladia)",
             description: String(localized: "Gladia's Solaria model for about 100 languages, including Hebrew, with automatic language switching"),
             provider: .gladia,
             speed: 0.85,

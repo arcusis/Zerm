@@ -2,6 +2,14 @@ import Testing
 @testable import Zerm
 
 struct EnhancementLanguageGuardTests {
+    @Test func shortNamesSurviveInLongMixedDictation() {
+        let original = "Please remind דנה about the meeting tomorrow."
+        let changed = "Please remind Danna about the meeting tomorrow."
+        #expect(EnhancementLanguageGuard.rejection(original: original, enhanced: changed, policy: .preserveScript) == .languageChanged)
+        #expect(EnhancementLanguageGuard.rejection(original: original, enhanced: changed, policy: .mayChangeLanguage) == nil)
+        #expect(EnhancementLanguageGuard.isUsable(original: original, enhanced: "Remind דנה about the meeting tomorrow."))
+    }
+
 
     @Test func mixedHebrewAndEnglishStaysAcceptableWhenBothScriptsRemain() {
         let original = "Let's meet tomorrow בבוקר and then send the report."

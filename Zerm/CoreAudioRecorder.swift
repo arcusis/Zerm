@@ -118,7 +118,6 @@ final class CoreAudioRecorder: @unchecked Sendable {
     private var _sessionAvgDbSum: Double = 0
     private var _sessionMeterCount: UInt64 = 0
     private var sessionStartDate: Date?
-    private var sessionDeviceName = "Unknown"
 
     /// Called on the audio thread with raw PCM data (16-bit, 16kHz, mono) for streaming.
     ///
@@ -278,7 +277,7 @@ final class CoreAudioRecorder: @unchecked Sendable {
         resampleInputCursor = 0
         hasResampleHistory = false
         resampleLastSample = 0
-        dbg("startRecording: audio unit running, device=\(deviceID) file=\(url.lastPathComponent)")
+        dbg("startRecording: audio unit running, device=\(deviceID)")
     }
 
     /// Stops the current recording
@@ -327,7 +326,8 @@ final class CoreAudioRecorder: @unchecked Sendable {
         releaseRealtimeHandoff()
 
         if wasRecording {
-            dbg("session summary: \(sessionSummary(url: sessionURL))")
+            let summary = sessionSummary(url: sessionURL)
+            dbg("session summary: \(summary)")
         }
 
         isRecording = false
@@ -364,7 +364,6 @@ final class CoreAudioRecorder: @unchecked Sendable {
         guard !isRecording || newDeviceID != currentDeviceID else { return }
 
         let oldDeviceID = currentDeviceID
-        let oldDeviceName = sessionDeviceName
         logger.notice("🎙️ Switching recording device from \(oldDeviceID, privacy: .public) to \(newDeviceID, privacy: .public)")
         dbg("switchDevice: \(oldDeviceID) → \(newDeviceID)")
 
@@ -390,9 +389,8 @@ final class CoreAudioRecorder: @unchecked Sendable {
                 beforeStart: emitMarkerOnce
             )
             currentDeviceID = newDeviceID
-            sessionDeviceName = AudioDeviceInfo.name(of: newDeviceID) ?? "Unknown"
             logger.notice("🎙️ Successfully switched to device \(newDeviceID, privacy: .public)")
-            dbg("switchDevice: switched to \(newDeviceID) (\(sessionDeviceName)), fmt=\(Int(newFormat.mSampleRate))Hz/\(newFormat.mChannelsPerFrame)ch")
+            dbg("switchDevice: switched to \(newDeviceID), fmt=\(Int(newFormat.mSampleRate))Hz/\(newFormat.mChannelsPerFrame)ch")
         } catch {
             let migrationError = error
             logger.error("Microphone migration failed: \(error.localizedDescription, privacy: .public); attempting transactional rollback")
@@ -406,7 +404,6 @@ final class CoreAudioRecorder: @unchecked Sendable {
                     beforeStart: emitMarkerOnce
                 )
                 currentDeviceID = oldDeviceID
-                sessionDeviceName = oldDeviceName
                 logger.notice("Microphone migration rolled back to device \(oldDeviceID, privacy: .public)")
             } catch {
                 stopRealtimeHandoffWorker()
@@ -755,7 +752,7 @@ final class CoreAudioRecorder: @unchecked Sendable {
         )
 
         if status != noErr {
-            logger.error("Failed to create audio file at \(url.path, privacy: .public): \(status, privacy: .public)")
+            logger.error("Failed to create audio file: \(status, privacy: .public)")
             throw CoreAudioRecorderError.failedToCreateFile(status: status)
         }
 
@@ -1237,7 +1234,6 @@ final class CoreAudioRecorder: @unchecked Sendable {
         _sessionMeterCount = 0
         meterLock.unlock()
         sessionStartDate = Date()
-        sessionDeviceName = "Unknown"
     }
 
     /// Snapshot of the current session's capture counters, safe to call from
@@ -1265,7 +1261,7 @@ final class CoreAudioRecorder: @unchecked Sendable {
            let size = (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? UInt64 {
             bytes = size
         }
-        return "session=\(url?.lastPathComponent ?? "?") device=\(currentDeviceID) name=\(sessionDeviceName) "
+        return "device=\(currentDeviceID) "
             + "fmt=\(Int(deviceFormat.mSampleRate))Hz/\(deviceFormat.mChannelsPerFrame)ch "
             + String(format: "dur=%.2fs ", duration)
             + debugSessionStats()
@@ -1275,23 +1271,15 @@ final class CoreAudioRecorder: @unchecked Sendable {
     // MARK: - Device Info Logging
 
     private func logDeviceDetails(deviceID: AudioDeviceID) {
-        // Get device name
-        let deviceName = AudioDeviceInfo.name(of: deviceID) ?? "Unknown"
-
-        // Get device UID
-        let deviceUID = AudioDeviceInfo.uid(of: deviceID) ?? "Unknown"
-
         // Get transport type
         let transportType = AudioDeviceInfo.transportName(of: deviceID)
 
         // Get manufacturer
         let manufacturer = AudioDeviceInfo.manufacturer(of: deviceID) ?? "Unknown"
 
-        logger.notice("🎙️ Device info: name=\(deviceName, privacy: .public), uid=\(deviceUID, privacy: .public)")
         logger.notice("🎙️ Device details: transport=\(transportType, privacy: .public), manufacturer=\(manufacturer, privacy: .public)")
 
-        sessionDeviceName = deviceName
-        dbg("device: id=\(deviceID) name=\(deviceName) uid=\(deviceUID) transport=\(transportType) manufacturer=\(manufacturer)")
+        dbg("device: id=\(deviceID) transport=\(transportType) manufacturer=\(manufacturer)")
 
         // Get buffer frame size
         if let bufferSize = AudioDeviceInfo.bufferFrameSize(of: deviceID) {

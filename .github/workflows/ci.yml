@@ -3,7 +3,7 @@ name: CI
 # Runs on every push to Production and on all pull requests.
 # Tests what actually matters for the current codebase:
 #   - Native macOS Swift app builds (pinned macOS 26 runner and Xcode)
-#   - GitHub Pages website linting
+#   - Cloudflare Workers website linting
 #
 # Windows and Linux are not supported — Zerm is a native macOS Swift app
 # built with AppKit/SwiftUI and has no cross-platform build path.
@@ -23,6 +23,10 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# No job writes to the repository.
+permissions:
+  contents: read
+
 env:
   XCODE_APP: /Applications/Xcode_26.6.app
 
@@ -35,7 +39,7 @@ jobs:
     outputs:
       app: ${{ steps.filter.outputs.app }}
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -63,7 +67,7 @@ jobs:
     timeout-minutes: 60
 
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Select Xcode
         run: |
@@ -83,7 +87,7 @@ jobs:
       # repository's 10 GB cache budget is not spent on a copy per pull request.
       - name: Restore native frameworks
         id: native-cache
-        uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/Zerm-Dependencies/whisper.cpp/build-apple/whisper.xcframework
@@ -101,7 +105,7 @@ jobs:
 
       - name: Save native frameworks
         if: steps.native-cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
-        uses: actions/cache/save@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/Zerm-Dependencies/whisper.cpp/build-apple/whisper.xcframework
@@ -112,7 +116,7 @@ jobs:
 
       - name: Restore Swift packages
         id: packages-cache
-        uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ci-packages
           key: zerm-spm-${{ runner.os }}-${{ hashFiles('Zerm.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
@@ -128,7 +132,7 @@ jobs:
 
       - name: Save Swift packages
         if: steps.packages-cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
-        uses: actions/cache/save@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ci-packages
           key: zerm-spm-${{ runner.os }}-${{ hashFiles('Zerm.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
@@ -164,6 +168,7 @@ jobs:
             -project Zerm.xcodeproj \
             -scheme Zerm \
             -configuration Debug \
+            ZERM_BUNDLE_ID_SUFFIX=.dev \
             -destination 'platform=macOS' \
             -derivedDataPath .ci-derived \
             -clonedSourcePackagesDirPath .ci-packages \
@@ -179,6 +184,7 @@ jobs:
             -project Zerm.xcodeproj \
             -scheme Zerm \
             -configuration Debug \
+            ZERM_BUNDLE_ID_SUFFIX=.dev \
             -destination 'platform=macOS' \
             -derivedDataPath .ci-derived \
             -only-testing:ZermTests \
@@ -195,6 +201,7 @@ jobs:
             -project Zerm.xcodeproj \
             -scheme Zerm \
             -configuration Debug \
+            ZERM_BUNDLE_ID_SUFFIX=.dev \
             -destination 'platform=macOS' \
             -derivedDataPath .ci-derived \
             -only-testing:ZermTests/ClipboardHistoryScaleTests \
@@ -207,7 +214,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Test site and repository tooling
+        run: make test-tools
 
       - name: Check HTML is valid (basic)
         run: |
@@ -265,12 +275,12 @@ jobs:
           # broken image on a published page, and nothing else in the pipeline notices.
           MISSING=0
           for page in docs/docs/*.html; do
-            for img in $(grep -oE 'src="img/[^"]+"' "$page" | sed 's/src="//; s/"$//'); do
+            while IFS= read -r img; do
               if [ ! -s "docs/docs/$img" ]; then
                 echo "FAIL: $page references docs/docs/$img, which is missing or empty"
                 MISSING=1
               fi
-            done
+            done < <(grep -oE 'src="img/[^"]+"' "$page" | sed 's/src="//; s/"$//')
           done
           [ $MISSING -eq 0 ] || exit 1
           echo "All docs screenshots resolve — OK"
@@ -282,7 +292,7 @@ jobs:
           # fails the PR instead. `make site` mirrors the repo-root source into docs/.
           test -f docs/announcements.json || (echo "FAIL: docs/announcements.json missing — run 'make site'" && exit 1)
 
-          node -e '
+          node <<'NODE'
             const fs = require("fs");
             const feed = JSON.parse(fs.readFileSync("docs/announcements.json", "utf8"));
             if (!Array.isArray(feed)) throw new Error("announcements feed must be a JSON array");
@@ -291,7 +301,7 @@ jobs:
               throw new Error("docs/announcements.json has drifted from the repo-root source — run \"make site\"");
             }
             console.log(`Announcements feed OK — ${feed.length} entries`);
-          '
+          NODE
 
       - name: Check nothing points at the unregistered domain
         run: |
@@ -314,7 +324,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 

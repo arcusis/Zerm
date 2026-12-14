@@ -1,5 +1,6 @@
 import Foundation
 import Vision
+import ImageIO
 
 struct ClipboardImageText: Sendable {
     let recognizedText: String
@@ -21,6 +22,10 @@ enum ClipboardImageAnalyzer {
     }
 
     private static func recognize(_ imageData: Data) -> ClipboardImageText {
+        guard let source = CGImageSourceCreateWithData(imageData as CFData, nil),
+              CGImageSourceGetCount(source) > 0 else {
+            return ClipboardImageText(recognizedText: "", barcodePayloads: [])
+        }
         let textRequest = VNRecognizeTextRequest()
         textRequest.recognitionLevel = .accurate
         textRequest.usesLanguageCorrection = false

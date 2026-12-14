@@ -84,7 +84,8 @@ final class DebugLogger: @unchecked Sendable {
 
     private func writeLine(category: String, message: String) {
         guard let handle = openFileIfNeeded() else { return }
-        let line = "\(timestampFormatter.string(from: Date())) [\(category)] \(message)\n"
+        // Redacted on the way in: the user sends this file as it is.
+        let line = "\(timestampFormatter.string(from: Date())) [\(category)] \(DiagnosticRedactor.redact(message))\n"
         guard let data = line.data(using: .utf8) else { return }
         do {
             try handle.write(contentsOf: data)
@@ -99,19 +100,28 @@ final class DebugLogger: @unchecked Sendable {
 
     private func openFileIfNeeded() -> FileHandle? {
         if let fileHandle { return fileHandle }
-        let fileManager = FileManager.default
         do {
-            try fileManager.createDirectory(at: logsDirectory, withIntermediateDirectories: true)
-            if !fileManager.fileExists(atPath: logFileURL.path) {
-                fileManager.createFile(atPath: logFileURL.path, contents: nil)
-            }
-            let handle = try FileHandle(forWritingTo: logFileURL)
+            let handle = try Self.openOwnerOnly(logFileURL)
             fileBytes = try handle.seekToEnd()
             fileHandle = handle
             return handle
         } catch {
             return nil
         }
+    }
+
+    /// Opens the log for writing, keeping it and its folder readable by the owner alone,
+    /// including files an earlier version created.
+    static func openOwnerOnly(_ fileURL: URL) throws -> FileHandle {
+        let fileManager = FileManager.default
+        let directory = fileURL.deletingLastPathComponent()
+        try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        try fileManager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
+        if !fileManager.fileExists(atPath: fileURL.path) {
+            fileManager.createFile(atPath: fileURL.path, contents: nil, attributes: [.posixPermissions: 0o600])
+        }
+        try fileManager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
+        return try FileHandle(forWritingTo: fileURL)
     }
 
     private func rotate() {

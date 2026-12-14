@@ -417,26 +417,21 @@ struct ModelManagementView: View {
         }
     }
 
-    private struct ModelProviderGroup: Identifiable {
-        let provider: ModelProvider
-        let models: [any TranscriptionModel]
-        var id: String { provider.rawValue }
-    }
-
     private func modelCatalogSections(_ models: [any TranscriptionModel]) -> some View {
-        let providers = Dictionary(grouping: models, by: \.provider)
-            .map { ModelProviderGroup(provider: $0.key, models: $0.value) }
-            .sorted { $0.provider.rawValue.localizedStandardCompare($1.provider.rawValue) == .orderedAscending }
+        let groups = Dictionary(grouping: models, by: \.catalogCompany)
+        let companies = groups.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
 
         return VStack(alignment: .leading, spacing: 18) {
-            ForEach(providers) { group in
+            ForEach(companies, id: \.self) { company in
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(verbatim: group.provider.rawValue)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.secondary)
+                    HStack(spacing: 8) {
+                        CompanyMark(company: company, size: 25)
+                        Text(verbatim: company).font(.headline)
+                    }
+                    .accessibilityAddTraits(.isHeader)
 
                     ForEach(ModelCatalogStatus.allCases, id: \.self) { status in
-                        let matching = group.models
+                        let matching = (groups[company] ?? [])
                             .filter { catalogStatus(for: $0) == status }
                             .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
                         if !matching.isEmpty {
@@ -585,7 +580,17 @@ struct ModelManagementView: View {
     }
 
     private var localModelSections: some View {
-        modelCatalogSections(localModels)
+        let models = localModels
+        let legacy = models.filter { $0.isLegacyWhisper && !isModelDownloaded($0) && !isDownloading($0) && !isPaused($0) }
+        let hidden = Set(legacy.map(\.name))
+        return VStack(alignment: .leading, spacing: 16) {
+            modelCatalogSections(models.filter { !hidden.contains($0.name) })
+            if !legacy.isEmpty {
+                DisclosureGroup("Legacy Whisper models") {
+                    modelCards(legacy).padding(.top, 10)
+                }
+            }
+        }
     }
 
     @ViewBuilder
@@ -659,7 +664,7 @@ struct ModelManagementView: View {
     }
 
     private var cloudProviderChips: some View {
-        let providers = CloudProviderRegistry.allProviders.map(\.modelProvider)
+        let providers = CloudProviderRegistry.allProviders.map(\.modelProvider).sorted { $0.companyName < $1.companyName }
 
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
@@ -667,7 +672,7 @@ struct ModelManagementView: View {
                     selectedCloudProvider = nil
                 }
                 ForEach(providers, id: \.self) { provider in
-                    filterChip(verbatim: provider.rawValue, isSelected: selectedCloudProvider == provider) {
+                    filterChip(verbatim: provider.companyName, isSelected: selectedCloudProvider == provider) {
                         selectedCloudProvider = provider
                     }
                 }
@@ -712,13 +717,16 @@ struct ModelManagementView: View {
 
     private func filterChip(verbatim title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: { withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { action() } }) {
-            chipLabel(Text(verbatim: title), isSelected: isSelected)
+            chipLabel(Text(verbatim: title), isSelected: isSelected, company: title)
         }
         .buttonStyle(PlainButtonStyle())
     }
 
-    private func chipLabel(_ text: Text, isSelected: Bool) -> some View {
-        text
+    private func chipLabel(_ text: Text, isSelected: Bool, company: String? = nil) -> some View {
+        HStack(spacing: 6) {
+            if let company { CompanyMark(company: company, size: 18) }
+            text
+        }
             .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
             .foregroundColor(isSelected ? .primary : .primary.opacity(0.7))
             .padding(.horizontal, 12)
@@ -796,5 +804,59 @@ struct ModelManagementView: View {
                 await whisperModelManager.importWhisperModel(from: url)
             }
         }
+    }
+}
+
+extension ModelProvider {
+    var companyName: String {
+        switch self {
+        case .nativeApple: return "Apple"
+        case .gemini: return "Google"
+        default: return rawValue
+        }
+    }
+}
+
+extension TranscriptionModel {
+    var catalogCompany: String {
+        if provider == .nativeApple { return "Apple" }
+        switch provenance?.creator {
+        case "NVIDIA NeMo": return "NVIDIA"
+        case "Useful Sensors": return "Moonshine"
+        case "Hugging Face Distil-Whisper and OpenAI": return "Hugging Face"
+        default: return provenance?.creator ?? provider.companyName
+        }
+    }
+
+    var isLegacyWhisper: Bool {
+        provider == .whisper && ["ggml-large-v2", "ggml-tiny", "ggml-base", "ggml-small"].contains { name.hasPrefix($0) }
+    }
+}
+
+struct CompanyMark: View {
+    let company: String
+    let size: CGFloat
+
+    static func asset(for company: String) -> String {
+        let aliases = ["Gemini": "google", "Fermion Research": "fermion", "Alpha Cephei (Vosk)": "alphacephei",
+                       "Hugging Face": "huggingface", "ivrit.ai": "ivrit"]
+        return "company-" + (aliases[company] ?? company.lowercased())
+    }
+
+    var body: some View {
+        Group {
+            if company == "Apple" {
+                Image(systemName: "apple.logo").resizable().scaledToFit()
+            } else if let image = NSImage(named: Self.asset(for: company)) {
+                Image(nsImage: image).resizable().scaledToFit()
+            } else {
+                Image(systemName: "server.rack").resizable().scaledToFit()
+            }
+        }
+        .foregroundStyle(.black)
+        .padding(size * 0.13)
+        .frame(width: size, height: size)
+        .background(.white, in: RoundedRectangle(cornerRadius: size * 0.24))
+        .accessibilityHidden(true)
     }
 }

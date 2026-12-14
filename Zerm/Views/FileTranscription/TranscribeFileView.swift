@@ -231,7 +231,7 @@ private struct FileTranscriptionJobRow: View {
                     .disabled(job.isCancelling)
             case .completed:
                 Button("View Transcript", action: onOpen)
-                    .buttonStyle(.borderedProminent)
+                    .zermProminentButton()
                 removeButton
             case .failed(let error):
                 if error != .unsupportedFile {

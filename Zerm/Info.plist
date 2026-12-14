@@ -5,7 +5,7 @@
 	<key>SUEnableInstallerLauncherService</key>
 	<true/>
 	<key>SUFeedURL</key>
-	<string>https://arcusis.github.io/Zerm/appcast.xml</string>
+	<string>https://zerem.arcusis.com/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>sVVWOPSnxppsLXs+3gzuMK0AeXyBdzS+uzDKnRQSWK0=</string>
 	<key>LSUIElement</key>

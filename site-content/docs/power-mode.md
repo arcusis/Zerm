@@ -4,9 +4,21 @@ eyebrow: Context
 summary: Change dictation settings automatically for the app you are in — or the website you are on — without touching your global settings.
 ---
 
-A Power Mode is a named set of dictation settings that applies when you are somewhere
-specific. Writing in Mail should not use the same prompt as dictating a commit message
-into a terminal, and Power Mode is how Zerm stops you switching those by hand.
+Use a different prompt in Mail and your code editor, or choose a language for one website. Zerm selects the matching mode when you start recording.
+
+## Edit and reorder modes
+
+Click the pencil next to a mode to edit it. Drag the handle to change its position. When two modes match the same website or app, put the more specific rule first.
+
+## Dictate a coding prompt
+
+Open your coding mode and turn on **Token efficiency**. Zerm trims spoken introductions before inserting the prompt, including in Instant mode. With enhancement enabled, it also asks the model to shorten the instruction. Review commands, paths, and constraints before sending. Leave Auto Send off if you want to review every prompt.
+
+## Local agent access
+
+Open the **Power Modes** menu and enable **Local agent access** only if you trust other processes running under your account. While enabled, they can read mode summaries, app and website assignments, installed enhancement models, and output settings. The interface excludes transcripts, prompt text, and credentials.
+
+Ask a local agent to add a website to a mode or change its output timing. Check the proposed changes in Zerm and approve or decline them. Each edit needs approval. Turn access off in the same menu when finished.
 
 ## Global settings stay in charge
 
@@ -41,31 +53,18 @@ apps rather than typing a name, so there is nothing to get wrong — but it also
 mode attached to Visual Studio Code will not fire for a different build of the same
 editor.
 
-### Website triggers — how matching really works
+### Website triggers
 
-This is the part the interface does not spell out, and it surprises people.
+Use a hostname such as `github.com` or add a path to limit a mode to one project. A hostname rule covers subdomains. A path matches that path and its children.
 
-**A website trigger is a substring match on a cleaned URL.** Before comparing, Zerm
-lowercases both the current URL and the one you configured, and strips `https://`,
-`http://` and `www.` from each. It then checks whether the cleaned current URL
-*contains* the cleaned trigger.
+| Rule | Current address | Matches |
+| --- | --- | --- |
+| `github.com` | `gist.github.com/example` | Yes |
+| `github.com` | `notgithub.com.example.net` | No |
+| `github.com/arcusis` | `github.com/arcusis/Zerm` | Yes |
+| `github.com/arcusis` | `github.com/arcusis-tools` | No |
 
-So a trigger of `github.com` matches all of these:
-
-| Current URL | Matches |
-| --- | --- |
-| `https://github.com/arcusis/Zerm` | yes |
-| `https://www.github.com` | yes |
-| `https://gist.github.com/someone` | yes |
-| `https://notgithub.com.example.net` | yes — the string still appears |
-
-Two consequences worth knowing:
-
-- A short trigger catches more than you expect. `mail` matches `gmail.com`,
-  `mail.proton.me`, and any page with `mail` anywhere in its path or query string.
-- Only the scheme and `www.` are stripped. Everything else — subdomain, path, query —
-  is still part of the string being searched, so you can scope a mode to
-  `github.com/arcusis` or `docs.google.com/spreadsheets` if you want it narrower.
+Zerm ignores a leading `www.` and trailing slashes. If you specify a port, it must match. Older free-form rules can still match part of an address. Replace short keywords with hostnames for more predictable results. The local agent interface accepts hostnames with optional ports and paths. Leave out credentials, queries, and fragments.
 
 Reading the active tab's URL uses AppleScript, so macOS will ask for Automation
 permission for that browser the first time. Decline it and website triggers simply never
@@ -137,11 +136,9 @@ See [AI enhancement](enhancement.html) and
 
 ### Advanced
 
-**Auto Send.** A mode can press a key for you once the text is inserted: Return,
-Shift + Return, or Command + Return. Set on a mode scoped to a chat app, this turns
-dictation into speak-and-send. Because the message is sent straight away, a mode with
-Auto Send uses Enhanced instead of Instant + Refine, so what is sent is already final.
-Leave it as None everywhere you might still want to edit before sending.
+**Auto Send.** Choose Return, Shift + Return, or Command + Return. Zerm checks that the pasted text reached the focused field before pressing the key. If the field changes or the app cannot confirm insertion, check the destination and send manually. Some editors do not expose enough information to verify the paste.
+
+When Auto Send is enabled, Instant + Refine switches to Enhanced for that recording so refinement finishes before sending.
 
 **Keyboard Shortcut.** Activates the mode and starts recording in one press — useful
 when you want a specific mode regardless of where you are.

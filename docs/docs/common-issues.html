@@ -48,10 +48,8 @@
 <p>Work down the section that matches your symptom. If none of it helps, the last section<br>
 covers what to send us.</p>
 <h2>Text is not appearing at my cursor</h2>
-<p><strong>The transcript is on the clipboard instead.</strong> Accessibility permission is not<br>
-granted, or macOS has not noticed that it is. Grant it, then quit Zerm completely with<br>
-⌘Q and reopen — closing the window is not quitting. See<br>
-<a href="permissions.html">permissions</a>.</p>
+<p><strong>Paste interrupted.</strong> Check the destination first to avoid pasting twice. If the text is missing, copy it from History. Check <a href="permissions.html">Accessibility permission</a>, then quit and reopen Zerm after granting access.</p>
+<p><strong>Auto Send was skipped.</strong> Zerm could not verify the text in the intended field. Check the inserted text and send it manually. If this happens regularly in one editor, choose <strong>None</strong> for Auto Send in that editor’s Power Mode.</p>
 <p><strong>It works in some apps and not others.</strong> A few applications reject synthetic<br>
 keystrokes. Turn on <strong>Use AppleScript Paste</strong> in Settings, which uses a different<br>
 insertion path.</p>
@@ -60,11 +58,7 @@ ready. If you clicked elsewhere mid-recording, that is where it lands.</p>
 <p><strong>Nothing at all, and no error.</strong> Check whether the recording was cancelled — pressing<br>
 Escape twice while the recorder is showing discards it by design.</p>
 <h2>Refined text is not replacing what was typed</h2>
-<p>Expected in Electron apps (Slack, VS Code, Cursor, Discord, Notion), in browser web<br>
-content, and in terminals. Those applications do not support the accessibility writes<br>
-that in-place replacement needs, so Zerm offers the refined text instead of changing<br>
-what you already have. This is documented behaviour, not a fault — see<br>
-<a href="output-modes.html">output modes</a>.</p>
+<p>Some browser editors, terminals, and Electron apps cannot safely replace text through macOS Accessibility. Moving focus or editing the original text can also prevent replacement. Check History for the refined result. See <a href="output-modes.html">output modes</a>.</p>
 <p>If you want final text on the first paste in those apps, use <strong>Enhanced</strong>, globally or in<br>
 a <a href="power-mode.html">Power Mode</a> for those apps.</p>
 <h2>The recording stops while I am still talking</h2>
@@ -127,10 +121,7 @@ is what the speech model hears. Pin English for English-only apps, Hebrew only w
 will speak Hebrew there, and Auto only when you actually switch languages in that app —<br>
 or leave it on <strong>Use global setting</strong>.</p>
 <h2>Enhancement is slow, or times out</h2>
-<p>Raise the <strong>Timeout duration</strong> in Enhancement settings — 15 seconds is the default and a<br>
-large cloud model on a slow connection can need more. Set <strong>On timeout</strong> to <em>Retry</em>.</p>
-<p>A timeout never costs you the words: you get the raw transcript, and a notification<br>
-says it timed out.</p>
+<p>Enhanced waits up to 15 seconds per attempt by default. If the provider needs more time, raise <strong>Timeout duration</strong> in Enhancement settings. Enable <strong>Retry</strong> only if you want to repeat timed-out requests. Cloud providers may charge for a request even if its response never reaches Zerm.</p>
 <p>Instant + Refine pastes the raw text first, so a slow model cannot block the<br>
 cursor. If you are in Enhanced mode, you are waiting on purpose.</p>
 <p>For consistently low latency, use a small hosted model or a fast provider.</p>
@@ -142,9 +133,7 @@ once per browser; if you declined, re-enable Zerm under System Settings → Priv
 Security → Automation. Firefox and Zen are not supported.</p>
 <p><strong>The browser answered too late.</strong> Zerm waits at most half a second for the tab's URL.<br>
 A browser that is busy falls back to application triggers for that recording.</p>
-<p><strong>Matching is a substring match on a cleaned URL</strong>, which catches more than people<br>
-expect. A short trigger like <code class="notranslate">mail</code> matches a great many pages. See<br>
-<a href="power-mode.html">Power Mode</a>.</p>
+<p><strong>Check the website rule.</strong> A rule for <code class="notranslate">github.com/arcusis</code> matches projects under that path. It does not match <code class="notranslate">github.com/arcusis-tools</code>. Replace older keyword rules with a hostname and optional path. See <a href="power-mode.html">Power Mode</a>.</p>
 <p><strong>Order matters.</strong> The first enabled mode that matches wins. Move the specific mode<br>
 above the general one.</p>
 <h2>A Power Mode changed my global settings</h2>
@@ -179,7 +168,7 @@ Finished transcripts are in History — use <strong>Open Transcript</strong>.</l
 </ul>
 <p>See <a href="transcribe-file.html">Transcribe File</a>.</p>
 <h2>Local models will not run</h2>
-<p>On <strong>Intel Macs</strong>, local models do not run reliably and Zerm says so. Use a cloud model.</p>
+<p>The downloadable Mac app requires Apple silicon.</p>
 <p>Parakeet models need Apple Silicon. Apple Speech requires <strong>macOS 26</strong>.</p>
 <p>If a model download failed partway, delete it and download again.</p>
 <h2>Read Aloud says nothing</h2>

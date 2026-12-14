@@ -2,6 +2,15 @@ import Foundation
 import SwiftData
 
 extension FileTranscriptionQueue {
+    nonisolated static func filteredWindow(_ transcribe: () async throws -> String) async throws -> String {
+        do {
+            return TranscriptionOutputFilter.filter(try await transcribe())
+        } catch CloudTranscriptionError.noTranscriptionReturned {
+            // A valid response can contain no speech. Protocol errors must become gaps.
+            return ""
+        }
+    }
+
     /// The app's queue: Zerm's transcription services, FluidAudio diarization and History.
     static func live(
         engine: ZermEngine,
@@ -17,16 +26,12 @@ extension FileTranscriptionQueue {
             transcribe: { audio, options, turns, onProgress in
                 let model = try await MainActor.run { try usableModel(named: options.modelName, in: modelManager) }
                 let transcriber = WindowedFileTranscriber { window in
-                    do {
-                        let text = try await registry.transcribe(
+                    try await filteredWindow {
+                        try await registry.transcribe(
                             audioURL: window,
                             model: model,
                             languageCode: options.languageCode
                         )
-                        return TranscriptionOutputFilter.filter(text)
-                    } catch CloudTranscriptionError.noTranscriptionReturned {
-                        // Cloud providers answer a silent window with an empty body.
-                        return ""
                     }
                 }
                 let transcript = if let turns {

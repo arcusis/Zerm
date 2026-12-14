@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import SwiftData
 
 /// A finished file transcript: speaker-coloured paragraphs with timestamps that play the audio
 /// from that point, inline speaker renaming, copy and export. Opened from Transcribe File and

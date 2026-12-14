@@ -29,6 +29,7 @@ final class SherpaOnnxModelManager: ObservableObject {
 
     func isDownloaded(_ model: SherpaOnnxModel) -> Bool {
         let directory = Self.modelDirectory(for: model, under: storageRoot.appendingPathComponent("SherpaOnnxModels", isDirectory: true))
+        if let package = SpeechModelPackage.packages[model.name] { return package.installed(at: directory) }
         return Self.requiredFiles(for: model).allSatisfy {
             FileManager.default.fileExists(atPath: directory.appendingPathComponent($0).path)
         }
@@ -54,6 +55,11 @@ final class SherpaOnnxModelManager: ObservableObject {
     }
 
     func pauseDownload(_ model: SherpaOnnxModel) {
+        if SpeechModelPackage.packages[model.name] != nil {
+            pausedDownloads.insert(model.name)
+            downloadTasks[model.name]?.cancel()
+            return
+        }
         guard let request = downloadRequests[model.name] else { return }
         pausedDownloads.insert(model.name)
         request.pause(resumeDataStore: resumeDataStore, assetID: model.name)
@@ -63,6 +69,8 @@ final class SherpaOnnxModelManager: ObservableObject {
         pausedDownloads.remove(model.name)
         downloadTasks[model.name]?.cancel()
         downloadRequests[model.name]?.cancel()
+        let root = storageRoot.appendingPathComponent("SherpaOnnxModels", isDirectory: true)
+        SpeechModelPackage.packages[model.name]?.discardPartial(at: Self.modelDirectory(for: model, under: root))
         resumeDataStore.remove(for: model.name)
         downloadStates[model.name] = ModelDownloadState(phase: .queued)
         downloadProgress.removeValue(forKey: model.name)
@@ -107,6 +115,13 @@ final class SherpaOnnxModelManager: ObservableObject {
 
     private func performDownload(_ model: SherpaOnnxModel) async throws {
         guard !isDownloaded(model) else { return }
+        if let package = SpeechModelPackage.packages[model.name] {
+            let root = storageRoot.appendingPathComponent("SherpaOnnxModels", isDirectory: true)
+            try await package.download(to: Self.modelDirectory(for: model, under: root)) {
+                self.downloadProgress[model.name] = $0
+            }
+            return
+        }
         let url = URL(string: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/\(model.archiveName)")!
         let archiveURL = try await downloadArchive(from: url, assetID: model.name)
         defer { try? FileManager.default.removeItem(at: archiveURL) }
@@ -174,10 +189,14 @@ final class SherpaOnnxModelManager: ObservableObject {
                 downloadRequests[assetID] = request
                 task.resume()
 
-                func completion(_ temporaryURL: URL?, _ response: URLResponse?, _ error: Error?) {
+                @Sendable func completion(_ temporaryURL: URL?, _ response: URLResponse?, _ error: Error?) {
                     defer {
                         request.finish()
-                        Task { @MainActor in self.downloadRequests[assetID] = nil }
+                        Task { @MainActor in
+                            if self.downloadRequests[assetID] === request {
+                                self.downloadRequests[assetID] = nil
+                            }
+                        }
                     }
                     if let error { continuation.resume(throwing: error); return }
                     guard let response = response as? HTTPURLResponse,
@@ -250,6 +269,8 @@ final class SherpaOnnxModelManager: ObservableObject {
 
     private static func requiredFiles(for model: SherpaOnnxModel) -> [String] {
         switch model.family {
+        case .hebrewZipformer:
+            SpeechModelPackage.packages[model.name]?.files.map(\.path) ?? []
         case .moonshine:
             ["tokens.txt", "preprocess.onnx", "encode.int8.onnx", "uncached_decode.int8.onnx", "cached_decode.int8.onnx"]
         case .transducer:

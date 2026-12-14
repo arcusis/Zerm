@@ -26,12 +26,12 @@ struct ElevenLabsProvider: CloudProvider {
 
     var models: [CloudModel] {[
         CloudModel(
-            name: "scribe_v2",
-            displayName: "Scribe V2 (ElevenLabs)",
-            description: String(localized: "ElevenLabs' Scribe V2 model for the most accurate transcription"),
+            name: "scribe_v3",
+            displayName: "Scribe V3 (ElevenLabs)",
+            description: String(localized: "Scribe V3 supports recorded audio and live dictation"),
             provider: .elevenLabs,
-            speed: 0.99,
-            accuracy: 0.98,
+            speed: 0,
+            accuracy: 0,
             isMultilingual: true,
             supportsStreaming: true,
             supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .elevenLabs),

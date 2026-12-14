@@ -54,6 +54,18 @@ enum AIProvider: String, CaseIterable {
         }
     }
     
+    /// Also used for saved prompt and Power Mode overrides that bypass the global picker.
+    func supportedModel(_ model: String) -> String {
+        switch (self, model) {
+        case (.anthropic, "claude-sonnet-4-5"), (.anthropic, "claude-sonnet-4-5-20250929"):
+            return "claude-sonnet-4-6"
+        case (.gemini, "gemini-2.5-flash-lite"): return "gemini-3.5-flash-lite"
+        case (.gemini, "gemini-2.5-flash"), (.gemini, "gemini-3.5-flash"): return "gemini-3.6-flash"
+        case (.gemini, "gemini-2.5-pro"): return "gemini-3.1-pro-preview"
+        default: return model
+        }
+    }
+
     var defaultModel: String {
         switch self {
         case .cerebras:
@@ -61,7 +73,7 @@ enum AIProvider: String, CaseIterable {
         case .groq:
             return "openai/gpt-oss-120b"
         case .gemini:
-            return "gemini-2.5-flash-lite"
+            return "gemini-3.5-flash-lite"
         case .anthropic:
             return "claude-sonnet-4-6"
         case .openAI:
@@ -69,11 +81,11 @@ enum AIProvider: String, CaseIterable {
         case .mistral:
             return "mistral-large-latest"
         case .elevenLabs:
-            return "scribe_v1"
+            return "scribe_v3"
         case .deepgram:
-            return "whisper-1"
+            return "nova-3"
         case .soniox:
-            return "stt-async-v4"
+            return "stt-async-v6"
         case .speechmatics:
             return "speechmatics-enhanced"
         case .ollama:
@@ -106,13 +118,11 @@ enum AIProvider: String, CaseIterable {
             ]
         case .gemini:
             return [
-                "gemini-3.5-flash",
+                "gemini-3.6-flash",
+                "gemini-3.5-flash-lite",
                 "gemini-3.1-pro-preview",
                 "gemini-3-flash-preview",
-                "gemini-3.1-flash-lite",
-                "gemini-2.5-pro",
-                "gemini-2.5-flash",
-                "gemini-2.5-flash-lite"
+                "gemini-3.1-flash-lite"
             ]
         case .anthropic:
             return [
@@ -120,7 +130,6 @@ enum AIProvider: String, CaseIterable {
                 "claude-opus-4-6",
                 "claude-sonnet-4-6",
                 "claude-opus-4-5",
-                "claude-sonnet-4-5",
                 "claude-haiku-4-5"
             ]
         case .openAI:
@@ -141,11 +150,11 @@ enum AIProvider: String, CaseIterable {
                 "mistral-small-latest"
             ]
         case .elevenLabs:
-            return ["scribe_v1", "scribe_v2"]
+            return ["scribe_v3"]
         case .deepgram:
-            return ["whisper-1"]
+            return ["nova-3", "nova-3-medical"]
         case .soniox:
-            return ["stt-async-v4"]
+            return ["stt-async-v6"]
         case .speechmatics:
             return ["speechmatics-enhanced"]
         case .ollama:
@@ -264,7 +273,7 @@ class AIService: ObservableObject {
             // Ollama and OpenRouter lists are fetched at runtime and may not be loaded yet.
             // `OllamaService` rewrites its key when a refresh no longer lists the saved model.
             let saved = provider == .ollama ? userDefaults.string(forKey: Self.ollamaModelKey) : selectedModels[provider]
-            if let selectedModel = saved, !selectedModel.isEmpty,
+            if let selectedModel = saved.map(provider.supportedModel), !selectedModel.isEmpty,
                provider == .ollama || provider == .openRouter || availableModels(for: provider).contains(selectedModel) {
                 return selectedModel
             }

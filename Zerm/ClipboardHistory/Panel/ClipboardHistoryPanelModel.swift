@@ -592,7 +592,15 @@ final class ClipboardHistoryPanelModel: ObservableObject {
         }
     }
 
+    private var clearingFilters = false
+
     func clearFilters() {
+        guard hasActiveFilters else { return }
+        clearingFilters = true
+        defer {
+            clearingFilters = false
+            queryChanged()
+        }
         query = ""
         appFilter = nil
         railFilter = .history
@@ -717,6 +725,7 @@ final class ClipboardHistoryPanelModel: ObservableObject {
     }
 
     private func queryChanged() {
+        guard !clearingFilters else { return }
         queryRevision += 1
         applyQuery()
         if hasLoadedItems { reload(debounced: true) }

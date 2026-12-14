@@ -8,8 +8,8 @@ Enhancement takes the raw transcript and runs it through a language model —
 fixing punctuation, structure, and the words a speech model reliably mishears.
 
 Whether it runs is decided by one setting: **Output**, at the top of the Enhancement
-page. Instant never uses AI; [Instant + Refine and Enhanced](output-modes.html) do.
-Zerm dictates perfectly well on Instant.
+page. Instant skips text enhancement. [Instant + Refine and Enhanced](output-modes.html) do.
+Your speech model still handles transcription in all three modes.
 
 Each dictation is enhanced with exactly the prompt, provider, model, and context it
 started with. Editing settings while a dictation is being processed does not change it;
@@ -18,13 +18,9 @@ progress.
 
 ## Providers
 
-Enhancement is provider-agnostic. Whatever you pick, the transcript and the active
-prompt are what get sent, and nothing else leaves your Mac unless you switch context
-options on.
+Your provider receives the transcript and active prompt. Vocabulary and enabled context sources can also be included.
 
-**On-Device.** A local model runs through `llama.cpp` with no network access at all:
-**Gemma 4 E2B** by default, or **Qwen3 4B Instruct** as a smaller option. It is the only
-provider that keeps enhancement entirely offline.
+**On-Device.** Download a model such as Gemma 4 E2B or Qwen3.5. Once installed, the model runs locally through `llama.cpp`.
 
 **Ollama.** Points at a local Ollama server, so the model still runs on your own
 hardware — useful if you already keep models there.
@@ -77,9 +73,7 @@ can be added in Enhancement settings; each is its own switch.
 model runs. Useful when you are dictating a reply to something you just copied. Used by
 both Instant + Refine and Enhanced.
 
-**Screen Context.** On-screen text is captured and included. Needs Screen Recording
-permission. Used only in **Enhanced**: Instant + Refine has already pasted by the time
-the screen could be read.
+**Screen Context.** Requires Screen Recording permission. Enable **Allow screen context in Instant + Refine** separately if you want background refinement to include visible text.
 
 The details of what is captured, when, and what is kept are on the
 [contextual awareness](contextual-awareness.html) page. Your
@@ -117,11 +111,9 @@ three and is adjustable from one to fifteen.
 seconds. The default is 15. Instant + Refine runs after the paste has already happened
 and uses its own, much shorter limit.
 
-**On timeout** decides what happens when the time runs out: *Retry* (the default), up to
-three attempts, or *Fail immediately*. Either way you end up with the raw transcript
-rather than nothing — a slow model costs you the improvement, never the words.
+**On timeout** lets you choose whether to retry. Automatic timeout retries are off by default. If you enable them, Enhanced can make up to three attempts. A provider may have processed a request even if the response never arrived.
 
-Network errors, server errors, and rate limits are retried with a short backoff.
+Zerm can retry after a rate limit. It avoids automatically repeating cloud enhancement requests after network or server errors. If enhancement fails, check the original transcript in History.
 
 ## When enhancement does not run
 

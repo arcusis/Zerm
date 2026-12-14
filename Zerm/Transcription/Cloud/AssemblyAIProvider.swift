@@ -15,17 +15,17 @@ struct AssemblyAIProvider: CloudProvider {
     let documentationURL = URL(string: "https://www.assemblyai.com/docs/getting-started/models")!
 
     private static let base = "https://api.assemblyai.com"
-    static let flagshipModelName = "universal-3-5-pro"
+    static let flagshipModelName = "assemblyai-stt-3-7"
     static let broadCoverageModelName = "universal-2"
 
     var models: [CloudModel] {[
         CloudModel(
             name: Self.flagshipModelName,
-            displayName: "Universal 3.5 Pro (AssemblyAI)",
+            displayName: "AssemblyAI STT 3.7",
             description: String(localized: "AssemblyAI's flagship model with native code-switching, including Hebrew and English"),
             provider: .assemblyAI,
-            speed: 0.8,
-            accuracy: 0.97,
+            speed: 0,
+            accuracy: 0,
             isMultilingual: true,
             supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .assemblyAI),
             capabilities: [.vocabulary, .languageHint, .diarization],
@@ -79,19 +79,20 @@ struct AssemblyAIProvider: CloudProvider {
     static func makeSubmitRequest(_ request: CloudTranscriptionRequest, audioURL: String) throws -> URLRequest {
         var body: [String: Any] = [
             "audio_url": audioURL,
-            // Universal 3.5 Pro covers 18 languages; AssemblyAI routes any other language to the
+            // AssemblyAI STT 3.7 covers 32 languages; AssemblyAI routes any other language to the
             // next model in the list instead of failing the request.
             "speech_models": request.model == flagshipModelName
                 ? [flagshipModelName, broadCoverageModelName]
                 : [request.model]
         ]
+        if request.model == flagshipModelName { body["disfluencies"] = false }
         // `language_code` and `language_detection` together are rejected.
         if let language = request.language {
             body["language_code"] = language
         } else {
             body["language_detection"] = true
         }
-        // Universal 2 accepts 200 key terms and Universal 3.5 Pro 1,000, each at most six words.
+        // Universal 2 accepts 200 key terms and AssemblyAI STT 3.7 1,000, each at most six words.
         let keyterms = CloudVocabulary.terms(request.vocabulary, limit: 100, maxWords: 6)
         if !keyterms.isEmpty {
             body["keyterms_prompt"] = keyterms

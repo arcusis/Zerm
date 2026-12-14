@@ -3,22 +3,24 @@
     <channel>
         <title>Zerm</title>
         <item>
-            <title>2.8.8</title>
+            <title>2.8.9</title>
             <description><![CDATA[
-                <h3>What's New in v2.8.8</h3>
+                <h3>What's New in v2.8.9</h3>
                 <ul>
-                    <li>Clipboard History reopens with its search, selection, and loaded pages; completed image recognition no longer causes repeated refreshes.</li>
-                    <li>Fixed loading, paging, missing-row, and selected-preview races with bounded preview caching.</li>
-                    <li>Added a visible window drag area and improved floating-window behavior and active-display positioning.</li>
-                    <li>Improved selection contrast, keyboard navigation, searchable commands, sorting, and interaction menus.</li>
-                    <li>Smoother optional panes and improved English/Hebrew layouts on smaller displays.</li>
+                    <li>Click the Clipboard History title to open the sidebar. Search now recovers when its saved index is out of date.</li>
+                    <li>Use the pencil to edit a Power Mode, drag to reorder modes, or turn on Token efficiency for coding prompts.</li>
+                    <li>Enable Local agent access to let tools on your Mac read Power Mode settings and propose changes. You approve each edit in Zerm.</li>
+                    <li>Choose Instant + Refine to paste immediately and refine the text in the background. If the field cannot be updated safely, check History for the result.</li>
+                    <li>Browse speech models by provider, including local options for Hebrew dictation.</li>
+                    <li>Zerm can recover interrupted file imports when both the recording and transcript are available.</li>
+                    <li>Auto-send waits for confirmation that the text reached the intended field. If Zerm cannot confirm insertion, it asks you to review the text and send it manually.</li>
                 </ul>
             ]]></description>
-            <pubDate>Thu, 01 Oct 2026 07:01:50 +0000</pubDate>
-            <sparkle:version>288</sparkle:version>
-            <sparkle:shortVersionString>2.8.8</sparkle:shortVersionString>
+            <pubDate>Mon, 14 Dec 2026 10:20:56 +0000</pubDate>
+            <sparkle:version>290</sparkle:version>
+            <sparkle:shortVersionString>2.8.9</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.4</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/arcusis/Zerm/releases/download/v2.8.8/Zerm-2.8.8-macos.zip" length="38915508" type="application/octet-stream" sparkle:edSignature="t8+cVtmQcvovnAG+feH1eqgjQk+heUr0Vwoch2h6GEUVJjmanbjfwx4iMkQgpfZNzs2y+xCwq+2Nk0TmEz4AAA=="/>
+            <enclosure url="https://github.com/arcusis/Zerm/releases/download/v2.8.9/Zerm-2.8.9-macos.zip" length="48255643" type="application/octet-stream" sparkle:edSignature="ZbYYRzlPiJqqu7ZmXXSKA1orrhXdylDesMBArqBJw4uS4Ing/el+Axe89UpbJ2+Dcs5D8qJff9NrvBMl2xqQAw=="/>
         </item>
     </channel>
 </rss>

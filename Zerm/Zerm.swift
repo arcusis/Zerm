@@ -72,6 +72,7 @@ struct ZermApp: App {
             UsageDay.self
         ])
         var initializationFailed = false
+        var persistentHistory = false
 
         if uiTestConfiguration.isEnabled,
            let memoryContainer = Self.createInMemoryContainer(schema: schema, logger: logger) {
@@ -80,6 +81,7 @@ struct ZermApp: App {
         // Attempt 1: Try persistent storage
         else if let persistentContainer = Self.createPersistentContainer(schema: schema, logger: logger) {
             container = persistentContainer
+            persistentHistory = true
         }
         // Attempt 2: Try in-memory storage
         else if let memoryContainer = Self.createInMemoryContainer(schema: schema, logger: logger) {
@@ -254,7 +256,12 @@ struct ZermApp: App {
             Task { await UsageStatsService.shared.backfillIfNeeded(from: transcriptContext) }
 
             // Start cleanup service for the app's lifetime, not tied to window lifecycle
-            TranscriptionAutoCleanupService.shared.startMonitoring(modelContext: container.mainContext)
+            if persistentHistory {
+                let history = FileTranscriptionHistory(modelContext: transcriptContext, store: .recordings)
+                do { try history.recoverInterruptedImports() }
+                catch { logger.error("Could not scan recordings for interrupted imports.") }
+                TranscriptionAutoCleanupService.shared.startMonitoring(modelContext: transcriptContext)
+            }
         }
     }
 

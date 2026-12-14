@@ -73,6 +73,10 @@ The **Export** menu saves the transcript in five formats:
 Subtitle cues are kept short: at most seven seconds and two lines each. Hebrew and
 English mixed in one line keep their correct direction.
 
+## Recovering an interrupted import
+
+If Zerm closes after saving both the recording and transcript but before the History entry is complete, reopen Zerm and check History before importing again. Keep the original file until you verify the result. If either saved file is missing, automatic recovery may be impossible.
+
 ## History
 
 Every finished file is saved to History like a dictation, with its audio. Right-click the

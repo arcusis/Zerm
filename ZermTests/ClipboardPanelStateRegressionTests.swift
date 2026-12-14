@@ -321,6 +321,7 @@ struct ClipboardPanelStateRegressionTests {
         #expect(condition())
     }
 
+    @MainActor
     private func withModel(
         initialItems: [ClipboardItem] = [],
         _ body: @MainActor (ClipboardHistoryPanelModel, ClipboardHistoryStore, UserDefaults) async throws -> Void
@@ -333,7 +334,7 @@ struct ClipboardPanelStateRegressionTests {
             keyData: Data(repeating: 31, count: 32),
             defaults: defaults
         )
-        let model = await MainActor.run { ClipboardHistoryPanelModel(store: store, defaults: defaults, initialItems: initialItems) }
+        let model = ClipboardHistoryPanelModel(store: store, defaults: defaults, initialItems: initialItems)
         defer {
             defaults.removePersistentDomain(forName: suite)
             try? FileManager.default.removeItem(at: directory)

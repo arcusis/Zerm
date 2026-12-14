@@ -182,6 +182,8 @@ private struct SidebarView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            SidebarBrandHeader()
+
             List(selection: $selectedRoute) {
                 NavigationLink(value: AppRoute.dashboard) {
                     SidebarLabel(route: .dashboard, prominence: .primary)
@@ -256,6 +258,25 @@ private struct SidebarView: View {
         }
         .navigationTitle(Text(verbatim: "Zerm"))
         .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 280)
+    }
+}
+
+private struct SidebarBrandHeader: View {
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(nsImage: NSApplication.shared.applicationIconImage)
+                .resizable()
+                .frame(width: 30, height: 30)
+                .accessibilityHidden(true)
+            Text(verbatim: "Zerm")
+                .font(.title3.weight(.bold))
+            RiverWaveform()
+                .frame(height: 16)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 

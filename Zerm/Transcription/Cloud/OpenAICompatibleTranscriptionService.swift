@@ -47,7 +47,7 @@ enum CustomEndpointError: LocalizedError, Equatable {
             case 500...: return CustomEndpointError.serverError(statusCode)
             default: return CustomEndpointError.rejected(String(message.prefix(300)))
             }
-        case CloudTranscriptionError.noTranscriptionReturned:
+        case CloudTranscriptionError.noTranscriptionReturned, CloudTranscriptionError.invalidResponse:
             return CustomEndpointError.unexpectedResponse
         case CloudTranscriptionError.networkError(let underlying):
             return CustomEndpointError.unreachable(underlying.localizedDescription)
