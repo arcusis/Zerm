@@ -117,6 +117,10 @@ struct EnhancementExecutor {
                     try await client.complete(request, isStopped: isStopped)
                 }
                 guard !isCancelled() else { return .cancelled }
+                if AIEnhancementOutputFilter.echoesPrompt(raw, system: request.systemMessage, input: request.inputText) {
+                    Self.logger.notice("Enhancement rejected because the provider repeated prompt content")
+                    return .rejected(.promptEcho)
+                }
                 let text = AIEnhancementOutputFilter.filter(raw)
                 // A provider that returns nothing has failed. Treating "" as success blanked
                 // every History row in 2.8.3.

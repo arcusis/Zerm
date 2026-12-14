@@ -70,6 +70,7 @@ enum EnhancementRejection: String, Equatable {
     /// Far longer than any cleanup of the input could be.
     case tooLong
     case unsafeCompression
+    case promptEcho
 }
 
 /// What History stores about an enhancement.

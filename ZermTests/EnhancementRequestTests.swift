@@ -191,6 +191,35 @@ struct EnhancementRequestTests {
 
     // MARK: - Outcomes
 
+    @Test func detectsUnmarkedPromptEchoWithoutRejectingQuotedInput() {
+        let instruction = "Preserve negations, identifiers, paths, numbers and constraints."
+        let response = instruction + "\n\nKeep the tests."
+        #expect(AIEnhancementOutputFilter.echoesPrompt(response, system: instruction, input: "Keep the tests."))
+        #expect(!AIEnhancementOutputFilter.echoesPrompt(response, system: instruction, input: response))
+        #expect(!AIEnhancementOutputFilter.echoesPrompt("Keep the tests.", system: "Keep", input: "Keep tests"))
+    }
+
+    @Test func echoedInstructionsAndContextCannotBecomeDictation() async throws {
+        let request = try EnhancementRequestBuilder.make(
+            input: "Please review the release notes before we send them out today.",
+            purpose: .refine, overrides: EnhancementOverrides(), settings: settings(),
+            clipboardContext: "privatePaste", screenContext: "privateScreen"
+        ).get()
+        for response in [
+            request.systemMessage + "\n\n" + request.inputText,
+            "<CLIPBOARD_CONTEXT>privatePaste</CLIPBOARD_CONTEXT>",
+            "<current_window_context>privateScreen"
+        ] {
+            let client = FakeEnhancementClient([.text(response)])
+            let result = await EnhancementExecutor(client: client).run(request, isCancelled: { false })
+            #expect(result == .rejected(.promptEcho))
+            let record = Transcription(text: request.inputText, duration: 2)
+            record.record(result, of: request)
+            #expect(record.displayText == request.inputText)
+            #expect(record.enhancedText == nil)
+        }
+    }
+
     @Test func contextDoesNotPersistInHistory() throws {
         let built = try EnhancementRequestBuilder.make(
             input: "Review the document", purpose: .refine, overrides: EnhancementOverrides(),

@@ -12,6 +12,23 @@ struct AIEnhancementOutputFilter {
     /// did, which is why this only surfaced when the default model changed.
     private static let promptSectionTagPattern = #"(?i)</?\s*(?:TRANSCRIPT|SYSTEM_INSTRUCTIONS|CLIPBOARD_CONTEXT|CURRENT_WINDOW_CONTEXT|CURRENTLY_SELECTED_TEXT|CUSTOM_VOCABULARY|BUILT_IN_TECHNICAL_VOCABULARY)\s*>"#
 
+    /// Check before stripping delimiters. Removing the tag alone would leave the
+    /// contents of the clipboard or screen in the proposed replacement.
+    static func echoesPrompt(_ response: String, system: String, input: String) -> Bool {
+        let markers = ["CLIPBOARD_CONTEXT", "CURRENT_WINDOW_CONTEXT", "CURRENTLY_SELECTED_TEXT",
+                       "CUSTOM_VOCABULARY", "BUILT_IN_TECHNICAL_VOCABULARY", "SYSTEM_INSTRUCTIONS"]
+        for marker in markers where system.contains("<\(marker)>") {
+            if response.range(of: "</?\\s*\(marker)\\s*>", options: [.regularExpression, .caseInsensitive]) != nil {
+                return true
+            }
+        }
+        // Some local models repeat the instruction without its delimiters.
+        // Avoid matching individual words in short custom prompts.
+        let instruction = system.components(separatedBy: "\n\n<").first?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return instruction.count >= 32 && response.contains(instruction) && !input.contains(instruction)
+    }
+
     static func filter(_ text: String) -> String {
         var processedText = text
         let patterns = [
