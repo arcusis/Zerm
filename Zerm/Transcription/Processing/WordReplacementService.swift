@@ -4,7 +4,25 @@ import SwiftData
 class WordReplacementService {
     static let shared = WordReplacementService()
 
-    private init() {}
+    // Cache only the compiled trigger. Replacement values and enabled flags come from the current fetch.
+    private let patterns = NSCache<NSString, NSRegularExpression>()
+
+    private init() {
+        patterns.countLimit = 512
+        patterns.totalCostLimit = 128 * 1024
+    }
+
+    private func boundaryPattern(for original: String) -> NSRegularExpression? {
+        let key = original as NSString
+        if let cached = patterns.object(forKey: key) { return cached }
+        let escaped = NSRegularExpression.escapedPattern(for: original)
+        let wordChar =
+            "[[\\p{L}\\p{M}\\p{N}]-[\\p{scx=Han}\\p{scx=Hiragana}\\p{scx=Katakana}\\p{scx=Hangul}\\p{scx=Thai}]]"
+        let pattern = "(?<!\(wordChar))\(escaped)(?!\(wordChar))"
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return nil }
+        patterns.setObject(regex, forKey: key, cost: pattern.utf8.count)
+        return regex
+    }
 
     func applyReplacements(to text: String, using context: ModelContext) -> String {
         let descriptor = FetchDescriptor<WordReplacement>(
@@ -41,11 +59,7 @@ class WordReplacementService {
                     // Lookarounds instead of \b so punctuation acts as a word boundary.
                     // Word chars are Unicode letters/marks/digits (not just ASCII) so
                     // triggers cannot match inside "vergrößern" or Hebrew words.
-                    let escaped = NSRegularExpression.escapedPattern(for: original)
-                    let wordChar =
-                        "[[\\p{L}\\p{M}\\p{N}]-[\\p{scx=Han}\\p{scx=Hiragana}\\p{scx=Katakana}\\p{scx=Hangul}\\p{scx=Thai}]]"
-                    let pattern = "(?<!\(wordChar))\(escaped)(?!\(wordChar))"
-                    if let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) {
+                    if let regex = boundaryPattern(for: original) {
                         let range = NSRange(modifiedText.startIndex..., in: modifiedText)
                         modifiedText = regex.stringByReplacingMatches(
                             in: modifiedText,
