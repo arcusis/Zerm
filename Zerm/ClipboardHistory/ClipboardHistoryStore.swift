@@ -200,12 +200,17 @@ actor ClipboardHistoryStore {
         var inserted: [ClipboardItem] = []
         var updatedIDs: Set<UUID> = []
         var changed = false
+        // No removals until retention runs, so offsets stay valid throughout the batch.
+        var offsets = contentOffsets()
+        let itemLimit = ClipboardHistorySettings.maximumItemSize(in: defaults)
         for item in items {
-            guard item.representations.reduce(0, { $0 + $1.data.count }) <= ClipboardHistorySettings.maximumItemSize(in: defaults) else { continue }
+            let size = item.representations.reduce(0) { $0 + $1.data.count }
+            guard size <= itemLimit else { continue }
             guard ClipboardHistoryEngineSettings.shouldCapture(item.kind, defaults: defaults) else { continue }
             if let maximumSize = ClipboardHistoryEngineSettings.maximumSize(for: item.kind, defaults: defaults),
-               item.representations.reduce(0, { $0 + $1.data.count }) > maximumSize { continue }
-            if let index = metadata.firstIndex(where: { $0.contentHash == item.contentHash }) {
+               size > maximumSize { continue }
+            if let index = offsets[item.contentHash] {
+                metadata[index].payloadSize = size
                 changed = true
                 metadata[index].lastUsedAt = now
                 metadata[index].lastCopiedAt = now
@@ -226,9 +231,10 @@ actor ClipboardHistoryStore {
                 isPinned: false, isFavorite: false, collectionID: nil, title: nil,
                 sourceApp: item.sourceApp
             )
-            row.payloadSize = item.representations.reduce(0) { $0 + $1.data.count }
+            row.payloadSize = size
             row.recognizedText = item.recognizedText.nilIfEmpty
             row.barcodePayloads = item.barcodePayloads
+            offsets[item.contentHash] = metadata.count
             metadata.append(row)
             changed = true
             payloads[row.id] = item.representations
@@ -427,13 +433,15 @@ actor ClipboardHistoryStore {
                 tagsDirty = true
             }
         }
+        var offsets = contentOffsets()
+        var usedIDs = Set(metadata.map(\.id))
         for entry in entries {
             var imported = entry.item
             imported.tagIDs = imported.tagIDs.compactMap { archivedTagIDs[$0] }
             let importedSize = imported.representations.reduce(0) { $0 + $1.data.count }
             guard importedSize <= ClipboardHistorySettings.maximumItemSize(in: defaults),
                   ClipboardHistoryEngineSettings.maximumSize(for: imported.kind, defaults: defaults).map({ importedSize <= $0 }) ?? true else { continue }
-            if let existingIndex = metadata.firstIndex(where: { $0.contentHash == imported.contentHash }) {
+            if let existingIndex = offsets[imported.contentHash] {
                 let existingID = metadata[existingIndex].id
                 metadata[existingIndex].isPinned = metadata[existingIndex].isPinned || imported.isPinned
                 metadata[existingIndex].isFavorite = metadata[existingIndex].isFavorite || imported.isFavorite
@@ -445,11 +453,17 @@ actor ClipboardHistoryStore {
                 metadata[existingIndex].lastCopiedAt = max(metadata[existingIndex].lastCopiedAt ?? imported.lastCopiedAt, imported.lastCopiedAt)
                 metadata[existingIndex].lastUsedAt = max(metadata[existingIndex].lastUsedAt, imported.lastUsedAt)
                 metadata[existingIndex].useCount = max(metadata[existingIndex].useCount, imported.useCount)
-                if payloads[existingID] == nil { payloads[existingID] = imported.representations; dirtyPayloadIDs.insert(existingID) }
+                if payloads[existingID] == nil {
+                    payloads[existingID] = imported.representations
+                    metadata[existingIndex].payloadSize = importedSize
+                    dirtyPayloadIDs.insert(existingID)
+                }
                 continue
             }
 
-            let importedID = metadata.contains(where: { $0.id == imported.id }) ? UUID() : imported.id
+            let importedID = usedIDs.contains(imported.id) ? UUID() : imported.id
+            usedIDs.insert(importedID)
+            offsets[imported.contentHash] = metadata.count
             metadata.append(Metadata(
                 id: importedID,
                 contentHash: imported.contentHash,
@@ -465,6 +479,7 @@ actor ClipboardHistoryStore {
                 title: imported.title,
                 tagIDs: imported.tagIDs,
                 favoriteOrder: entry.favoriteOrder,
+                payloadSize: importedSize,
                 sourceApp: imported.sourceApp
             ))
             payloads[importedID] = imported.representations
@@ -620,6 +635,10 @@ actor ClipboardHistoryStore {
             result = lhs == rhs ? .orderedSame : (lhs < rhs ? .orderedAscending : .orderedDescending)
         }
         return result == .orderedSame ? left.id.uuidString < right.id.uuidString : result == .orderedAscending
+    }
+
+    private func contentOffsets() -> [String: Int] {
+        Dictionary(metadata.indices.map { (metadata[$0].contentHash, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
     private func rebuildMetadataIndex() {
@@ -864,7 +883,9 @@ actor ClipboardHistoryStore {
         publish(.updated(storeID: feedStoreID, item: makeItem(metadata[index])))
     }
 
+    @discardableResult
     private func removeItems(_ ids: [UUID]) -> [UUID] {
+        guard !ids.isEmpty else { return [] }
         let removed = Set(ids)
         if let pasteSequenceLastID, removed.contains(pasteSequenceLastID) { resetPasteSequence() }
         metadata.removeAll { removed.contains($0.id) }
@@ -909,7 +930,8 @@ actor ClipboardHistoryStore {
     }
 
     private func enforceRetention(now: Date) throws {
-        let oversized = metadata.filter { ($0.payloadSize ?? 0) > ClipboardHistorySettings.maximumItemSize(in: defaults) }.map(\.id)
+        let maximumItemSize = ClipboardHistorySettings.maximumItemSize(in: defaults)
+        let oversized = metadata.filter { ($0.payloadSize ?? 0) > maximumItemSize }.map(\.id)
         removeItems(oversized)
         let keepFavorites = ClipboardHistorySettings.bool(ClipboardHistorySettings.Keys.keepFavoritesOnClear, in: defaults, defaultValue: true)
         let keepTagged = ClipboardHistorySettings.bool(ClipboardHistorySettings.Keys.keepTaggedOnClear, in: defaults, defaultValue: true)
@@ -948,25 +970,37 @@ actor ClipboardHistoryStore {
             eligible = ordered
             return ordered
         }
-        for kind in ClipboardItemKind.allCases {
-            guard let limit = ClipboardHistoryEngineSettings.maximumSize(for: kind, defaults: defaults) else { continue }
-            let kindItems = metadata.filter { $0.kind == kind }
-            var remaining = kindItems.reduce(0) { $0 + ($1.payloadSize ?? 0) }
-            guard remaining > limit else { continue }
-            for row in evictionOrder().filter({ $0.kind == kind }) where remaining > limit {
-                removeItems([row.id])
+        // Decide both limits against one snapshot, then update the indexes once.
+        var evicted = Set<UUID>()
+        var total: Int64 = 0
+        var sizes: [ClipboardItemKind: Int] = [:]
+        for row in metadata {
+            let bytes = row.payloadSize ?? 0
+            total += Int64(bytes)
+            sizes[row.kind, default: 0] += bytes
+        }
+        for (kind, size) in sizes {
+            guard let limit = ClipboardHistoryEngineSettings.maximumSize(for: kind, defaults: defaults),
+                  size > limit else { continue }
+            var remaining = size
+            for row in evictionOrder() where row.kind == kind {
+                guard remaining > limit else { break }
+                evicted.insert(row.id)
                 remaining -= row.payloadSize ?? 0
+                total -= Int64(row.payloadSize ?? 0)
             }
         }
 
-        var remaining = metadata.reduce(0) { $0 + ($1.payloadSize ?? 0) }
         let totalLimit = ClipboardHistorySettings.maximumStorageSize(in: defaults)
-        guard remaining > totalLimit else { return }
-        for row in evictionOrder() where remaining > totalLimit {
-            guard metadata.contains(where: { $0.id == row.id }) else { continue }
-            removeItems([row.id])
-            remaining -= row.payloadSize ?? 0
+        if total > totalLimit {
+            for row in evictionOrder() {
+                guard total > totalLimit else { break }
+                if evicted.insert(row.id).inserted {
+                    total -= Int64(row.payloadSize ?? 0)
+                }
+            }
         }
+        removeItems(Array(evicted))
     }
 
     private func load() throws {
