@@ -18,18 +18,37 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      available: ${{ steps.enclosure.outputs.available }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - run: node scripts/legacy-links.mjs legacy
+      # Production can contain the next feed while its release is still a draft.
+      # Keep serving the previous feed until an anonymous client can fetch the ZIP.
+      - name: Check public update availability
+        id: enclosure
+        run: |
+          set -euo pipefail
+          url=$(python3 -c 'import xml.etree.ElementTree as ET; print(ET.parse("docs/appcast.xml").find("./channel/item/enclosure").attrib["url"])')
+          [[ "$url" == https://github.com/arcusis/Zerm/releases/download/*/*.zip ]]
+          status=$(curl --silent --show-error --location --head --proto '=https' --max-time 45 --output /dev/null --write-out '%{http_code}' "$url")
+          if [[ "$status" == 404 && "$GITHUB_EVENT_NAME" == push ]]; then
+            echo "::notice::Update is not public yet. Run this workflow after publication."
+            exit 0
+          fi
+          [[ "$status" == 200 ]] || { echo "::error::Update returned HTTP $status"; exit 1; }
+          echo 'available=true' >> "$GITHUB_OUTPUT"
+      - if: steps.enclosure.outputs.available == 'true'
+        run: node scripts/legacy-links.mjs legacy
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+        if: steps.enclosure.outputs.available == 'true'
         with:
           path: legacy
 
   deploy:
     needs: build
-    if: github.ref == 'refs/heads/Production'
+    if: github.ref == 'refs/heads/Production' && needs.build.outputs.available == 'true'
     runs-on: ubuntu-latest
     environment: github-pages
     permissions:

@@ -78,7 +78,8 @@ make dev-app</pre></div>
 <p dir="auto">The issuer UUID is shown in App Store Connect under<br>
 <strong>Users and Access → Integrations → App Store Connect API</strong>.</p>
 <p dir="auto">Place the Sparkle signing key at <code class="notranslate">~/.zerm/sparkle_eddsa_private.key</code> or set <code class="notranslate">SPARKLE_PRIVATE_KEY_FILE</code> to its path. Keep signing material outside the checkout. Write the update dialog text as HTML list items in <code class="notranslate">release-notes/&lt;release-label&gt;.html</code>. The script rejects missing or empty notes.</p>
-<p dir="auto">Build the release on the signing Mac.</p>
+<p dir="auto">If two valid certificates have the same name, use <code class="notranslate">security find-identity -v -p codesigning</code> and set <code class="notranslate">SIGN_IDENTITY</code> to the intended Developer ID certificate fingerprint. The release script stops on ambiguous names.</p>
+<p dir="auto">Build the release on the signing Mac. For isolated native dependencies, use <code class="notranslate">make release DEPS_DIR=/absolute/path/to/dependencies</code>. The direct script checks the pinned frameworks under <code class="notranslate">ZERM_DEPS_DIR</code> before building.</p>
 <div class="highlight highlight-source-shell" dir="auto"><pre class="notranslate">make release            <span class="pl-c"><span class="pl-c">#</span> or: scripts/release.sh</span></pre></div>
 <p dir="auto">This builds the Release configuration, signs the app with Developer ID and the<br>
 hardened runtime, notarizes app and DMG with Apple, staples the tickets, and<br>
@@ -120,9 +121,10 @@ again. Sparkle signing material and release notes are mandatory for a real run.<
 <li>Tag the reviewed revision and create a draft GitHub Release. Upload both assets using the exact filenames printed by the script.</li>
 <li>Run the Release workflow manually against the draft tag. It checks asset names, appcast metadata, project versions, ZIP length, Ed25519 signature, and archived bundle identity. The signature check uses the public key from the tagged project.</li>
 <li>Confirm the installer and update work on a test Mac before publishing. Publish the feed only after the referenced ZIP is available to users.</li>
+<li>After publication, deploy the updated site to Cloudflare and run <strong>Legacy links and updater feeds</strong> on Production. Confirm that both <a href="https://zerem.arcusis.com/appcast.xml" rel="noopener noreferrer" target="_blank" rel="nofollow">current</a> and <a href="https://arcusis.github.io/Zerm/appcast.xml" rel="noopener noreferrer" target="_blank" rel="nofollow">legacy</a> feeds serve the same signed archive. The legacy workflow keeps the previous feed in place on a push if the new ZIP is still private.</li>
 </ol>
 <h3 dir="auto">Update the changelog</h3>
-<p dir="auto">The website generator reads published GitHub Releases. After publication, regenerate the site, inspect the diff, and open a pull request against Production.</p>
+<p dir="auto">The website generator reads published GitHub Releases and refreshes the changelog and homepage download links. After publication, regenerate the site, inspect the diff, and open a pull request against Production if changes remain.</p>
 <div class="highlight highlight-source-shell" dir="auto"><pre class="notranslate">node scripts/build-site.mjs
 git diff -- docs/</pre></div>
 <p dir="auto">The Release workflow reports changes to generated pages. Maintainers review them through the normal pull request process.</p>

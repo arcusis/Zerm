@@ -226,6 +226,7 @@ jobs:
 
   publish-changelog:
     name: Check published changelog
+    if: github.event_name == 'release'
     needs: validate-release
     runs-on: ubuntu-latest
     steps:

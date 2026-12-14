@@ -49,7 +49,9 @@ The issuer UUID is shown in App Store Connect under
 
 Place the Sparkle signing key at `~/.zerm/sparkle_eddsa_private.key` or set `SPARKLE_PRIVATE_KEY_FILE` to its path. Keep signing material outside the checkout. Write the update dialog text as HTML list items in `release-notes/<release-label>.html`. The script rejects missing or empty notes.
 
-Build the release on the signing Mac.
+If two valid certificates have the same name, use `security find-identity -v -p codesigning` and set `SIGN_IDENTITY` to the intended Developer ID certificate fingerprint. The release script stops on ambiguous names.
+
+Build the release on the signing Mac. For isolated native dependencies, use `make release DEPS_DIR=/absolute/path/to/dependencies`. The direct script checks the pinned frameworks under `ZERM_DEPS_DIR` before building.
 
 ```bash
 make release            # or: scripts/release.sh
@@ -108,10 +110,11 @@ again. Sparkle signing material and release notes are mandatory for a real run.
 2. Tag the reviewed revision and create a draft GitHub Release. Upload both assets using the exact filenames printed by the script.
 3. Run the Release workflow manually against the draft tag. It checks asset names, appcast metadata, project versions, ZIP length, Ed25519 signature, and archived bundle identity. The signature check uses the public key from the tagged project.
 4. Confirm the installer and update work on a test Mac before publishing. Publish the feed only after the referenced ZIP is available to users.
+5. After publication, deploy the updated site to Cloudflare and run **Legacy links and updater feeds** on Production. Confirm that both [current](https://zerem.arcusis.com/appcast.xml) and [legacy](https://arcusis.github.io/Zerm/appcast.xml) feeds serve the same signed archive. The legacy workflow keeps the previous feed in place on a push if the new ZIP is still private.
 
 ### Update the changelog
 
-The website generator reads published GitHub Releases. After publication, regenerate the site, inspect the diff, and open a pull request against Production.
+The website generator reads published GitHub Releases and refreshes the changelog and homepage download links. After publication, regenerate the site, inspect the diff, and open a pull request against Production if changes remain.
 
 ```bash
 node scripts/build-site.mjs

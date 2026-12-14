@@ -249,6 +249,37 @@ ${notes}
         </article>`;
 }
 
+// These links must work before site.js loads and when GitHub's API is unavailable.
+export function updateDownloads(html, release) {
+  const tag = release?.tag;
+  if (!/^v\d+\.\d+\.\d+(?:\.\d+)?$/.test(tag) || release.draft || release.prerelease) {
+    throw new Error("Expected a published stable release");
+  }
+  const version = tag.slice(1);
+  function asset(name) {
+    const item = release.assets.find((a) => a.name === name);
+    if (item?.url !== `https://github.com/${REPO}/releases/download/${tag}/${name}` ||
+        !Number.isSafeInteger(item.size) || item.size <= 0) {
+      throw new Error(`Missing or invalid download: ${name}`);
+    }
+    return item;
+  }
+  const dmg = asset(`Zerm_${version}_aarch64.dmg`);
+  const zip = asset(`Zerm-${version}-macos.zip`);
+  const size = (dmg.size / 1048576).toFixed(1);
+  function replaceOne(pattern, value) {
+    if (!pattern.test(html)) throw new Error(`Missing homepage element: ${pattern}`);
+    html = html.replace(pattern, (_, prefix) => prefix + value);
+  }
+  replaceOne(/(<a [^>]*id="primary-download"[^>]*href=")[^"]*/, dmg.url);
+  replaceOne(/(<a [^>]*data-platform="mac-arm"[^>]*href=")[^"]*/, dmg.url);
+  replaceOne(/(<a [^>]*data-platform="mac-zip"[^>]*href=")[^"]*/, zip.url);
+  replaceOne(/(id="release-tag">)[^<]*/, tag);
+  replaceOne(/(id="release-tag-2">)[^<]*/, tag);
+  replaceOne(/(id="primary-download-sub">)[^<]*/, `${tag} · Apple Silicon · ${size}&nbsp;MB`);
+  return html;
+}
+
 function buildChangelog() {
   const releases = JSON.parse(
     gh([
@@ -272,6 +303,10 @@ function buildChangelog() {
 
   if (!published.length) throw new Error("No published releases found");
   if (!latestTag) latestTag = published[0].tag;
+
+  const index = join(DOCS, "index.html");
+  const latest = published.find((r) => r.tag === latestTag);
+  writeFileSync(index, updateDownloads(readFileSync(index, "utf8"), latest));
 
   const entries = published
     .map((r) => releaseEntry(r, latestTag, tidy(renderMarkdown(r.body))))
