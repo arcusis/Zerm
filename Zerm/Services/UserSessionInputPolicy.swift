@@ -16,7 +16,8 @@ enum UserSessionInputPolicy {
 
     static func allowsShortcutHandling(sessionProperties: [String: Any]) -> Bool {
         guard booleanValue(sessionProperties[kCGSessionOnConsoleKey as String]) == true,
-              booleanValue(sessionProperties[kCGSessionLoginDoneKey as String]) == true else {
+            booleanValue(sessionProperties[kCGSessionLoginDoneKey as String]) == true
+        else {
             return false
         }
         return booleanValue(sessionProperties[screenIsLockedKey]) != true

@@ -1,5 +1,5 @@
-import SwiftUI
 import KeyboardShortcuts
+import SwiftUI
 
 struct EnhancementShortcutsView: View {
     @State private var shortcutRefresh = 0
@@ -13,7 +13,10 @@ struct EnhancementShortcutsView: View {
                         .font(.system(size: 13))
 
                     InfoTip(
-                        String(localized: "Quickly enable or disable AI enhancement while recording. Available only when Zerm is running and the recorder is visible."),
+                        String(
+                            localized:
+                                "Quickly enable or disable AI enhancement while recording. Available only when Zerm is running and the recorder is visible."
+                        ),
                         learnMoreURL: Links.docString(.enhancementShortcuts)
                     )
                 }
@@ -27,9 +30,12 @@ struct EnhancementShortcutsView: View {
                     .controlSize(.small)
 
                     if hasShortcutConflict {
-                        Label("This shortcut is also assigned to another Zerm action.", systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption)
-                            .foregroundStyle(.orange)
+                        Label(
+                            "This shortcut is also assigned to another Zerm action.",
+                            systemImage: "exclamationmark.triangle.fill"
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.orange)
                     }
                 }
             }
@@ -41,7 +47,10 @@ struct EnhancementShortcutsView: View {
                         .font(.system(size: 13))
 
                     InfoTip(
-                        String(localized: "Switch between your saved prompts using ⌘1 through ⌘0 to activate the corresponding prompt in the order they are saved. Available only when Zerm is running and the recorder is visible."),
+                        String(
+                            localized:
+                                "Switch between your saved prompts using ⌘1 through ⌘0 to activate the corresponding prompt in the order they are saved. Available only when Zerm is running and the recorder is visible."
+                        ),
                         learnMoreURL: Links.docString(.enhancementShortcuts)
                     )
                 }
@@ -82,7 +91,7 @@ struct EnhancementShortcutsView: View {
             .pasteLastEnhancement,
             .retryLastTranscription,
             .cancelRecorder,
-            .readSelectedTextAloud
+            .readSelectedTextAloud,
         ].contains { KeyboardShortcuts.getShortcut(for: $0) == shortcut }
     }
 }

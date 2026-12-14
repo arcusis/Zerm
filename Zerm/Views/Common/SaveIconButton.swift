@@ -49,7 +49,8 @@ struct SaveIconButton: View {
     /// The first words of the text, joined with hyphens. Letters and digits of every script are
     /// kept, so a Hebrew transcript gets a Hebrew name instead of always falling back.
     nonisolated static func suggestedFileName(for text: String) -> String {
-        let name = text
+        let name =
+            text
             .split(whereSeparator: \.isWhitespace)
             .prefix(8)
             .map { word in
@@ -66,11 +67,11 @@ struct SaveIconButton: View {
     private func formatAsMarkdown(_ text: String) -> String {
         let timestamp = DateFormatter.localizedString(from: Date(), dateStyle: .medium, timeStyle: .short)
         return """
-        # Transcription
+            # Transcription
 
-        **Date:** \(timestamp)
+            **Date:** \(timestamp)
 
-        \(text)
-        """
+            \(text)
+            """
     }
 }

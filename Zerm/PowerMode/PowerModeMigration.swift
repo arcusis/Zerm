@@ -58,16 +58,19 @@ enum PowerModeMigration {
         guard defaults.integer(forKey: autoLanguageCompletionKey) < 1 else { return }
         defer { defaults.set(1, forKey: autoLanguageCompletionKey) }
         guard let data = defaults.data(forKey: PowerModeManager.configKey),
-              var configs = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else { return }
+            var configs = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]]
+        else { return }
 
         var cleared = 0
-        for index in configs.indices where configs[index]["selectedLanguage"] as? String == LanguagePreference.autoCode {
+        for index in configs.indices where configs[index]["selectedLanguage"] as? String == LanguagePreference.autoCode
+        {
             configs[index]["selectedLanguage"] = NSNull()
             cleared += 1
         }
         guard cleared > 0, let newData = try? JSONSerialization.data(withJSONObject: configs) else { return }
         defaults.set(newData, forKey: PowerModeManager.configKey)
-        logger.notice("Cleared a stored Auto-detect language from \(cleared, privacy: .public) Power Mode configurations")
+        logger.notice(
+            "Cleared a stored Auto-detect language from \(cleared, privacy: .public) Power Mode configurations")
     }
 
     // MARK: - Abandoned session
@@ -77,7 +80,8 @@ enum PowerModeMigration {
         guard let data = defaults.data(forKey: legacySessionKey) else { return }
         defer { defaults.removeObject(forKey: legacySessionKey) }
         guard let session = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let state = session["originalState"] as? [String: Any] else { return }
+            let state = session["originalState"] as? [String: Any]
+        else { return }
 
         if let enabled = state["isEnhancementEnabled"] as? Bool {
             defaults.set(enabled, forKey: "isAIEnhancementEnabled")
@@ -137,7 +141,8 @@ enum PowerModeMigration {
                 aiProvider: defaults.string(forKey: "selectedAIProvider") ?? AIProvider.localLLM.rawValue,
                 aiModelForProvider: { provider in
                     if provider == AIProvider.ollama.rawValue,
-                       let model = defaults.string(forKey: AIService.ollamaModelKey), !model.isEmpty {
+                        let model = defaults.string(forKey: AIService.ollamaModelKey), !model.isEmpty
+                    {
                         return model
                     }
                     if let model = defaults.string(forKey: "\(provider)SelectedModel"), !model.isEmpty {
@@ -154,7 +159,8 @@ enum PowerModeMigration {
 
     static func migrateStoredConfigurations(defaults: UserDefaults) {
         guard let data = defaults.data(forKey: PowerModeManager.configKey),
-              let configs = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else { return }
+            let configs = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]]
+        else { return }
         preserveEffectiveTextFormatting(of: configs, defaults: defaults)
         let migrated = migrate(configs, globals: .read(from: defaults))
         guard let newData = try? JSONSerialization.data(withJSONObject: migrated) else { return }
@@ -199,32 +205,41 @@ enum PowerModeMigration {
             config["contextAwareness"] = (config["useScreenCapture"] as? Bool) == true ? true : NSNull()
             // Formatting had no UI, so off / keep / off is what the old initializer wrote, not a choice.
             config["textFormatting"] = (config["isTextFormattingEnabled"] as? Bool) == true ? true : NSNull()
-            let punctuation = (config["punctuationCleanupMode"] as? String).flatMap(PunctuationCleanupMode.init(rawValue:))
+            let punctuation =
+                (config["punctuationCleanupMode"] as? String).flatMap(PunctuationCleanupMode.init(rawValue:))
                 ?? ((config["removePunctuation"] as? Bool) == true ? .removeAll : .keep)
             config["punctuationCleanup"] = punctuation == .keep ? NSNull() : punctuation.rawValue
             config["lowercase"] = (config["lowercaseTranscription"] as? Bool) == true ? true : NSNull()
-            for key in ["enhancementOverride", "isTextFormattingEnabled", "punctuationCleanupMode",
-                        "removePunctuation", "lowercaseTranscription"] {
+            for key in [
+                "enhancementOverride", "isTextFormattingEnabled", "punctuationCleanupMode",
+                "removePunctuation", "lowercaseTranscription",
+            ] {
                 config.removeValue(forKey: key)
             }
             // Kept only for the 2.8.5 decoder, which requires them.
-            config["isAIEnhancementEnabled"] = (config["outputMode"] as? String)
+            config["isAIEnhancementEnabled"] =
+                (config["outputMode"] as? String)
                 .flatMap(DictationOutputMode.init(rawValue:))?.usesEnhancement == true
             config["useScreenCapture"] = (config["contextAwareness"] as? Bool) == true
 
-            if let legacyModel = config.removeValue(forKey: "selectedWhisperModel"), config["selectedTranscriptionModelName"] == nil {
+            if let legacyModel = config.removeValue(forKey: "selectedWhisperModel"),
+                config["selectedTranscriptionModelName"] == nil
+            {
                 config["selectedTranscriptionModelName"] = legacyModel
             }
-            if let model = config["selectedTranscriptionModelName"] as? String, model == globals.transcriptionModelName {
+            if let model = config["selectedTranscriptionModelName"] as? String, model == globals.transcriptionModelName
+            {
                 config.removeValue(forKey: "selectedTranscriptionModelName")
             }
             if let language = config["selectedLanguage"] as? String,
-               language == globals.language || (isSeeded && language == "en") {
+                language == globals.language || (isSeeded && language == "en")
+            {
                 // Seeding wrote "en" into all three configs.
                 config.removeValue(forKey: "selectedLanguage")
             }
             if let prompt = config["selectedPrompt"] as? String,
-               prompt == globals.promptId || (isSeeded && prompt == PredefinedPrompts.defaultPromptId.uuidString) {
+                prompt == globals.promptId || (isSeeded && prompt == PredefinedPrompts.defaultPromptId.uuidString)
+            {
                 // Seeding wrote the Default prompt into all three configs.
                 config.removeValue(forKey: "selectedPrompt")
             }
@@ -235,7 +250,9 @@ enum PowerModeMigration {
                 } else if provider == AIProvider.localLLM.rawValue {
                     // 2.8.5 stored the Read Aloud model's name here and never used it.
                     config.removeValue(forKey: "selectedAIModel")
-                } else if let model = config["selectedAIModel"] as? String, model == globals.aiModelForProvider(provider) {
+                } else if let model = config["selectedAIModel"] as? String,
+                    model == globals.aiModelForProvider(provider)
+                {
                     config.removeValue(forKey: "selectedAIModel")
                 }
             }
@@ -250,7 +267,8 @@ enum PowerModeMigration {
     /// off and the output mode would have enhanced; that case keeps the mode it had, everything
     /// else inherits.
     private static func outputMode(for config: [String: Any], globals: Globals) -> DictationOutputMode? {
-        let legacyOverride = config["enhancementOverride"] as? String
+        let legacyOverride =
+            config["enhancementOverride"] as? String
             ?? ((config["isAIEnhancementEnabled"] as? Bool) == true ? "on" : "inherit")
         switch legacyOverride {
         case "off":

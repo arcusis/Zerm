@@ -12,7 +12,7 @@ class WordReplacementService {
         )
 
         guard let replacements = try? context.fetch(descriptor), !replacements.isEmpty else {
-            return text // No replacements to apply
+            return text  // No replacements to apply
         }
 
         var modifiedText = text
@@ -27,7 +27,8 @@ class WordReplacementService {
             let originalGroup = replacement.originalText
             let replacementText = replacement.replacementText
 
-            let variants = originalGroup
+            let variants =
+                originalGroup
                 .split(separator: ",")
                 .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
                 .filter { !$0.isEmpty }
@@ -41,7 +42,8 @@ class WordReplacementService {
                     // Word chars are Unicode letters/marks/digits (not just ASCII) so
                     // triggers cannot match inside "vergrößern" or Hebrew words.
                     let escaped = NSRegularExpression.escapedPattern(for: original)
-                    let wordChar = "[[\\p{L}\\p{M}\\p{N}]-[\\p{scx=Han}\\p{scx=Hiragana}\\p{scx=Katakana}\\p{scx=Hangul}\\p{scx=Thai}]]"
+                    let wordChar =
+                        "[[\\p{L}\\p{M}\\p{N}]-[\\p{scx=Han}\\p{scx=Hiragana}\\p{scx=Katakana}\\p{scx=Hangul}\\p{scx=Thai}]]"
                     let pattern = "(?<!\(wordChar))\(escaped)(?!\(wordChar))"
                     if let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) {
                         let range = NSRange(modifiedText.startIndex..., in: modifiedText)
@@ -54,7 +56,8 @@ class WordReplacementService {
                     }
                 } else {
                     // Fallback substring replace for non-spaced scripts
-                    modifiedText = modifiedText.replacingOccurrences(of: original, with: replacementText, options: .caseInsensitive)
+                    modifiedText = modifiedText.replacingOccurrences(
+                        of: original, with: replacementText, options: .caseInsensitive)
                 }
             }
         }
@@ -65,11 +68,11 @@ class WordReplacementService {
     private func usesWordBoundaries(for text: String) -> Bool {
         // Returns false for languages without spaces (CJK, Thai), true for spaced languages
         let nonSpacedScripts: [ClosedRange<UInt32>] = [
-            0x3040...0x309F, // Hiragana
-            0x30A0...0x30FF, // Katakana
-            0x4E00...0x9FFF, // CJK Unified Ideographs
-            0xAC00...0xD7AF, // Hangul Syllables
-            0x0E00...0x0E7F, // Thai
+            0x3040...0x309F,  // Hiragana
+            0x30A0...0x30FF,  // Katakana
+            0x4E00...0x9FFF,  // CJK Unified Ideographs
+            0xAC00...0xD7AF,  // Hangul Syllables
+            0x0E00...0x0E7F,  // Thai
         ]
 
         for scalar in text.unicodeScalars {

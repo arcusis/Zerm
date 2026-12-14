@@ -1,5 +1,5 @@
-import SwiftUI
 import LLMkit
+import SwiftUI
 
 struct APIKeyManagementView: View {
     @EnvironmentObject private var aiService: AIService
@@ -8,15 +8,17 @@ struct APIKeyManagementView: View {
     @State private var showAlert = false
     @State private var alertMessage = ""
     @State private var isVerifying = false
-    @State private var ollamaBaseURL: String = UserDefaults.standard.string(forKey: "ollamaBaseURL") ?? "http://localhost:11434"
+    @State private var ollamaBaseURL: String =
+        UserDefaults.standard.string(forKey: "ollamaBaseURL") ?? "http://localhost:11434"
     @State private var ollamaModels: [OllamaModel] = []
-    @State private var selectedOllamaModel: String = UserDefaults.standard.string(forKey: AIService.ollamaModelKey) ?? "mistral"
+    @State private var selectedOllamaModel: String =
+        UserDefaults.standard.string(forKey: AIService.ollamaModelKey) ?? "mistral"
     @State private var isCheckingOllama = false
     @State private var isEditingURL = false
     @State private var localCLICommandTemplate: String = ""
     @State private var localCLITimeoutSeconds: Double = LocalCLIService.defaultTimeoutSeconds
     @State private var isSyncingLocalCLIState = false
-    
+
     var body: some View {
         Section("AI Provider Integration") {
             HStack {
@@ -31,22 +33,31 @@ struct APIKeyManagementView: View {
                     HStack(spacing: 4) {
                         Text("Provider")
                         InfoTip(
-                            String(localized: "Who runs the AI that cleans up your transcripts. The hosted services need an API key and send your text to their servers; Ollama and the on-device option keep everything on this Mac. Transcription is configured separately — this only affects enhancement."),
+                            String(
+                                localized:
+                                    "Who runs the AI that cleans up your transcripts. The hosted services need an API key and send your text to their servers; Ollama and the on-device option keep everything on this Mac. Transcription is configured separately — this only affects enhancement."
+                            ),
                             doc: .enhancement
                         )
                     }
                 }
                 .pickerStyle(.automatic)
                 .tint(.accentColor)
-                
+
                 if aiService.selectedProvider == .localLLM {
                     Spacer()
                     Circle()
-                        .fill(localLLM.isDownloaded(LocalLLMModelManager.package(for: .enhancement)) ? Color.green : Color.orange)
+                        .fill(
+                            localLLM.isDownloaded(LocalLLMModelManager.package(for: .enhancement))
+                                ? Color.green : Color.orange
+                        )
                         .frame(width: 8, height: 8)
-                    Text(localLLM.isDownloaded(LocalLLMModelManager.package(for: .enhancement)) ? "Ready" : "Not downloaded")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
+                    Text(
+                        localLLM.isDownloaded(LocalLLMModelManager.package(for: .enhancement))
+                            ? "Ready" : "Not downloaded"
+                    )
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
                 } else if aiService.isAPIKeyValid && aiService.selectedProvider != .ollama {
                     Spacer()
                     Circle()
@@ -104,17 +115,23 @@ struct APIKeyManagementView: View {
                         }
                     } else {
                         HStack {
-                            Picker(selection: Binding(
-                                get: { aiService.currentModel },
-                                set: { aiService.selectModel($0) }
-                            )) {
+                            Picker(
+                                selection: Binding(
+                                    get: { aiService.currentModel },
+                                    set: { aiService.selectModel($0) }
+                                )
+                            ) {
                                 ForEach(aiService.availableModels, id: \.self) { model in
                                     Text(verbatim: model).tag(model)
                                 }
                             } label: {
                                 HStack(spacing: 4) {
                                     Text("Model")
-                                    InfoTip(String(localized: "Which model this provider should use for enhancement. Faster models keep the pause after you stop speaking short; larger ones follow long or fussy prompts more reliably."))
+                                    InfoTip(
+                                        String(
+                                            localized:
+                                                "Which model this provider should use for enhancement. Faster models keep the pause after you stop speaking short; larger ones follow long or fussy prompts more reliably."
+                                        ))
                                 }
                             }
 
@@ -129,23 +146,29 @@ struct APIKeyManagementView: View {
                             }
                         }
                     }
-                    
-                } else if !aiService.availableModels.isEmpty &&
-                            aiService.selectedProvider != .ollama &&
-                            aiService.selectedProvider != .custom &&
-                            // On-device models are picked in the model list below.
-                            aiService.selectedProvider != .localLLM {
-                    Picker(selection: Binding(
-                        get: { aiService.currentModel },
-                        set: { aiService.selectModel($0) }
-                    )) {
+
+                } else if !aiService.availableModels.isEmpty && aiService.selectedProvider != .ollama
+                    && aiService.selectedProvider != .custom
+                    // On-device models are picked in the model list below.
+                    && aiService.selectedProvider != .localLLM
+                {
+                    Picker(
+                        selection: Binding(
+                            get: { aiService.currentModel },
+                            set: { aiService.selectModel($0) }
+                        )
+                    ) {
                         ForEach(aiService.availableModels, id: \.self) { model in
                             Text(verbatim: model).tag(model)
                         }
                     } label: {
                         HStack(spacing: 4) {
                             Text("Model")
-                            InfoTip(String(localized: "Which model this provider should use for enhancement. Faster models keep the pause after you stop speaking short; larger ones follow long or fussy prompts more reliably."))
+                            InfoTip(
+                                String(
+                                    localized:
+                                        "Which model this provider should use for enhancement. Faster models keep the pause after you stop speaking short; larger ones follow long or fussy prompts more reliably."
+                                ))
                         }
                     }
                 }
@@ -155,7 +178,7 @@ struct APIKeyManagementView: View {
                         HStack {
                             TextField("Base URL", text: $ollamaBaseURL)
                                 .textFieldStyle(.roundedBorder)
-                            
+
                             Button("Save") {
                                 aiService.updateOllamaBaseURL(ollamaBaseURL)
                                 checkOllamaConnection()
@@ -188,7 +211,11 @@ struct APIKeyManagementView: View {
                         } label: {
                             HStack(spacing: 4) {
                                 Text("Model")
-                                InfoTip(String(localized: "Models already pulled on your Ollama server. Nothing appears here until you have pulled at least one; run ollama pull in a terminal, then reconnect."))
+                                InfoTip(
+                                    String(
+                                        localized:
+                                            "Models already pulled on your Ollama server. Nothing appears here until you have pulled at least one; run ollama pull in a terminal, then reconnect."
+                                    ))
                             }
                         }
                         .onChange(of: selectedOllamaModel) { oldValue, newValue in
@@ -246,16 +273,22 @@ struct APIKeyManagementView: View {
                     } label: {
                         HStack(spacing: 4) {
                             Text("Timeout")
-                            InfoTip(String(localized: "How long to let the command run before giving up on it. Local models loading from cold can take a while on the first request, so allow more time than you would for a hosted API."))
+                            InfoTip(
+                                String(
+                                    localized:
+                                        "How long to let the command run before giving up on it. Local models loading from cold can take a while on the first request, so allow more time than you would for a hosted API."
+                                ))
                         }
                     }
                     .onChange(of: localCLITimeoutSeconds) { _, newValue in
                         aiService.updateLocalCLITimeoutSeconds(newValue)
                     }
 
-                    Text("Environment variables available: VOICEINK_SYSTEM_PROMPT, VOICEINK_USER_PROMPT, VOICEINK_FULL_PROMPT. Zerm also writes VOICEINK_FULL_PROMPT to stdin for every command.")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                    Text(
+                        "Environment variables available: VOICEINK_SYSTEM_PROMPT, VOICEINK_USER_PROMPT, VOICEINK_FULL_PROMPT. Zerm also writes VOICEINK_FULL_PROMPT to stdin for every command."
+                    )
+                    .font(.caption)
+                    .foregroundColor(.secondary)
 
                     if !aiService.isAPIKeyValid {
                         Text("Load a template or enter a command to enable Local CLI enhancement.")
@@ -264,13 +297,19 @@ struct APIKeyManagementView: View {
                     }
 
                 } else if aiService.selectedProvider == .custom {
-                    TextField("API Endpoint URL", text: $aiService.customBaseURL, prompt: Text("e.g. https://api.openai.com/v1/chat/completions"))
-                        .textFieldStyle(.roundedBorder)
+                    TextField(
+                        "API Endpoint URL", text: $aiService.customBaseURL,
+                        prompt: Text("e.g. https://api.openai.com/v1/chat/completions")
+                    )
+                    .textFieldStyle(.roundedBorder)
 
                     Divider()
 
-                    TextField("Model Name", text: $aiService.customModel, prompt: Text("e.g. gemini-3.1-pro-preview, gpt-oss-120b"))
-                        .textFieldStyle(.roundedBorder)
+                    TextField(
+                        "Model Name", text: $aiService.customModel,
+                        prompt: Text("e.g. gemini-3.1-pro-preview, gpt-oss-120b")
+                    )
+                    .textFieldStyle(.roundedBorder)
 
                     Divider()
 
@@ -298,7 +337,8 @@ struct APIKeyManagementView: View {
                                     apiKey = ""
                                 }
                             }
-                            .disabled(aiService.customBaseURL.isEmpty || aiService.customModel.isEmpty || apiKey.isEmpty)
+                            .disabled(
+                                aiService.customBaseURL.isEmpty || aiService.customModel.isEmpty || apiKey.isEmpty)
 
                             // "Save without verifying" bypass for corporate/self-hosted
                             // gateways that return 404/401 on the verification probe even
@@ -308,16 +348,22 @@ struct APIKeyManagementView: View {
                                 aiService.saveCustomAPIKeyWithoutVerification(apiKey)
                                 apiKey = ""
                             }
-                            .disabled(aiService.customBaseURL.isEmpty || aiService.customModel.isEmpty || apiKey.isEmpty)
+                            .disabled(
+                                aiService.customBaseURL.isEmpty || aiService.customModel.isEmpty || apiKey.isEmpty
+                            )
                             .foregroundColor(.secondary)
-                            .help("Skip the test request and save directly. Use when your gateway rejects the verification probe.")
+                            .help(
+                                "Skip the test request and save directly. Use when your gateway rejects the verification probe."
+                            )
                         }
                     }
 
                 } else if aiService.selectedProvider == .localLLM {
-                    Text("On-device enhancement uses its own model, separate from dictation and from Read Aloud. Enhancement uses exactly the model marked In use below.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    Text(
+                        "On-device enhancement uses its own model, separate from dictation and from Read Aloud. Enhancement uses exactly the model marked In use below."
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                     LocalLLMModelListView(role: .enhancement)
 
                 } else {
@@ -379,7 +425,7 @@ struct APIKeyManagementView: View {
             }
         }
         .alert("Error", isPresented: $showAlert) {
-            Button("OK", role: .cancel) { }
+            Button("OK", role: .cancel) {}
         } message: {
             Text(verbatim: alertMessage)
         }
@@ -401,7 +447,7 @@ struct APIKeyManagementView: View {
             isSyncingLocalCLIState = false
         }
     }
-    
+
     private func checkOllamaConnection() {
         isCheckingOllama = true
         aiService.checkOllamaConnection { connected in
@@ -417,7 +463,7 @@ struct APIKeyManagementView: View {
             }
         }
     }
-    
+
     private func getAPIKeyURL() -> URL? {
         switch aiService.selectedProvider {
         case .groq: return URL(string: "https://console.groq.com/keys")

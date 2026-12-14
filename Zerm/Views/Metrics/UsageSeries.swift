@@ -1,6 +1,6 @@
+import AppKit
 import Foundation
 import SwiftUI
-import AppKit
 
 /// The window the dashboard is showing. Daily buckets stay readable up to a month;
 /// past that the series is rolled up to months so the bars do not collapse into a comb.
@@ -61,13 +61,15 @@ enum UsageSeries {
             uniquingKeysWith: { $0.adding($1) }
         )
 
-        guard let start = firstPeriod(
-            for: range,
-            end: end,
-            earliest: sums.keys.min(),
-            component: component,
-            calendar: calendar
-        ) else { return [] }
+        guard
+            let start = firstPeriod(
+                for: range,
+                end: end,
+                earliest: sums.keys.min(),
+                component: component,
+                calendar: calendar
+            )
+        else { return [] }
 
         var buckets: [UsageBucket] = []
         var cursor = start
@@ -110,7 +112,8 @@ enum UsageSeries {
             return start...end
         case .year:
             guard let monthStart = periodStart(for: end, component: .month, calendar: calendar),
-                  let start = calendar.date(byAdding: .month, value: -11, to: monthStart) else { return nil }
+                let start = calendar.date(byAdding: .month, value: -11, to: monthStart)
+            else { return nil }
             return start...end
         case .allTime:
             return nil
@@ -195,16 +198,17 @@ enum UsageChartPalette {
     static let rate = dynamic(light: 0xC2610A, dark: 0xCE7F24)
 
     private static func dynamic(light: Int, dark: Int) -> Color {
-        Color(nsColor: NSColor(name: nil) { appearance in
-            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-                ? NSColor(hex: dark)
-                : NSColor(hex: light)
-        })
+        Color(
+            nsColor: NSColor(name: nil) { appearance in
+                appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+                    ? NSColor(hex: dark)
+                    : NSColor(hex: light)
+            })
     }
 }
 
-private extension NSColor {
-    convenience init(hex: Int) {
+extension NSColor {
+    fileprivate convenience init(hex: Int) {
         self.init(
             srgbRed: CGFloat((hex >> 16) & 0xFF) / 255.0,
             green: CGFloat((hex >> 8) & 0xFF) / 255.0,

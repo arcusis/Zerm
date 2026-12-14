@@ -1,5 +1,5 @@
-import Foundation
 import AppKit
+import Foundation
 import os
 
 /// Whether it is worth trying to rewrite text in place inside a given application.
@@ -38,7 +38,7 @@ actor TargetAppCapabilities {
         "dev.warp.Warp-Stable",
         "dev.warp.Warp-Preview",
         "com.qvacua.VimR",
-        "org.tabby"
+        "org.tabby",
     ]
 
     func verdict(for anchor: AXTextAnchor) -> Verdict {
@@ -50,7 +50,8 @@ actor TargetAppCapabilities {
             pid: anchor.pid,
             bundleID: bundleID
         )
-        logger.notice("Refine capability for \(bundleID, privacy: .public): \(String(describing: verdict), privacy: .public)")
+        logger.notice(
+            "Refine capability for \(bundleID, privacy: .public): \(String(describing: verdict), privacy: .public)")
         return verdict
     }
 
@@ -59,14 +60,17 @@ actor TargetAppCapabilities {
     /// transcript immediately and treats replacement as best-effort.
     func verdict(for snapshot: AXTextAnchorCapture.PrePasteSnapshot) -> Verdict {
         guard let bundleID = snapshot.bundleID,
-              !Self.terminalBundleIDs.contains(bundleID) else { return .fallbackOnly }
+            !Self.terminalBundleIDs.contains(bundleID)
+        else { return .fallbackOnly }
 
         let verdict = probe(
             element: snapshot.element,
             pid: snapshot.pid,
             bundleID: bundleID
         )
-        logger.notice("Pre-paste refine capability for \(bundleID, privacy: .public): \(String(describing: verdict), privacy: .public)")
+        logger.notice(
+            "Pre-paste refine capability for \(bundleID, privacy: .public): \(String(describing: verdict), privacy: .public)"
+        )
         return verdict
     }
 
@@ -79,7 +83,8 @@ actor TargetAppCapabilities {
             element,
             kAXSelectedTextAttribute as String
         )
-        let prefersPaste = Self.browserBundleIDs.contains(bundleID)
+        let prefersPaste =
+            Self.browserBundleIDs.contains(bundleID)
             || isElectron(pid: pid)
         return Self.classify(
             canSelectRange: canSelectRange,
@@ -107,14 +112,15 @@ actor TargetAppCapabilities {
         "com.microsoft.edgemac",
         "com.microsoft.edgemac.Beta",
         "com.operasoftware.Opera",
-        "org.mozilla.firefox"
+        "org.mozilla.firefox",
     ]
 
     /// Chromium ships its framework inside the bundle, which is a cheaper and more
     /// reliable signal than any accessibility probe.
     private func isElectron(pid: pid_t) -> Bool {
         guard let bundleURL = NSRunningApplication(processIdentifier: pid)?.bundleURL else { return false }
-        let framework = bundleURL
+        let framework =
+            bundleURL
             .appendingPathComponent("Contents/Frameworks/Electron Framework.framework")
         return FileManager.default.fileExists(atPath: framework.path)
     }

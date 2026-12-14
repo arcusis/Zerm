@@ -1,5 +1,5 @@
-import SwiftUI
 import Charts
+import SwiftUI
 
 /// Words dictated per bucket, and the words-per-minute trend across the same buckets.
 ///
@@ -62,7 +62,9 @@ struct UsageTrendCharts: View {
                     date: speed?.start,
                     readout: speed.map { bucket in
                         bucket.totals.recordedSeconds > 0
-                            ? Text("\(UsageFormatters.decimal(bucket.totals.wordsPerMinute, fractionLength: 0, locale: locale)) wpm")
+                            ? Text(
+                                "\(UsageFormatters.decimal(bucket.totals.wordsPerMinute, fractionLength: 0, locale: locale)) wpm"
+                            )
                             : Text("No dictation")
                     }
                 ) {
@@ -142,8 +144,10 @@ struct UsageTrendCharts: View {
                 .foregroundStyle(UsageChartPalette.rate)
             }
         }
-        .chartYScale(domain: (series.rateTicks.first ?? 0)...(series.rateTicks.last ?? 1),
-                     range: .plotDimension(startPadding: 5, endPadding: 5))
+        .chartYScale(
+            domain: (series.rateTicks.first ?? 0)...(series.rateTicks.last ?? 1),
+            range: .plotDimension(startPadding: 5, endPadding: 5)
+        )
         .chartXScale(domain: series.xDomain)
         .chartXAxis { xAxis }
         .chartYAxis { yAxis(series.rateTicks) }
@@ -160,8 +164,9 @@ struct UsageTrendCharts: View {
     private func selectionRule(proxy: ChartProxy) -> some View {
         GeometryReader { geometry in
             if let selectedStart,
-               let plotFrame = proxy.plotFrame,
-               let offset = proxy.position(forX: series.center(for: selectedStart)) {
+                let plotFrame = proxy.plotFrame,
+                let offset = proxy.position(forX: series.center(for: selectedStart))
+            {
                 let frame = geometry[plotFrame]
                 Rectangle()
                     .fill(Color.secondary.opacity(0.35))
@@ -250,9 +255,10 @@ struct UsageTrendCharts: View {
     }
 
     private func bucketLabel(_ date: Date) -> String {
-        date.formatted((range.isMonthly
-            ? Date.FormatStyle.dateTime.month(.abbreviated).year()
-            : Date.FormatStyle.dateTime.month(.abbreviated).day()).locale(locale))
+        date.formatted(
+            (range.isMonthly
+                ? Date.FormatStyle.dateTime.month(.abbreviated).year()
+                : Date.FormatStyle.dateTime.month(.abbreviated).day()).locale(locale))
     }
 }
 
@@ -300,16 +306,21 @@ private struct UsageDataTable: View {
 
     private func row(_ bucket: UsageBucket) -> some View {
         HStack {
-            Text(bucket.start, format: range.isMonthly
-                ? .dateTime.month(.abbreviated).year()
-                : .dateTime.month(.abbreviated).day())
-                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(
+                bucket.start,
+                format: range.isMonthly
+                    ? .dateTime.month(.abbreviated).year()
+                    : .dateTime.month(.abbreviated).day()
+            )
+            .frame(maxWidth: .infinity, alignment: .leading)
             Text(verbatim: UsageFormatters.number(bucket.totals.sessions)).frame(width: 70, alignment: .trailing)
             Text(verbatim: UsageFormatters.number(bucket.totals.words)).frame(width: 70, alignment: .trailing)
-            Text(verbatim: bucket.totals.recordedSeconds > 0
-                ? UsageFormatters.decimal(bucket.totals.wordsPerMinute, fractionLength: 0)
-                : "–")
-                .frame(width: 80, alignment: .trailing)
+            Text(
+                verbatim: bucket.totals.recordedSeconds > 0
+                    ? UsageFormatters.decimal(bucket.totals.wordsPerMinute, fractionLength: 0)
+                    : "–"
+            )
+            .frame(width: 80, alignment: .trailing)
         }
         .font(.system(size: 11))
         .monospacedDigit()

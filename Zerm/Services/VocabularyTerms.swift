@@ -31,7 +31,8 @@ enum VocabularyTerms {
         selectedPromptID: UUID? = TechnicalTerminology.selectedPromptID,
         limit: Int = 100
     ) -> [String] {
-        let candidates = fetch(from: modelContext, limit: limit)
+        let candidates =
+            fetch(from: modelContext, limit: limit)
             + TechnicalTerminology.terms(for: selectedPromptID)
         var seen = Set<String>()
         return candidates.compactMap { term in

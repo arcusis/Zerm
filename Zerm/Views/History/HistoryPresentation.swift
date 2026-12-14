@@ -37,7 +37,8 @@ enum ReadAloudHistoryPresentation {
         sortOrder: HistorySortOrder
     ) -> [ReadAloudHistoryItem] {
         let normalizedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        return items
+        return
+            items
             .filter { item in
                 guard let mode else { return true }
                 return item.mode == mode

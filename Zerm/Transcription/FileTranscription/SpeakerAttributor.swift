@@ -22,14 +22,16 @@ enum SpeakerAttributor {
 
         let speakers = Set(turns.map(\.speakerIndex))
         if speakers.count == 1, let speaker = speakers.first {
-            return [.init(
-                id: segment.id,
-                start: segment.start,
-                end: segment.end,
-                text: segment.text,
-                speakerIndex: speaker,
-                speakerConfidence: .estimatedFromWindow
-            )]
+            return [
+                .init(
+                    id: segment.id,
+                    start: segment.start,
+                    end: segment.end,
+                    text: segment.text,
+                    speakerIndex: speaker,
+                    speakerConfidence: .estimatedFromWindow
+                )
+            ]
         }
 
         var boundaries = [segment.start, segment.end]
@@ -69,13 +71,14 @@ enum SpeakerAttributor {
                 upper = min(words.count, max(consumed, Int((elapsed / totalDuration * Double(words.count)).rounded())))
             }
             guard upper > consumed else { continue }
-            result.append(.init(
-                start: interval.start,
-                end: interval.end,
-                text: words[consumed..<upper].joined(separator: " "),
-                speakerIndex: interval.speaker,
-                speakerConfidence: interval.speaker == nil ? .unknown : .estimatedFromWindow
-            ))
+            result.append(
+                .init(
+                    start: interval.start,
+                    end: interval.end,
+                    text: words[consumed..<upper].joined(separator: " "),
+                    speakerIndex: interval.speaker,
+                    speakerConfidence: interval.speaker == nil ? .unknown : .estimatedFromWindow
+                ))
             consumed = upper
         }
         return result.isEmpty ? [segment] : result

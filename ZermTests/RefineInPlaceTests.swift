@@ -1,6 +1,7 @@
-import Testing
-import Foundation
 import AppKit
+import Foundation
+import Testing
+
 @testable import Zerm
 
 struct RefineInPlaceTests {
@@ -9,15 +10,17 @@ struct RefineInPlaceTests {
             for current in [true, false] {
                 for confirmed in [true, false] {
                     for focused in [true, false] {
-                        let sends = CursorPaster.canAutoSend(result: result, currentRun: current, confirmed: confirmed, sameField: focused)
+                        let sends = CursorPaster.canAutoSend(
+                            result: result, currentRun: current, confirmed: confirmed, sameField: focused)
                         #expect(sends == (result == .commandPosted && current && confirmed && focused))
                     }
                 }
             }
         }
-        #expect(AXTextAnchorCapture.expectedInsertion(afterSelection: CFRange(location: Int.max, length: 0), pastedText: "a") == nil)
+        #expect(
+            AXTextAnchorCapture.expectedInsertion(
+                afterSelection: CFRange(location: Int.max, length: 0), pastedText: "a") == nil)
     }
-
 
     // MARK: - Clipboard publication
 
@@ -27,12 +30,13 @@ struct RefineInPlaceTests {
         let initialChangeCount = pasteboard.changeCount
         let sessionID = UUID().uuidString
 
-        #expect(ClipboardManager.setClipboard(
-            "שלום עולם",
-            transient: true,
-            sessionID: sessionID,
-            on: pasteboard
-        ))
+        #expect(
+            ClipboardManager.setClipboard(
+                "שלום עולם",
+                transient: true,
+                sessionID: sessionID,
+                on: pasteboard
+            ))
 
         let items = pasteboard.pasteboardItems ?? []
         #expect(items.count == 1)
@@ -131,25 +135,36 @@ struct RefineInPlaceTests {
     }
 
     @Test func emptyPasteHasNoAnchor() {
-        #expect(AXTextAnchorCapture.expectedInsertion(
-            afterSelection: CFRange(location: 0, length: 0),
-            pastedText: ""
-        ) == nil)
+        #expect(
+            AXTextAnchorCapture.expectedInsertion(
+                afterSelection: CFRange(location: 0, length: 0),
+                pastedText: ""
+            ) == nil)
     }
 
     // MARK: - Replacement text
 
     @Test func replacementKeepsTheTrailingSpaceThePasteAdded() {
-        #expect(AXTextReplacer.replacement(forPasted: "ship the build on friday ", refined: "Ship the build on Friday.") == "Ship the build on Friday. ")
-        #expect(AXTextReplacer.replacement(forPasted: "ship the build on friday", refined: "Ship the build on Friday.") == "Ship the build on Friday.")
+        #expect(
+            AXTextReplacer.replacement(forPasted: "ship the build on friday ", refined: "Ship the build on Friday.")
+                == "Ship the build on Friday. ")
+        #expect(
+            AXTextReplacer.replacement(forPasted: "ship the build on friday", refined: "Ship the build on Friday.")
+                == "Ship the build on Friday.")
     }
 
     /// The paste ends in the "Append trailing space" space and the model's answer does not, so a
     /// plain comparison never matched and unchanged text was written — or warned about — anyway.
     @Test func identicalRefinementNeedsNoReplacement() {
-        #expect(AXTextReplacer.replacement(forPasted: "Ship the build on Friday. ", refined: "Ship the build on Friday.") == nil)
-        #expect(AXTextReplacer.replacement(forPasted: "Ship the build on Friday. ", refined: "  Ship the build on Friday.\n") == nil)
-        #expect(AXTextReplacer.replacement(forPasted: "שלום לכולם, the build is ready ", refined: "שלום לכולם, the build is ready") == nil)
+        #expect(
+            AXTextReplacer.replacement(forPasted: "Ship the build on Friday. ", refined: "Ship the build on Friday.")
+                == nil)
+        #expect(
+            AXTextReplacer.replacement(
+                forPasted: "Ship the build on Friday. ", refined: "  Ship the build on Friday.\n") == nil)
+        #expect(
+            AXTextReplacer.replacement(
+                forPasted: "שלום לכולם, the build is ready ", refined: "שלום לכולם, the build is ready") == nil)
     }
 
     @Test func emptyRefinementNeverReplaces() {
@@ -157,7 +172,8 @@ struct RefineInPlaceTests {
     }
 
     @Test func replacementMeasuresMixedScriptAndEmojiCorrectly() throws {
-        let replacement = try #require(AXTextReplacer.replacement(forPasted: "תודה 👍 see you ", refined: "תודה 👍, see you!"))
+        let replacement = try #require(
+            AXTextReplacer.replacement(forPasted: "תודה 👍 see you ", refined: "תודה 👍, see you!"))
         #expect(replacement == "תודה 👍, see you! ")
         #expect(replacement.utf16.count == "תודה 👍, see you!".utf16.count + 1)
     }
@@ -177,54 +193,61 @@ struct RefineInPlaceTests {
     }
 
     @Test func instantRefineStaysImmediateWhenTheEditorCannotBeRewritten() {
-        #expect(DictationOutputMode.effective(
-            configured: .instantRefine,
-            autoSendEnabled: false
-        ) == .instantRefine)
+        #expect(
+            DictationOutputMode.effective(
+                configured: .instantRefine,
+                autoSendEnabled: false
+            ) == .instantRefine)
     }
 
     @Test func autoSendWaitsForEnhancementBeforeSubmitting() {
-        #expect(DictationOutputMode.effective(
-            configured: .instantRefine,
-            autoSendEnabled: true
-        ) == .enhanced)
+        #expect(
+            DictationOutputMode.effective(
+                configured: .instantRefine,
+                autoSendEnabled: true
+            ) == .enhanced)
     }
 
     @Test func explicitModesAreUnchangedByAutoSend() {
-        #expect(DictationOutputMode.effective(
-            configured: .instant,
-            autoSendEnabled: true
-        ) == .instant)
-        #expect(DictationOutputMode.effective(
-            configured: .enhanced,
-            autoSendEnabled: false
-        ) == .enhanced)
+        #expect(
+            DictationOutputMode.effective(
+                configured: .instant,
+                autoSendEnabled: true
+            ) == .instant)
+        #expect(
+            DictationOutputMode.effective(
+                configured: .enhanced,
+                autoSendEnabled: false
+            ) == .enhanced)
     }
 
     // MARK: - Replacement strategy
 
     @Test func nativeTextFieldsUseDirectAccessibilityReplacement() {
-        #expect(TargetAppCapabilities.classify(
-            canSelectRange: true,
-            canWriteSelectedText: true,
-            prefersPaste: false
-        ) == .directAccessibility)
+        #expect(
+            TargetAppCapabilities.classify(
+                canSelectRange: true,
+                canWriteSelectedText: true,
+                prefersPaste: false
+            ) == .directAccessibility)
     }
 
     @Test func chromiumStyleFieldsUseVerifiedSelectionPaste() {
-        #expect(TargetAppCapabilities.classify(
-            canSelectRange: true,
-            canWriteSelectedText: false,
-            prefersPaste: true
-        ) == .clipboardPaste)
+        #expect(
+            TargetAppCapabilities.classify(
+                canSelectRange: true,
+                canWriteSelectedText: false,
+                prefersPaste: true
+            ) == .clipboardPaste)
     }
 
     @Test func ambiguousEditorsRemainFallbackOnly() {
-        #expect(TargetAppCapabilities.classify(
-            canSelectRange: false,
-            canWriteSelectedText: false,
-            prefersPaste: true
-        ) == .fallbackOnly)
+        #expect(
+            TargetAppCapabilities.classify(
+                canSelectRange: false,
+                canWriteSelectedText: false,
+                prefersPaste: true
+            ) == .fallbackOnly)
     }
 
     // MARK: - Token budget

@@ -1,5 +1,5 @@
-import Foundation
 import AVFoundation
+import Foundation
 import SwiftUI
 
 class CustomSoundManager: ObservableObject {
@@ -31,7 +31,7 @@ class CustomSoundManager: ObservableObject {
     private var customStopSoundFilename: String? {
         didSet { updateFilenameInUserDefaults(filename: customStopSoundFilename, for: .stop) }
     }
-    
+
     private func updateFilenameInUserDefaults(filename: String?, for type: SoundType) {
         if let filename = filename {
             UserDefaults.standard.set(filename, forKey: type.filenameKey)
@@ -64,7 +64,7 @@ class CustomSoundManager: ObservableObject {
     func getCustomSoundURL(for type: SoundType) -> URL? {
         let isUsing = (type == .start) ? isUsingCustomStartSound : isUsingCustomStopSound
         let filename = (type == .start) ? customStartSoundFilename : customStopSoundFilename
-        
+
         guard isUsing, let filename = filename, let directory = customSoundsDirectory() else {
             return nil
         }
@@ -97,12 +97,12 @@ class CustomSoundManager: ObservableObject {
 
     func resetSoundToDefault(for type: SoundType) {
         let filename = (type == .start) ? customStartSoundFilename : customStopSoundFilename
-        
+
         if let filename = filename, let directory = customSoundsDirectory() {
             let fileURL = directory.appendingPathComponent(filename)
             try? FileManager.default.removeItem(at: fileURL)
         }
-        
+
         if type == .start {
             isUsingCustomStartSound = false
             customStartSoundFilename = nil
@@ -186,7 +186,10 @@ enum CustomSoundError: LocalizedError {
             return String(localized: "Invalid audio file format")
         case .durationTooLong(let duration, let maxDuration):
             return String.localizedStringWithFormat(
-                String(localized: "Audio file is %.1f seconds long. Please use an audio file that is %.0f seconds or shorter for start and stop sounds."),
+                String(
+                    localized:
+                        "Audio file is %.1f seconds long. Please use an audio file that is %.0f seconds or shorter for start and stop sounds."
+                ),
                 duration,
                 maxDuration
             )

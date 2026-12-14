@@ -58,12 +58,15 @@ struct ClipboardItem: Codable, Identifiable, Equatable, Sendable {
 
     var thumbnail: NSImage? {
         guard kind == .image else { return nil }
-        let candidates = [thumbnailData] + representations.filter {
-            ["public.tiff", "public.png", "public.jpeg", "public.gif", "public.bmp"].contains($0.type)
-        }.map(\.data)
+        let candidates =
+            [thumbnailData]
+            + representations.filter {
+                ["public.tiff", "public.png", "public.jpeg", "public.gif", "public.bmp"].contains($0.type)
+            }.map(\.data)
         for data in candidates.compactMap({ $0 }) {
             guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-                  let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { continue }
+                let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+            else { continue }
             return NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
         }
         return nil
@@ -121,7 +124,8 @@ struct ClipboardItem: Codable, Identifiable, Equatable, Sendable {
     ) -> ClipboardItem? {
         let pasteableRepresentations = representations.filter { $0.type != "org.nspasteboard.source" }
         guard !pasteableRepresentations.isEmpty,
-              pasteableRepresentations.reduce(0, { $0 + $1.data.count }) <= maximumSize else { return nil }
+            pasteableRepresentations.reduce(0, { $0 + $1.data.count }) <= maximumSize
+        else { return nil }
         let sorted = pasteableRepresentations.sorted { ($0.itemIndex, $0.type) < ($1.itemIndex, $1.type) }
         var hashInput = Data()
         for representation in sorted {
@@ -136,7 +140,8 @@ struct ClipboardItem: Codable, Identifiable, Equatable, Sendable {
         let kind = Self.detectKind(in: sorted)
         let preview = Self.makePreview(from: pasteableRepresentations, kind: kind)
         if [.plainText, .richText, .url, .email, .color].contains(kind),
-           preview.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            preview.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        {
             return nil
         }
         return ClipboardItem(
@@ -151,17 +156,25 @@ struct ClipboardItem: Codable, Identifiable, Equatable, Sendable {
         )
     }
 
-    private static func makeThumbnail(from representations: [ClipboardRepresentation], kind: ClipboardItemKind) -> Data? {
+    private static func makeThumbnail(from representations: [ClipboardRepresentation], kind: ClipboardItemKind) -> Data?
+    {
         guard kind == .image,
-              let data = representations.first(where: { ["public.tiff", "public.png", "public.jpeg"].contains($0.type) })?.data,
-              let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
-                  kCGImageSourceCreateThumbnailFromImageAlways: true,
-                  kCGImageSourceThumbnailMaxPixelSize: 320,
-                  kCGImageSourceCreateThumbnailWithTransform: true
-              ] as CFDictionary) else { return nil }
+            let data = representations.first(where: { ["public.tiff", "public.png", "public.jpeg"].contains($0.type) })?
+                .data,
+            let source = CGImageSourceCreateWithData(data as CFData, nil),
+            let image = CGImageSourceCreateThumbnailAtIndex(
+                source, 0,
+                [
+                    kCGImageSourceCreateThumbnailFromImageAlways: true,
+                    kCGImageSourceThumbnailMaxPixelSize: 320,
+                    kCGImageSourceCreateThumbnailWithTransform: true,
+                ] as CFDictionary)
+        else { return nil }
         let destinationData = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(destinationData, UTType.png.identifier as CFString, 1, nil) else { return nil }
+        guard
+            let destination = CGImageDestinationCreateWithData(
+                destinationData, UTType.png.identifier as CFString, 1, nil)
+        else { return nil }
         CGImageDestinationAddImage(destination, image, nil)
         guard CGImageDestinationFinalize(destination) else { return nil }
         return destinationData as Data
@@ -170,17 +183,25 @@ struct ClipboardItem: Codable, Identifiable, Equatable, Sendable {
     static func detectKind(in representations: [ClipboardRepresentation]) -> ClipboardItemKind {
         let types = Set(representations.map(\.type))
         if types.contains("public.file-url") { return .fileURLs }
-        if types.contains("public.tiff") || types.contains("public.png") || types.contains("public.jpeg") { return .image }
-        if types.contains("public.color") || types.contains(where: { $0.localizedCaseInsensitiveContains("color") }) { return .color }
+        if types.contains("public.tiff") || types.contains("public.png") || types.contains("public.jpeg") {
+            return .image
+        }
+        if types.contains("public.color") || types.contains(where: { $0.localizedCaseInsensitiveContains("color") }) {
+            return .color
+        }
         if let text = representations.first(where: { $0.type == NSPasteboard.PasteboardType.string.rawValue })
-            .flatMap({ String(data: $0.data, encoding: .utf8) }) {
+            .flatMap({ String(data: $0.data, encoding: .utf8) })
+        {
             let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmed.contains(where: \.isNewline), ClipboardDetection.isURL(trimmed) { return .url }
         }
-        if types.contains("public.rtf") || types.contains("public.html") || types.contains("com.apple.rtfd") { return .richText }
+        if types.contains("public.rtf") || types.contains("public.html") || types.contains("com.apple.rtfd") {
+            return .richText
+        }
         if types.contains("public.url") { return .url }
         if let text = representations.first(where: { $0.type == NSPasteboard.PasteboardType.string.rawValue })
-            .flatMap({ String(data: $0.data, encoding: .utf8) }) {
+            .flatMap({ String(data: $0.data, encoding: .utf8) })
+        {
             if ClipboardDetection.isEmail(text.trimmingCharacters(in: .whitespacesAndNewlines)) { return .email }
             if ClipboardDetection.isURL(text.trimmingCharacters(in: .whitespacesAndNewlines)) { return .url }
             if ClipboardDetection.colorToken(in: text) != nil { return .color }
@@ -190,41 +211,55 @@ struct ClipboardItem: Codable, Identifiable, Equatable, Sendable {
         return .other
     }
 
-    static func migratedKind(from legacyKind: ClipboardItemKind, representations: [ClipboardRepresentation]) -> ClipboardItemKind? {
+    static func migratedKind(from legacyKind: ClipboardItemKind, representations: [ClipboardRepresentation])
+        -> ClipboardItemKind?
+    {
         let detectedKind = detectKind(in: representations)
         if legacyKind == .richText && detectedKind == .url { return .url }
         guard legacyKind == .plainText, detectedKind == .plainText,
-              let text = representations.first(where: {
-                  [NSPasteboard.PasteboardType.string.rawValue, "public.utf8-plain-text", "NSStringPboardType"].contains($0.type)
-              }).flatMap({ String(data: $0.data, encoding: .utf8) }),
-              ClipboardCodeDetection.language(in: text) != nil else { return nil }
+            let text = representations.first(where: {
+                [NSPasteboard.PasteboardType.string.rawValue, "public.utf8-plain-text", "NSStringPboardType"].contains(
+                    $0.type)
+            }).flatMap({ String(data: $0.data, encoding: .utf8) }),
+            ClipboardCodeDetection.language(in: text) != nil
+        else { return nil }
         return .code
     }
 
-    private static func makePreview(from representations: [ClipboardRepresentation], kind: ClipboardItemKind) -> String {
+    private static func makePreview(from representations: [ClipboardRepresentation], kind: ClipboardItemKind) -> String
+    {
         let byType = Dictionary(representations.map { ($0.type, $0.data) }, uniquingKeysWith: { first, _ in first })
         if kind == .richText,
-           let rtf = byType["public.rtf"],
-           let attributed = try? NSAttributedString(data: rtf, options: [.documentType: NSAttributedString.DocumentType.rtf], documentAttributes: nil) {
+            let rtf = byType["public.rtf"],
+            let attributed = try? NSAttributedString(
+                data: rtf, options: [.documentType: NSAttributedString.DocumentType.rtf], documentAttributes: nil)
+        {
             return String(attributed.string.prefix(500))
         }
         if kind == .richText,
-           let html = byType["public.html"],
-           let attributed = try? NSAttributedString(data: html, options: [.documentType: NSAttributedString.DocumentType.html], documentAttributes: nil) {
+            let html = byType["public.html"],
+            let attributed = try? NSAttributedString(
+                data: html, options: [.documentType: NSAttributedString.DocumentType.html], documentAttributes: nil)
+        {
             return String(attributed.string.prefix(500))
         }
-        if let text = byType[NSPasteboard.PasteboardType.string.rawValue].flatMap({ String(data: $0, encoding: .utf8) }) {
+        if let text = byType[NSPasteboard.PasteboardType.string.rawValue].flatMap({ String(data: $0, encoding: .utf8) })
+        {
             return String(text.prefix(500))
         }
         if let urlData = byType["public.url"], let text = String(data: urlData, encoding: .utf8) {
             return String(text.prefix(500))
         }
         if let rtf = byType["public.rtf"],
-           let attributed = try? NSAttributedString(data: rtf, options: [.documentType: NSAttributedString.DocumentType.rtf], documentAttributes: nil) {
+            let attributed = try? NSAttributedString(
+                data: rtf, options: [.documentType: NSAttributedString.DocumentType.rtf], documentAttributes: nil)
+        {
             return String(attributed.string.prefix(500))
         }
         if let html = byType["public.html"],
-           let attributed = try? NSAttributedString(data: html, options: [.documentType: NSAttributedString.DocumentType.html], documentAttributes: nil) {
+            let attributed = try? NSAttributedString(
+                data: html, options: [.documentType: NSAttributedString.DocumentType.html], documentAttributes: nil)
+        {
             return String(attributed.string.prefix(500))
         }
         if let fileURL = byType["public.file-url"].flatMap({ URL(dataRepresentation: $0, relativeTo: nil) }) {

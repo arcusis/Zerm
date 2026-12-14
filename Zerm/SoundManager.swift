@@ -1,6 +1,6 @@
-import Foundation
-import AppKit
 import AVFoundation
+import AppKit
+import Foundation
 import SwiftUI
 
 private final class AudioPlayerCompletionDelegate: NSObject, AVAudioPlayerDelegate {
@@ -41,8 +41,9 @@ class SoundManager: ObservableObject {
 
     func setupSounds() async {
         if let startSoundURL = Bundle.main.url(forResource: "recstart", withExtension: "mp3"),
-           let stopSoundURL = Bundle.main.url(forResource: "recstop", withExtension: "mp3"),
-           let escSoundURL = Bundle.main.url(forResource: "esc", withExtension: "wav") {
+            let stopSoundURL = Bundle.main.url(forResource: "recstop", withExtension: "mp3"),
+            let escSoundURL = Bundle.main.url(forResource: "esc", withExtension: "wav")
+        {
             try? await loadSounds(start: startSoundURL, stop: stopSoundURL, esc: escSoundURL)
         }
 
@@ -126,7 +127,7 @@ class SoundManager: ObservableObject {
             stopSound?.play()
         }
     }
-    
+
     func playEscSound() {
         guard isSoundFeedbackEnabled else { return }
         escSound?.volume = 0.3
@@ -134,9 +135,15 @@ class SoundManager: ObservableObject {
     }
 
     func playClipboardCopySound() { playClipboardSound(key: ClipboardHistorySettings.Keys.copySound, fallback: "Pop") }
-    func playClipboardPasteSound() { playClipboardSound(key: ClipboardHistorySettings.Keys.pasteSound, fallback: "Purr") }
-    func playClipboardDeleteSound() { playClipboardSound(key: ClipboardHistorySettings.Keys.deleteSound, fallback: "Basso") }
-    func playClipboardSelectionSound() { playClipboardSound(key: ClipboardHistorySettings.Keys.selectionSound, fallback: "Tink") }
+    func playClipboardPasteSound() {
+        playClipboardSound(key: ClipboardHistorySettings.Keys.pasteSound, fallback: "Purr")
+    }
+    func playClipboardDeleteSound() {
+        playClipboardSound(key: ClipboardHistorySettings.Keys.deleteSound, fallback: "Basso")
+    }
+    func playClipboardSelectionSound() {
+        playClipboardSound(key: ClipboardHistorySettings.Keys.selectionSound, fallback: "Tink")
+    }
 
     func previewClipboardSound(key: String, fallback: String, volume: Double) {
         let choice = ClipboardHistorySettings.soundChoice(for: key, fallback: fallback)
@@ -172,7 +179,7 @@ class SoundManager: ObservableObject {
             player.play()
         }
     }
-    
+
     var isEnabled: Bool {
         get { isSoundFeedbackEnabled }
         set {
@@ -180,4 +187,4 @@ class SoundManager: ObservableObject {
             isSoundFeedbackEnabled = newValue
         }
     }
-} 
+}

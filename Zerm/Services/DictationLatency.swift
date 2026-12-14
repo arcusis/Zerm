@@ -23,7 +23,8 @@ final class DictationLatency {
         case .recording:
             guard let startInterval else { return }
             Self.signposter.endInterval("Start", startInterval.state)
-            DebugLogger.shared.log("Latency", "trigger→recording \(Self.milliseconds(since: startInterval.uptime, now: now)) ms")
+            DebugLogger.shared.log(
+                "Latency", "trigger→recording \(Self.milliseconds(since: startInterval.uptime, now: now)) ms")
             self.startInterval = nil
         case .transcribing where stopInterval == nil:
             stopInterval = (Self.signposter.beginInterval("Stop"), now)

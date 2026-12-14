@@ -25,7 +25,9 @@ struct LocalLLMPackage: Identifiable, Hashable, Sendable {
 
     var provenance: ModelProvenance {
         let license = fileName.hasPrefix("gemma-3-") ? "Gemma Community License" : "Apache-2.0"
-        let licenseURL = fileName.hasPrefix("gemma-3-") ? "https://ai.google.dev/gemma/terms" : "https://www.apache.org/licenses/LICENSE-2.0"
+        let licenseURL =
+            fileName.hasPrefix("gemma-3-")
+            ? "https://ai.google.dev/gemma/terms" : "https://www.apache.org/licenses/LICENSE-2.0"
         let creator = fileName.hasPrefix("Qwen") ? "Qwen" : "Google DeepMind"
         let quantizer = downloadURL.host == "huggingface.co" && downloadURL.path.contains("/unsloth/") ? "Unsloth" : nil
         return ModelProvenance(
@@ -35,7 +37,8 @@ struct LocalLLMPackage: Identifiable, Hashable, Sendable {
             licenseName: license,
             licenseSPDX: license == "Apache-2.0" ? "Apache-2.0" : nil,
             licenseURL: URL(string: licenseURL)!,
-            attribution: quantizer.map { "\(creator) model; GGUF quantization by \($0)." } ?? "\(creator) model distributed in GGUF format.",
+            attribution: quantizer.map { "\(creator) model; GGUF quantization by \($0)." }
+                ?? "\(creator) model distributed in GGUF format.",
             conversionCredit: quantizer,
             checksumSHA256: sha256
         )
@@ -86,20 +89,30 @@ final class LocalLLMModelManager: ObservableObject {
             displayName: "Gemma 4 E2B",
             approxSize: "~3.35 GB",
             estimatedRAMGB: 4.0,
-            downloadURL: URL(string: "https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf/resolve/675cff42a74c774d6cb76f76d8eacb49b48c9b93/gemma-4-E2B_q4_0-it.gguf")!,
+            downloadURL: URL(
+                string:
+                    "https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf/resolve/675cff42a74c774d6cb76f76d8eacb49b48c9b93/gemma-4-E2B_q4_0-it.gguf"
+            )!,
             sha256: "fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634",
             jobs: [.enhancement, .reading],
-            blurb: String(localized: "Default for both jobs. The only catalogue model that leaves mixed-language dictation in its original script.")
+            blurb: String(
+                localized:
+                    "Default for both jobs. The only catalogue model that leaves mixed-language dictation in its original script."
+            )
         ),
         LocalLLMPackage(
             fileName: "Qwen3.5-2B-Q4_K_M.gguf",
             displayName: "Qwen3.5 2B",
             approxSize: "~1.28 GB",
             estimatedRAMGB: 2.2,
-            downloadURL: URL(string: "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf")!,
+            downloadURL: URL(
+                string:
+                    "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf"
+            )!,
             sha256: "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
             jobs: [.enhancement],
-            blurb: String(localized: "Compact on-device refinement. Check names and mixed-language text before sending."),
+            blurb: String(
+                localized: "Compact on-device refinement. Check names and mixed-language text before sending."),
             disablesThinking: true
         ),
         LocalLLMPackage(
@@ -107,10 +120,14 @@ final class LocalLLMModelManager: ObservableObject {
             displayName: "Qwen3.5 0.8B",
             approxSize: "~0.53 GB",
             estimatedRAMGB: 1.5,
-            downloadURL: URL(string: "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/Qwen3.5-0.8B-Q4_K_M.gguf")!,
+            downloadURL: URL(
+                string:
+                    "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/Qwen3.5-0.8B-Q4_K_M.gguf"
+            )!,
             sha256: "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
             jobs: [.enhancement],
-            blurb: String(localized: "Compact on-device refinement. Check names and mixed-language text before sending."),
+            blurb: String(
+                localized: "Compact on-device refinement. Check names and mixed-language text before sending."),
             disablesThinking: true
         ),
         LocalLLMPackage(
@@ -118,17 +135,26 @@ final class LocalLLMModelManager: ObservableObject {
             displayName: "Qwen3 4B Instruct",
             approxSize: "~2.5 GB",
             estimatedRAMGB: 3.2,
-            downloadURL: URL(string: "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/a06e946bb6b655725eafa393f4a9745d460374c9/Qwen3-4B-Instruct-2507-Q4_K_M.gguf")!,
+            downloadURL: URL(
+                string:
+                    "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/a06e946bb6b655725eafa393f4a9745d460374c9/Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
+            )!,
             sha256: "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
             jobs: [.enhancement],
-            blurb: String(localized: "Smaller opt-in. Matches the default on English cleanup, but translates mixed-language dictation instead of preserving it.")
+            blurb: String(
+                localized:
+                    "Smaller opt-in. Matches the default on English cleanup, but translates mixed-language dictation instead of preserving it."
+            )
         ),
         LocalLLMPackage(
             fileName: "gemma-3-1b-it-Q4_K_M.gguf",
             displayName: "Gemma 3 1B",
             approxSize: "~806 MB",
             estimatedRAMGB: 1.5,
-            downloadURL: URL(string: "https://huggingface.co/unsloth/gemma-3-1b-it-GGUF/resolve/f0b45be0aac41bd6a100a4b5734cad5f67255bfb/gemma-3-1b-it-Q4_K_M.gguf")!,
+            downloadURL: URL(
+                string:
+                    "https://huggingface.co/unsloth/gemma-3-1b-it-GGUF/resolve/f0b45be0aac41bd6a100a4b5734cad5f67255bfb/gemma-3-1b-it-Q4_K_M.gguf"
+            )!,
             sha256: "8270790f3ab69fdfe860b7b64008d9a19986d8df7e407bb018184caa08798ebd",
             jobs: [.reading],
             blurb: String(localized: "Small Read Aloud fallback. Do not use for enhancement.")
@@ -138,7 +164,10 @@ final class LocalLLMModelManager: ObservableObject {
             displayName: "Gemma 4 E4B",
             approxSize: "~5.0 GB",
             estimatedRAMGB: 6.0,
-            downloadURL: URL(string: "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/bfc15c382204943c3a8fff0c750b94ae2364d7a3/gemma-4-E4B-it-Q4_K_M.gguf")!,
+            downloadURL: URL(
+                string:
+                    "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/bfc15c382204943c3a8fff0c750b94ae2364d7a3/gemma-4-E4B-it-Q4_K_M.gguf"
+            )!,
             sha256: "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87",
             jobs: [.reading],
             blurb: String(localized: "Larger Read Aloud model. Explicit opt-in.")
@@ -148,7 +177,10 @@ final class LocalLLMModelManager: ObservableObject {
             displayName: "Gemma 4 12B",
             approxSize: "~7.1 GB",
             estimatedRAMGB: 9.0,
-            downloadURL: URL(string: "https://huggingface.co/unsloth/gemma-4-12b-it-GGUF/resolve/fc034cfff751157913579611efad8462ac1be606/gemma-4-12b-it-Q4_K_M.gguf")!,
+            downloadURL: URL(
+                string:
+                    "https://huggingface.co/unsloth/gemma-4-12b-it-GGUF/resolve/fc034cfff751157913579611efad8462ac1be606/gemma-4-12b-it-Q4_K_M.gguf"
+            )!,
             sha256: "0a270ec9fe6b34f4a0d33992b6135117b484ebc4766ab76b51d4ae8c457e4c42",
             jobs: [.reading],
             blurb: String(localized: "Heavy Read Aloud model. Explicit opt-in.")
@@ -158,18 +190,23 @@ final class LocalLLMModelManager: ObservableObject {
             displayName: "Gemma 3 27B",
             approxSize: "~16.5 GB",
             estimatedRAMGB: 19.0,
-            downloadURL: URL(string: "https://huggingface.co/unsloth/gemma-3-27b-it-GGUF/resolve/7cd0121f2530b00e42c4df952d4cad4418c0b3c1/gemma-3-27b-it-Q4_K_M.gguf")!,
+            downloadURL: URL(
+                string:
+                    "https://huggingface.co/unsloth/gemma-3-27b-it-GGUF/resolve/7cd0121f2530b00e42c4df952d4cad4418c0b3c1/gemma-3-27b-it-Q4_K_M.gguf"
+            )!,
             sha256: "f1b699659942c777bd3ec0bcb527d6ebf34ae14ca76e3af103d58d0c9cbdadee",
             jobs: [.reading],
             blurb: String(localized: "Largest Read Aloud model. Explicit opt-in.")
-        )
+        ),
     ]
 
     nonisolated static func packages(for role: LocalLLMRole) -> [LocalLLMPackage] {
         packages.filter { package in
             guard package.jobs.contains(role) else { return false }
             // Retain existing installations and their selections without offering obsolete downloads.
-            if package.fileName == "gemma-3-27b-it-Q4_K_M.gguf" || package.fileName == "Qwen3-4B-Instruct-2507-Q4_K_M.gguf" {
+            if package.fileName == "gemma-3-27b-it-Q4_K_M.gguf"
+                || package.fileName == "Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
+            {
                 return isDownloadedOnDisk(package)
             }
             return true
@@ -177,9 +214,10 @@ final class LocalLLMModelManager: ObservableObject {
     }
 
     /// The shipped default for Read Aloud and any caller that still asks for "the" model.
-    nonisolated static let defaultPackage = packages.first {
-        $0.fileName == "gemma-4-E2B_q4_0-it.gguf"
-    } ?? packages[0]
+    nonisolated static let defaultPackage =
+        packages.first {
+            $0.fileName == "gemma-4-E2B_q4_0-it.gguf"
+        } ?? packages[0]
 
     /// Instant + Refine default.
     ///
@@ -189,9 +227,10 @@ final class LocalLLMModelManager: ObservableObject {
     /// run), which `EnhancementLanguageGuard` then rejects — leaving those lines unenhanced.
     /// The self-introduction that kept Gemma off this job in 2.8.3 is handled by the hardened
     /// prompt and by `EnhancementLanguageGuard.looksLikeSelfIntroduction`.
-    nonisolated static let enhancementDefaultPackage = packages.first {
-        $0.fileName == "gemma-4-E2B_q4_0-it.gguf"
-    } ?? packages[0]
+    nonisolated static let enhancementDefaultPackage =
+        packages.first {
+            $0.fileName == "gemma-4-E2B_q4_0-it.gguf"
+        } ?? packages[0]
 
     /// Best quality/performance balance for this Mac. Displayed as guidance; it never silently
     /// replaces an installed or explicitly selected model.
@@ -481,12 +520,20 @@ final class LocalLLMModelManager: ObservableObject {
                     self?.progressObservations[package.fileName] = nil
                     self?.downloadTasks[package.fileName] = nil
                 }
-                if let error { continuation.resume(throwing: error); return }
-                guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-                    continuation.resume(throwing: TTSError.http((response as? HTTPURLResponse)?.statusCode ?? -1, String(localized: "download failed")))
+                if let error {
+                    continuation.resume(throwing: error)
                     return
                 }
-                guard let tempURL else { continuation.resume(throwing: TTSError.badResponse); return }
+                guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+                    continuation.resume(
+                        throwing: TTSError.http(
+                            (response as? HTTPURLResponse)?.statusCode ?? -1, String(localized: "download failed")))
+                    return
+                }
+                guard let tempURL else {
+                    continuation.resume(throwing: TTSError.badResponse)
+                    return
+                }
                 do {
                     let dest = URL(fileURLWithPath: NSTemporaryDirectory())
                         .appendingPathComponent("llm-download-\(package.fileName)")
@@ -498,10 +545,12 @@ final class LocalLLMModelManager: ObservableObject {
                     continuation.resume(throwing: error)
                 }
             }
-            task = resumeData.map { URLSession.shared.downloadTask(withResumeData: $0, completionHandler: completion) }
+            task =
+                resumeData.map { URLSession.shared.downloadTask(withResumeData: $0, completionHandler: completion) }
                 ?? URLSession.shared.downloadTask(with: package.downloadURL, completionHandler: completion)
             self.downloadTasks[package.fileName] = task
-            self.progressObservations[package.fileName] = task.progress.observe(\.fractionCompleted) { [weak self] progress, _ in
+            self.progressObservations[package.fileName] = task.progress.observe(\.fractionCompleted) {
+                [weak self] progress, _ in
                 Task { @MainActor in
                     self?.downloadProgress[package.fileName] = progress.fractionCompleted
                     guard let self else { return }
@@ -532,7 +581,10 @@ final class LocalLLMModelManager: ObservableObject {
     ) async throws -> String {
         let package = Self.packages.first { $0.fileName == packageFileName } ?? Self.package(for: role)
         guard isDownloaded(package) else {
-            throw TTSError.notAvailable(String(localized: "The on-device model isn't downloaded yet. Download it in Enhancement or Read Aloud settings."))
+            throw TTSError.notAvailable(
+                String(
+                    localized:
+                        "The on-device model isn't downloaded yet. Download it in Enhancement or Read Aloud settings."))
         }
         beginOperation()
         defer { endOperation() }
@@ -540,7 +592,8 @@ final class LocalLLMModelManager: ObservableObject {
         // Thinking is suppressed in the prompt template by `LlamaBridge`, not by appending the
         // `/no_think` soft switch to the user turn. The soft switch still let Qwen3 open a
         // `<think>` block, and it put a stray token inside the text the model was asked to clean.
-        return try await engine.generate(system: system, user: user, maxNewTokens: maxNewTokens, isCancelled: isCancelled)
+        return try await engine.generate(
+            system: system, user: user, maxNewTokens: maxNewTokens, isCancelled: isCancelled)
     }
 
     /// Pre-loads the current model in the background so the first natural read is fast.
@@ -560,7 +613,8 @@ final class LocalLLMModelManager: ObservableObject {
 
     private func ensureEngine(for package: LocalLLMPackage, role: LocalLLMRole) -> LlamaEngine {
         cancelIdleUnload()
-        let contextSize = role == .enhancement
+        let contextSize =
+            role == .enhancement
             ? min(2_048, HardwareCapability.localLLMContextSize)
             : HardwareCapability.localLLMContextSize
         // Enhancement and Read Aloud can share one weights file. An engine built for the

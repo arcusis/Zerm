@@ -20,7 +20,7 @@ struct KokoroTTSProvider: TTSProvider {
         TTSVoice(id: "7", displayName: "Emma (British, female)", provider: .kokoro),
         TTSVoice(id: "8", displayName: "Isabella (British, female)", provider: .kokoro),
         TTSVoice(id: "9", displayName: "George (British, male)", provider: .kokoro),
-        TTSVoice(id: "10", displayName: "Lewis (British, male)", provider: .kokoro)
+        TTSVoice(id: "10", displayName: "Lewis (British, male)", provider: .kokoro),
     ]
 
     var requiresAPIKey: Bool { false }

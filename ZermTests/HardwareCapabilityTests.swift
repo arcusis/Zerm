@@ -1,33 +1,38 @@
 import Foundation
 import Testing
+
 @testable import Zerm
 
 struct HardwareCapabilityTests {
 
     @Test func metalTensorPathRequiresApple10AndAvailableOS() {
-        #expect(HardwareCapability.metalTensorDecision(
-            supportsApple10: true,
-            isAvailable: true,
-            explicitlyDisabled: false
-        ) == HardwareCapability.MetalTensorDecision(enabled: true, reason: "Apple10 GPU"))
-        #expect(HardwareCapability.metalTensorDecision(
-            supportsApple10: false,
-            isAvailable: true,
-            explicitlyDisabled: false
-        ) == HardwareCapability.MetalTensorDecision(enabled: false, reason: "GPU does not support Apple10"))
-        #expect(HardwareCapability.metalTensorDecision(
-            supportsApple10: true,
-            isAvailable: false,
-            explicitlyDisabled: false
-        ) == HardwareCapability.MetalTensorDecision(enabled: false, reason: "requires macOS 26"))
+        #expect(
+            HardwareCapability.metalTensorDecision(
+                supportsApple10: true,
+                isAvailable: true,
+                explicitlyDisabled: false
+            ) == HardwareCapability.MetalTensorDecision(enabled: true, reason: "Apple10 GPU"))
+        #expect(
+            HardwareCapability.metalTensorDecision(
+                supportsApple10: false,
+                isAvailable: true,
+                explicitlyDisabled: false
+            ) == HardwareCapability.MetalTensorDecision(enabled: false, reason: "GPU does not support Apple10"))
+        #expect(
+            HardwareCapability.metalTensorDecision(
+                supportsApple10: true,
+                isAvailable: false,
+                explicitlyDisabled: false
+            ) == HardwareCapability.MetalTensorDecision(enabled: false, reason: "requires macOS 26"))
     }
 
     @Test func metalTensorPathRespectsExplicitDisable() {
-        #expect(HardwareCapability.metalTensorDecision(
-            supportsApple10: true,
-            isAvailable: true,
-            explicitlyDisabled: true
-        ) == HardwareCapability.MetalTensorDecision(enabled: false, reason: "explicitly disabled"))
+        #expect(
+            HardwareCapability.metalTensorDecision(
+                supportsApple10: true,
+                isAvailable: true,
+                explicitlyDisabled: true
+            ) == HardwareCapability.MetalTensorDecision(enabled: false, reason: "explicitly disabled"))
     }
 
     @Test func nonApple10GPUClearsInheritedTensorOverride() {
@@ -115,22 +120,26 @@ struct HardwareCapabilityTests {
     }
 
     @Test func localLLMRecommendationKeepsAppleSiliconOnTheEfficientDefault() {
-        #expect(HardwareCapability.recommendedLocalLLMFileName(
-            physicalMemoryGB: 8,
-            isAppleSilicon: true
-        ) == "gemma-4-E2B_q4_0-it.gguf")
-        #expect(HardwareCapability.recommendedLocalLLMFileName(
-            physicalMemoryGB: 16,
-            isAppleSilicon: true
-        ) == "gemma-4-E2B_q4_0-it.gguf")
-        #expect(HardwareCapability.recommendedLocalLLMFileName(
-            physicalMemoryGB: 64,
-            isAppleSilicon: true
-        ) == "gemma-4-E2B_q4_0-it.gguf")
-        #expect(HardwareCapability.recommendedLocalLLMFileName(
-            physicalMemoryGB: 64,
-            isAppleSilicon: false
-        ) == "gemma-3-1b-it-Q4_K_M.gguf")
+        #expect(
+            HardwareCapability.recommendedLocalLLMFileName(
+                physicalMemoryGB: 8,
+                isAppleSilicon: true
+            ) == "gemma-4-E2B_q4_0-it.gguf")
+        #expect(
+            HardwareCapability.recommendedLocalLLMFileName(
+                physicalMemoryGB: 16,
+                isAppleSilicon: true
+            ) == "gemma-4-E2B_q4_0-it.gguf")
+        #expect(
+            HardwareCapability.recommendedLocalLLMFileName(
+                physicalMemoryGB: 64,
+                isAppleSilicon: true
+            ) == "gemma-4-E2B_q4_0-it.gguf")
+        #expect(
+            HardwareCapability.recommendedLocalLLMFileName(
+                physicalMemoryGB: 64,
+                isAppleSilicon: false
+            ) == "gemma-3-1b-it-Q4_K_M.gguf")
     }
 
     @Test func localLLMContextLeavesRoomForOtherOnDeviceModels() {

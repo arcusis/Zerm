@@ -1,4 +1,5 @@
 import Testing
+
 @testable import Zerm
 
 /// Regression cover for the 2.8.3 defect where every on-device enhancement returned an empty
@@ -25,12 +26,12 @@ struct ReasoningModelEnhancementTests {
 
     @Test func multilineReasoningIsStrippedWithoutTouchingTheAnswer() {
         let input = """
-        <think>
-        First clean the filler.
-        Then fix the punctuation.
-        </think>
-        Ship the build on Friday.
-        """
+            <think>
+            First clean the filler.
+            Then fix the punctuation.
+            </think>
+            Ship the build on Friday.
+            """
         #expect(AIEnhancementOutputFilter.filter(input) == "Ship the build on Friday.")
     }
 

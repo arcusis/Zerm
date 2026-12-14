@@ -1,5 +1,5 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 struct AudioStorageUsageSummaryView: View {
     @Environment(\.modelContext) private var modelContext
@@ -71,7 +71,11 @@ struct AudioCleanupSettingsView: View {
                     Toggle(isOn: $isTranscriptionCleanupEnabled) {
                         HStack(spacing: 4) {
                             Text("Auto-delete Transcripts")
-                            InfoTip(String(localized: "Automatically delete transcript history based on the retention period you set. This removes the transcripts themselves — your usage statistics on the Dashboard are stored separately and are never affected."))
+                            InfoTip(
+                                String(
+                                    localized:
+                                        "Automatically delete transcript history based on the retention period you set. This removes the transcripts themselves — your usage statistics on the Dashboard are stored separately and are never affected."
+                                ))
                         }
                     }
 
@@ -80,7 +84,9 @@ struct AudioCleanupSettingsView: View {
                     Image(systemName: "chevron.forward")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(.secondary)
-                        .rotationEffect(.degrees(isTranscriptionCleanupEnabled && isTranscriptExpanded ? expandedChevronAngle : 0))
+                        .rotationEffect(
+                            .degrees(isTranscriptionCleanupEnabled && isTranscriptExpanded ? expandedChevronAngle : 0)
+                        )
                         .opacity(isTranscriptionCleanupEnabled ? 1 : 0.4)
                 }
                 .contentShape(Rectangle())
@@ -105,7 +111,10 @@ struct AudioCleanupSettingsView: View {
                             HStack(spacing: 4) {
                                 Text("Delete After")
                                 InfoTip(
-                                    String(localized: "How long a transcript stays in your history before it is removed, along with its audio. Immediately means nothing is kept at all — the text is pasted and then dropped, so there is no history to search or copy from later."),
+                                    String(
+                                        localized:
+                                            "How long a transcript stays in your history before it is removed, along with its audio. Immediately means nothing is kept at all — the text is pasted and then dropped, so there is no history to search or copy from later."
+                                    ),
                                     doc: .privacyRetention
                                 )
                             }
@@ -114,13 +123,18 @@ struct AudioCleanupSettingsView: View {
                         HStack(spacing: 4) {
                             Button("Run Cleanup Now") {
                                 Task {
-                                    await TranscriptionAutoCleanupService.shared.runManualCleanup(modelContext: modelContext)
+                                    await TranscriptionAutoCleanupService.shared.runManualCleanup(
+                                        modelContext: modelContext)
                                     await MainActor.run {
                                         showTranscriptCleanupResult = true
                                     }
                                 }
                             }
-                            InfoTip(String(localized: "Applies the retention period above right now instead of waiting for the next scheduled sweep. Anything older than the period is deleted and cannot be recovered."))
+                            InfoTip(
+                                String(
+                                    localized:
+                                        "Applies the retention period above right now instead of waiting for the next scheduled sweep. Anything older than the period is deleted and cannot be recovered."
+                                ))
                         }
                     }
                     .padding(.top, 12)
@@ -130,7 +144,7 @@ struct AudioCleanupSettingsView: View {
             }
             .animation(.easeInOut(duration: 0.2), value: isTranscriptExpanded)
             .alert("Transcript Cleanup", isPresented: $showTranscriptCleanupResult) {
-                Button("OK", role: .cancel) { }
+                Button("OK", role: .cancel) {}
             } message: {
                 Text("Cleanup complete.")
             }
@@ -159,7 +173,11 @@ struct AudioCleanupSettingsView: View {
                         Toggle(isOn: $isAudioCleanupEnabled) {
                             HStack(spacing: 4) {
                                 Text("Auto-delete Audio Files")
-                                InfoTip(String(localized: "Automatically delete audio recordings while keeping text transcripts intact. Usage statistics on the Dashboard are not affected."))
+                                InfoTip(
+                                    String(
+                                        localized:
+                                            "Automatically delete audio recordings while keeping text transcripts intact. Usage statistics on the Dashboard are not affected."
+                                    ))
                             }
                         }
 
@@ -168,7 +186,9 @@ struct AudioCleanupSettingsView: View {
                         Image(systemName: "chevron.forward")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundColor(.secondary)
-                            .rotationEffect(.degrees(isAudioCleanupEnabled && isAudioExpanded ? expandedChevronAngle : 0))
+                            .rotationEffect(
+                                .degrees(isAudioCleanupEnabled && isAudioExpanded ? expandedChevronAngle : 0)
+                            )
                             .opacity(isAudioCleanupEnabled ? 1 : 0.4)
                     }
                     .contentShape(Rectangle())
@@ -193,7 +213,10 @@ struct AudioCleanupSettingsView: View {
                                 HStack(spacing: 4) {
                                     Text("Keep Audio For")
                                     InfoTip(
-                                        String(localized: "How long recordings stay on disk before being deleted. The transcripts are kept either way — only the audio goes, which is what takes up the space. Keep a week or two if you use Retry Last Transcription, since that needs the original audio."),
+                                        String(
+                                            localized:
+                                                "How long recordings stay on disk before being deleted. The transcripts are kept either way — only the audio goes, which is what takes up the space. Keep a week or two if you use Retry Last Transcription, since that needs the original audio."
+                                        ),
                                         doc: .privacyRetention
                                     )
                                 }
@@ -203,7 +226,8 @@ struct AudioCleanupSettingsView: View {
                                 Button {
                                     Task {
                                         await MainActor.run { isPerformingCleanup = true }
-                                        let info = await AudioCleanupManager.shared.getCleanupInfo(modelContext: modelContext)
+                                        let info = await AudioCleanupManager.shared.getCleanupInfo(
+                                            modelContext: modelContext)
                                         await MainActor.run {
                                             cleanupInfo = info
                                             isPerformingCleanup = false
@@ -211,12 +235,17 @@ struct AudioCleanupSettingsView: View {
                                         }
                                     }
                                 } label: {
-                                    Text(isPerformingCleanup
-                                         ? LocalizedStringKey("Analyzing...")
-                                         : LocalizedStringKey("Run Cleanup Now"))
+                                    Text(
+                                        isPerformingCleanup
+                                            ? LocalizedStringKey("Analyzing...")
+                                            : LocalizedStringKey("Run Cleanup Now"))
                                 }
                                 .disabled(isPerformingCleanup)
-                                InfoTip(String(localized: "Finds audio files older than the period above and shows how many there are, and how much space they use, before you confirm the deletion."))
+                                InfoTip(
+                                    String(
+                                        localized:
+                                            "Finds audio files older than the period above and shows how many there are, and how much space they use, before you confirm the deletion."
+                                    ))
                             }
                         }
                         .padding(.top, 12)
@@ -226,7 +255,7 @@ struct AudioCleanupSettingsView: View {
                 }
                 .animation(.easeInOut(duration: 0.2), value: isAudioExpanded)
                 .alert("Audio Cleanup", isPresented: $isShowingConfirmation) {
-                    Button("Cancel", role: .cancel) { }
+                    Button("Cancel", role: .cancel) {}
 
                     if cleanupInfo.fileCount > 0 {
                         Button(deleteFilesTitle, role: .destructive) {
@@ -252,7 +281,7 @@ struct AudioCleanupSettingsView: View {
                     }
                 }
                 .alert("Cleanup Complete", isPresented: $showResultAlert) {
-                    Button("OK", role: .cancel) { }
+                    Button("OK", role: .cancel) {}
                 } message: {
                     if cleanupResult.errorCount > 0 {
                         Text(verbatim: cleanupPartialResultMessage)
@@ -282,7 +311,10 @@ struct AudioCleanupSettingsView: View {
                     isShowingStatsResetConfirmation = true
                 }
                 InfoTip(
-                    String(localized: "Permanently clears every recorded day on the Dashboard, along with the Read Aloud totals. Your transcripts and audio recordings are left alone — those have their own controls above. This cannot be undone, and the numbers do not come back: they are not rebuilt from your transcripts afterwards, even if you have kept every one of them."),
+                    String(
+                        localized:
+                            "Permanently clears every recorded day on the Dashboard, along with the Read Aloud totals. Your transcripts and audio recordings are left alone — those have their own controls above. This cannot be undone, and the numbers do not come back: they are not rebuilt from your transcripts afterwards, even if you have kept every one of them."
+                    ),
                     doc: .privacyRetention
                 )
             }
@@ -294,9 +326,11 @@ struct AudioCleanupSettingsView: View {
                 Button("Reset Statistics", role: .destructive) {
                     UsageStatsService.shared.resetAll()
                 }
-                Button("Cancel", role: .cancel) { }
+                Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Every recorded day and the Read Aloud totals will be deleted. Transcripts and audio are not affected. This cannot be undone.")
+                Text(
+                    "Every recorded day and the Read Aloud totals will be deleted. Transcripts and audio are not affected. This cannot be undone."
+                )
             }
         }
     }

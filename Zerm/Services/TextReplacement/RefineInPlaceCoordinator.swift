@@ -1,6 +1,6 @@
-import Foundation
 import AppKit
 import ApplicationServices
+import Foundation
 import SwiftData
 import os
 
@@ -115,8 +115,9 @@ final class RefineInPlaceCoordinator {
             EnhancementNotifier.shared.report(outcome, purpose: .refine)
 
             guard case .enhanced = outcome,
-                  let record = modelContext.model(for: recordID) as? Transcription,
-                  let refined = record.enhancedText else { return }
+                let record = modelContext.model(for: recordID) as? Transcription,
+                let refined = record.enhancedText
+            else { return }
             await self.apply(refined: refined, pastedText: pastedText, anchor: anchor)
         }
     }
@@ -178,9 +179,12 @@ final class RefineInPlaceCoordinator {
             title: String(localized: "Zerm kept the original text to avoid editing the wrong content."),
             type: .warning,
             duration: 6.0,
-            actionButton: (label: String(localized: "Copy Refined Text"), action: {
-                _ = ClipboardManager.copyToClipboard(enhanced)
-            })
+            actionButton: (
+                label: String(localized: "Copy Refined Text"),
+                action: {
+                    _ = ClipboardManager.copyToClipboard(enhanced)
+                }
+            )
         )
     }
 
@@ -223,12 +227,14 @@ final class RefineInPlaceCoordinator {
 
         guard AXObserverCreate(anchor.pid, callback, &observer) == .success, let observer else { return }
         let refcon = Unmanaged.passUnretained(self).toOpaque()
-        guard AXObserverAddNotification(
-            observer,
-            anchor.element,
-            kAXValueChangedNotification as CFString,
-            refcon
-        ) == .success else { return }
+        guard
+            AXObserverAddNotification(
+                observer,
+                anchor.element,
+                kAXValueChangedNotification as CFString,
+                refcon
+            ) == .success
+        else { return }
 
         CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .defaultMode)
         axObserver = observer

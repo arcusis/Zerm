@@ -1,12 +1,13 @@
-import Foundation
 import FluidAudio
+import Foundation
 import os.log
 
 /// Batch transcription with Parakeet Unified 0.6B (English, punctuated). FluidAudio's
 /// `UnifiedAsrManager` windows long audio itself, so a recording is decoded in one call.
 class ParakeetUnifiedTranscriptionService: TranscriptionService {
     private var manager: UnifiedAsrManager?
-    private let logger = Logger(subsystem: "com.arcusis.zerm.fluidaudio", category: "ParakeetUnifiedTranscriptionService")
+    private let logger = Logger(
+        subsystem: "com.arcusis.zerm.fluidaudio", category: "ParakeetUnifiedTranscriptionService")
 
     enum ServiceError: Error, LocalizedError {
         case modelNotDownloaded
@@ -28,7 +29,9 @@ class ParakeetUnifiedTranscriptionService: TranscriptionService {
         } catch {
             // Core ML handles can go stale after the app sits idle and memory is paged out
             // (VoiceInk #614). Reload from disk once and retry.
-            logger.notice("Unified prediction failed; reloading models and retrying once: \(error.localizedDescription, privacy: .public)")
+            logger.notice(
+                "Unified prediction failed; reloading models and retrying once: \(error.localizedDescription, privacy: .public)"
+            )
             await manager.cleanup()
             self.manager = nil
             return try await loadedManager().transcribe(samples)
@@ -40,7 +43,10 @@ class ParakeetUnifiedTranscriptionService: TranscriptionService {
         if let manager { return manager }
 
         let directory = FluidAudioModelManager.unifiedCacheDirectory
-        guard FluidAudioModelManager.cacheState(forModelNamed: FluidAudioModelManager.unifiedModelName, in: directory) == .complete else {
+        guard
+            FluidAudioModelManager.cacheState(forModelNamed: FluidAudioModelManager.unifiedModelName, in: directory)
+                == .complete
+        else {
             throw ServiceError.modelNotDownloaded
         }
 

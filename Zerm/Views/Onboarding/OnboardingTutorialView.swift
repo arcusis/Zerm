@@ -1,5 +1,5 @@
-import SwiftUI
 import KeyboardShortcuts
+import SwiftUI
 
 struct OnboardingTutorialView: View {
     @Binding var hasCompletedOnboarding: Bool
@@ -10,13 +10,13 @@ struct OnboardingTutorialView: View {
     @State private var isTextFieldFocused: Bool = false
     @State private var showingShortcutHint: Bool = true
     @FocusState private var isFocused: Bool
-    
+
     var body: some View {
         GeometryReader { geometry in
             ZStack {
                 // Reusable background
                 OnboardingBackgroundView()
-                
+
                 HStack(spacing: 0) {
                     // Left side - Tutorial instructions
                     VStack(alignment: .leading, spacing: 40) {
@@ -25,28 +25,29 @@ struct OnboardingTutorialView: View {
                             Text("Try It Out!")
                                 .font(.system(size: 44, weight: .bold, design: .rounded))
                                 .foregroundColor(.white)
-                            
+
                             Text("Let's test your Zerm setup.")
                                 .font(.system(size: 24, weight: .medium, design: .rounded))
                                 .foregroundColor(.white.opacity(0.7))
                                 .lineSpacing(4)
                         }
-                        
+
                         // Keyboard shortcut display
                         VStack(alignment: .leading, spacing: 20) {
                             HStack {
                                 Text("Your Shortcut")
                                     .font(.system(size: 28, weight: .semibold, design: .rounded))
                                     .foregroundColor(.white)
-                                
-                                
+
                             }
-                            
+
                             if hotkeyManager.selectedHotkey1 == .custom,
-                               let shortcut = KeyboardShortcuts.getShortcut(for: .toggleMiniRecorder) {
+                                let shortcut = KeyboardShortcuts.getShortcut(for: .toggleMiniRecorder)
+                            {
                                 KeyboardShortcutView(shortcut: shortcut)
                                     .scaleEffect(1.2)
-                            } else if hotkeyManager.selectedHotkey1 != .none && hotkeyManager.selectedHotkey1 != .custom {
+                            } else if hotkeyManager.selectedHotkey1 != .none && hotkeyManager.selectedHotkey1 != .custom
+                            {
                                 Text(LocalizedStringKey(hotkeyManager.selectedHotkey1.displayName))
                                     .font(.system(size: 24, weight: .bold, design: .rounded))
                                     .foregroundColor(.accentColor)
@@ -56,16 +57,16 @@ struct OnboardingTutorialView: View {
                                     .cornerRadius(8)
                             }
                         }
-                        
+
                         // Instructions
                         VStack(alignment: .leading, spacing: 24) {
                             ForEach(1...4, id: \.self) { step in
                                 instructionStep(number: step, text: getInstructionText(for: step))
                             }
                         }
-                        
+
                         Spacer()
-                        
+
                         // Continue button
                         Button(action: {
                             hasCompletedOnboarding = true
@@ -77,14 +78,14 @@ struct OnboardingTutorialView: View {
                         .buttonStyle(ZermCapsuleButtonStyle())
                         .opacity(transcribedText.isEmpty ? 0.5 : 1)
                         .disabled(transcribedText.isEmpty)
-                        
+
                         SkipButton(text: "Skip for now") {
                             hasCompletedOnboarding = true
                         }
                     }
                     .padding(60)
                     .frame(width: geometry.size.width * 0.5)
-                    
+
                     // Right side - Interactive area
                     VStack {
                         // Magical text editor area
@@ -101,14 +102,14 @@ struct OnboardingTutorialView: View {
                                     LinearGradient(
                                         colors: [
                                             Color.accentColor.opacity(0.05),
-                                            Color.black.opacity(0.1)
+                                            Color.black.opacity(0.1),
                                         ],
                                         startPoint: .topLeading,
                                         endPoint: .bottomTrailing
                                     )
                                 )
                                 .shadow(color: Color.accentColor.opacity(0.1), radius: 15, x: 0, y: 0)
-                            
+
                             // Text editor with custom styling
                             TextEditor(text: $transcribedText)
                                 .font(.system(size: 32, weight: .bold, design: .rounded))
@@ -117,14 +118,14 @@ struct OnboardingTutorialView: View {
                                 .background(Color.clear)
                                 .foregroundColor(.white)
                                 .padding(20)
-                            
+
                             // Placeholder text with magical appearance
                             if transcribedText.isEmpty {
                                 VStack(spacing: 16) {
                                     Image(systemName: "wand.and.stars")
                                         .font(.system(size: 36))
                                         .foregroundColor(.white.opacity(0.3))
-                                    
+
                                     Text("Click here and start speaking...")
                                         .font(.system(size: 28, weight: .semibold, design: .rounded))
                                         .foregroundColor(.white.opacity(0.5))
@@ -133,14 +134,14 @@ struct OnboardingTutorialView: View {
                                 .padding()
                                 .allowsHitTesting(false)
                             }
-                            
+
                             // Subtle animated border
                             RoundedRectangle(cornerRadius: 20)
                                 .strokeBorder(
                                     LinearGradient(
                                         colors: [
                                             Color.accentColor.opacity(isFocused ? 0.4 : 0.1),
-                                            Color.accentColor.opacity(isFocused ? 0.2 : 0.05)
+                                            Color.accentColor.opacity(isFocused ? 0.2 : 0.05),
                                         ],
                                         startPoint: .topLeading,
                                         endPoint: .bottomTrailing
@@ -161,7 +162,7 @@ struct OnboardingTutorialView: View {
             isFocused = true
         }
     }
-    
+
     private func getInstructionText(for step: Int) -> LocalizedStringKey {
         switch step {
         case 1: return "Click the text area on the right"
@@ -171,7 +172,7 @@ struct OnboardingTutorialView: View {
         default: return ""
         }
     }
-    
+
     private func instructionStep(number: Int, text: LocalizedStringKey) -> some View {
         HStack(spacing: 20) {
             Text(verbatim: "\(number)")
@@ -183,18 +184,18 @@ struct OnboardingTutorialView: View {
                     Circle()
                         .stroke(Color.accentColor.opacity(0.3), lineWidth: 1)
                 )
-            
+
             Text(text)
                 .font(.system(size: 18, weight: .medium, design: .rounded))
                 .foregroundColor(.white.opacity(0.9))
                 .lineSpacing(4)
         }
     }
-    
+
     private func animateIn() {
         withAnimation(.spring(response: 0.6, dampingFraction: 0.7)) {
             scale = 1
             opacity = 1
         }
     }
-} 
+}

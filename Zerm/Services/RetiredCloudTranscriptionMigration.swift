@@ -35,7 +35,7 @@ enum RetiredCloudTranscriptionMigration {
         "gemini-3.1-pro-preview": GeminiProvider.transcribeModelName,
         "gpt-4o-transcribe": OpenAIProvider.transcribeModelName,
         "gpt-4o-mini-transcribe": OpenAIProvider.transcribeModelName,
-        "voxtral-mini-latest": MistralProvider.transcribeModelName
+        "voxtral-mini-latest": MistralProvider.transcribeModelName,
     ]
 
     static let powerModeConfigurationsKey = "powerModeConfigurationsV2"
@@ -47,8 +47,9 @@ enum RetiredCloudTranscriptionMigration {
 
         for old in replacements.keys.sorted(by: >) {
             guard let new = replacements[old],
-                  defaults.object(forKey: "streaming-enabled-\(new)") == nil,
-                  let value = defaults.object(forKey: "streaming-enabled-\(old)") as? Bool else { continue }
+                defaults.object(forKey: "streaming-enabled-\(new)") == nil,
+                let value = defaults.object(forKey: "streaming-enabled-\(old)") as? Bool
+            else { continue }
             defaults.set(value, forKey: "streaming-enabled-\(new)")
         }
 
@@ -62,11 +63,13 @@ enum RetiredCloudTranscriptionMigration {
         // Power Mode data is rewritten through JSONSerialization so the migration stays
         // independent of the PowerModeConfig and session struct shapes.
         if let data = defaults.data(forKey: powerModeConfigurationsKey),
-           var configs = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] {
+            var configs = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]]
+        {
             var changed = false
             for index in configs.indices {
                 guard let saved = configs[index]["selectedTranscriptionModelName"] as? String,
-                      let replacement = replacements[saved] else { continue }
+                    let replacement = replacements[saved]
+                else { continue }
                 configs[index]["selectedTranscriptionModelName"] = replacement
                 changed = true
             }
@@ -78,10 +81,11 @@ enum RetiredCloudTranscriptionMigration {
 
         // An interrupted Power Mode session restores the model it replaced.
         if let data = defaults.data(forKey: powerModeSessionKey),
-           var session = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-           var state = session["originalState"] as? [String: Any],
-           let saved = state["transcriptionModelName"] as? String,
-           let replacement = replacements[saved] {
+            var session = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+            var state = session["originalState"] as? [String: Any],
+            let saved = state["transcriptionModelName"] as? String,
+            let replacement = replacements[saved]
+        {
             state["transcriptionModelName"] = replacement
             session["originalState"] = state
             if let newData = try? JSONSerialization.data(withJSONObject: session) {

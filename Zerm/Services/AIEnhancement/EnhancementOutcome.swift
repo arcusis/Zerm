@@ -53,7 +53,9 @@ enum EnhancementFailure: Error, Equatable {
             if nsError.domain == NSURLErrorDomain, nsError.code == NSURLErrorTimedOut {
                 self = .timeout
             } else if nsError.domain == NSURLErrorDomain,
-                      [NSURLErrorNotConnectedToInternet, NSURLErrorNetworkConnectionLost, NSURLErrorCannotConnectToHost].contains(nsError.code) {
+                [NSURLErrorNotConnectedToInternet, NSURLErrorNetworkConnectionLost, NSURLErrorCannotConnectToHost]
+                    .contains(nsError.code)
+            {
                 self = .network
             } else {
                 self = .other(error.localizedDescription)

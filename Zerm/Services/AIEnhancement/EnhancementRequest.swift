@@ -124,31 +124,33 @@ enum EnhancementRequestBuilder {
             // A CLI agent has its own, usually longer, timeout setting.
             timeout = max(timeout, commandTimeout)
         }
-        let policy: EnhancementLanguagePolicy = prompt.allowsLanguageChange && !overrides.tokenEfficiency ? .mayChangeLanguage : .preserveScript
+        let policy: EnhancementLanguagePolicy =
+            prompt.allowsLanguageChange && !overrides.tokenEfficiency ? .mayChangeLanguage : .preserveScript
 
-        return .success(EnhancementRequest(
-            purpose: purpose,
-            inputText: input,
-            systemMessage: systemMessage(
-                prompt: prompt,
-                clipboardContext: clipboardContext,
-                screenContext: screenContext,
-                customVocabulary: settings.customVocabulary,
+        return .success(
+            EnhancementRequest(
+                purpose: purpose,
+                inputText: input,
+                systemMessage: systemMessage(
+                    prompt: prompt,
+                    clipboardContext: clipboardContext,
+                    screenContext: screenContext,
+                    customVocabulary: settings.customVocabulary,
+                    tokenEfficiency: overrides.tokenEfficiency
+                ),
+                historyInstructions: overrides.tokenEfficiency ? AgentPrompt.instruction : prompt.finalPromptText,
+                userMessage: "\n<TRANSCRIPT>\n\(input)\n</TRANSCRIPT>",
+                promptID: prompt.id,
+                promptTitle: overrides.tokenEfficiency ? String(localized: "Token efficiency") : prompt.title,
+                provider: provider,
+                model: model,
+                endpoint: endpoint,
+                timeout: timeout,
+                retriesOnTimeout: purpose != .refine && settings.retriesOnTimeout,
+                languagePolicy: policy,
+                maxOutputTokens: policy == .preserveScript ? tokenBudget(forInput: input) : 512,
                 tokenEfficiency: overrides.tokenEfficiency
-            ),
-            historyInstructions: overrides.tokenEfficiency ? AgentPrompt.instruction : prompt.finalPromptText,
-            userMessage: "\n<TRANSCRIPT>\n\(input)\n</TRANSCRIPT>",
-            promptID: prompt.id,
-            promptTitle: overrides.tokenEfficiency ? String(localized: "Token efficiency") : prompt.title,
-            provider: provider,
-            model: model,
-            endpoint: endpoint,
-            timeout: timeout,
-            retriesOnTimeout: purpose != .refine && settings.retriesOnTimeout,
-            languagePolicy: policy,
-            maxOutputTokens: policy == .preserveScript ? tokenBudget(forInput: input) : 512,
-            tokenEfficiency: overrides.tokenEfficiency
-        ))
+            ))
     }
 
     static func resolvePrompt(_ id: UUID?, in prompts: [CustomPrompt]) -> CustomPrompt? {
@@ -204,25 +206,25 @@ enum EnhancementRequestBuilder {
             sections += """
 
 
-            The following are important vocabulary words, proper nouns, and technical terms. When these words or similar-sounding words appear in the <TRANSCRIPT>, ensure they are spelled EXACTLY as shown below:
-            <CUSTOM_VOCABULARY>
-            \(customVocabulary)
-            </CUSTOM_VOCABULARY>
-            """
+                The following are important vocabulary words, proper nouns, and technical terms. When these words or similar-sounding words appear in the <TRANSCRIPT>, ensure they are spelled EXACTLY as shown below:
+                <CUSTOM_VOCABULARY>
+                \(customVocabulary)
+                </CUSTOM_VOCABULARY>
+                """
         }
         if !tokenEfficiency && TechnicalTerminology.isCodingPrompt(prompt.id) {
             sections += """
 
 
-            The Coding profile includes the following canonical terminology. Apply it only when
-            pronunciation and surrounding context support the correction; ordinary words with a
-            different meaning must remain ordinary words.
-            <BUILT_IN_TECHNICAL_VOCABULARY>
-            \(TechnicalTerminology.canonicalTerms.joined(separator: ", "))
-            </BUILT_IN_TECHNICAL_VOCABULARY>
+                The Coding profile includes the following canonical terminology. Apply it only when
+                pronunciation and surrounding context support the correction; ordinary words with a
+                different meaning must remain ordinary words.
+                <BUILT_IN_TECHNICAL_VOCABULARY>
+                \(TechnicalTerminology.canonicalTerms.joined(separator: ", "))
+                </BUILT_IN_TECHNICAL_VOCABULARY>
 
-            \(TechnicalTerminology.phoneticGuidance)
-            """
+                \(TechnicalTerminology.phoneticGuidance)
+                """
         }
         return (tokenEfficiency ? AgentPrompt.instruction : prompt.finalPromptText) + sections
     }

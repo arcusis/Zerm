@@ -1,6 +1,6 @@
-import Foundation
-import FluidAudio
 import AppKit
+import FluidAudio
+import Foundation
 import os
 
 /// What a FluidAudio model's cache folder holds.
@@ -91,7 +91,9 @@ class FluidAudioModelManager: ObservableObject {
 
     /// `directory` is the model's own cache folder, named as FluidAudio names it (FluidAudio resolves
     /// the folder by name); injectable for tests.
-    nonisolated static func cacheState(forModelNamed modelName: String, in directory: URL? = nil) -> FluidAudioCacheState {
+    nonisolated static func cacheState(forModelNamed modelName: String, in directory: URL? = nil)
+        -> FluidAudioCacheState
+    {
         guard isModelAvailable(modelName) else { return .missing }
         if let package = SpeechModelPackage.packages[modelName] {
             return package.installed(at: directory ?? package.directory) ? .complete : .missing
@@ -181,7 +183,9 @@ class FluidAudioModelManager: ObservableObject {
     // MARK: - Download
 
     func downloadFluidAudioModel(_ model: FluidAudioModel) async {
-        if !Self.isModelAvailable(model.name) || isFluidAudioModelDownloaded(model) || model.hardwareFit.blocksInstall || isFluidAudioModelDownloading(model) {
+        if !Self.isModelAvailable(model.name) || isFluidAudioModelDownloaded(model) || model.hardwareFit.blocksInstall
+            || isFluidAudioModelDownloading(model)
+        {
             return
         }
 
@@ -207,7 +211,8 @@ class FluidAudioModelManager: ObservableObject {
                 let progressHandler: ProgressHandler = { [weak self] progress in
                     Task { @MainActor in self?.downloadProgress[modelName] = progress.fractionCompleted }
                 }
-                _ = try await AsrModels.downloadAndLoad(version: Self.asrVersion(for: modelName), progressHandler: progressHandler)
+                _ = try await AsrModels.downloadAndLoad(
+                    version: Self.asrVersion(for: modelName), progressHandler: progressHandler)
             }
             if !modelName.hasPrefix("cohere-") { _ = try await VadManager() }
 
@@ -216,7 +221,8 @@ class FluidAudioModelManager: ObservableObject {
             downloadStates[modelName] = ModelDownloadState(phase: .completed, fractionCompleted: 1)
         } catch {
             if pausedDownloads.contains(modelName) {
-                downloadStates[modelName] = ModelDownloadState(phase: .paused, fractionCompleted: downloadProgress[modelName])
+                downloadStates[modelName] = ModelDownloadState(
+                    phase: .paused, fractionCompleted: downloadProgress[modelName])
             } else if error is CancellationError || (error as? URLError)?.code == .cancelled {
                 UserDefaults.standard.set(false, forKey: parakeetDefaultsKey(for: modelName))
                 if cancelledDownloads.contains(modelName) {
@@ -228,7 +234,9 @@ class FluidAudioModelManager: ObservableObject {
                 UserDefaults.standard.set(false, forKey: parakeetDefaultsKey(for: modelName))
                 downloadErrors[modelName] = error.localizedDescription
                 downloadStates[modelName] = ModelDownloadState(phase: .failed, message: error.localizedDescription)
-                logger.error("FluidAudio download failed for \(modelName, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                logger.error(
+                    "FluidAudio download failed for \(modelName, privacy: .public): \(error.localizedDescription, privacy: .public)"
+                )
             }
         }
 
@@ -250,7 +258,8 @@ class FluidAudioModelManager: ObservableObject {
             }
             UserDefaults.standard.set(false, forKey: parakeetDefaultsKey(for: model.name))
         } catch {
-            logger.error("❌ Could not delete \(model.name, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            logger.error(
+                "❌ Could not delete \(model.name, privacy: .public): \(error.localizedDescription, privacy: .public)")
         }
 
         // Notify TranscriptionModelManager to clear currentTranscriptionModel if it matches

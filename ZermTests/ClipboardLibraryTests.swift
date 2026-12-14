@@ -11,16 +11,18 @@ struct ClipboardLibraryTests {
     @Test func tokenAndDateFiltersApplyToPagedHistory() async throws {
         try await withStore { store, feed, _ in
             let now = Date()
-            let item = try #require(ClipboardItem.capture(
-                representations: [text("Release checklist")],
-                sourceApp: ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Test Editor"),
-                createdAt: now
-            ))
-            let other = try #require(ClipboardItem.capture(
-                representations: [text("Old release note")],
-                sourceApp: ClipboardSourceApp(bundleIdentifier: "test.browser", name: "Test Browser"),
-                createdAt: now.addingTimeInterval(-40 * 86_400)
-            ))
+            let item = try #require(
+                ClipboardItem.capture(
+                    representations: [text("Release checklist")],
+                    sourceApp: ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Test Editor"),
+                    createdAt: now
+                ))
+            let other = try #require(
+                ClipboardItem.capture(
+                    representations: [text("Old release note")],
+                    sourceApp: ClipboardSourceApp(bundleIdentifier: "test.browser", name: "Test Browser"),
+                    createdAt: now.addingTimeInterval(-40 * 86_400)
+                ))
             _ = try await store.capture(item, now: now)
             _ = try await store.capture(other, now: now.addingTimeInterval(-40 * 86_400))
 
@@ -39,10 +41,11 @@ struct ClipboardLibraryTests {
         try await withStore { store, feed, _ in
             let model = ClipboardLibraryModel(store: store, feed: feed)
             await model.start()
-            let item = try #require(ClipboardItem.capture(
-                representations: [text("Work item")],
-                sourceApp: ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Test Editor")
-            ))
+            let item = try #require(
+                ClipboardItem.capture(
+                    representations: [text("Work item")],
+                    sourceApp: ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Test Editor")
+                ))
             _ = try await store.capture(item)
             await feed.publish(.inserted(storeID: store.feedStoreID, item: item))
             let deadline = Date().addingTimeInterval(5)
@@ -57,7 +60,8 @@ struct ClipboardLibraryTests {
             let saved = try await store.itemWithPayload(item.id)
             #expect(saved.isPinned)
             #expect(saved.isFavorite)
-            let archiveURL = FileManager.default.temporaryDirectory.appendingPathComponent("clipboard-library-selected-\(UUID().uuidString).zip")
+            let archiveURL = FileManager.default.temporaryDirectory.appendingPathComponent(
+                "clipboard-library-selected-\(UUID().uuidString).zip")
             defer { try? FileManager.default.removeItem(at: archiveURL) }
             try await model.exportSelection(to: archiveURL)
             let exported = try await Task.detached { try ClipboardHistoryArchive.read(from: archiveURL) }.value
@@ -71,14 +75,16 @@ struct ClipboardLibraryTests {
     @MainActor
     @Test func selectingKindAndAppFiltersUpdatesLibraryModel() async throws {
         try await withStore { store, feed, _ in
-            let link = try #require(ClipboardItem.capture(
-                representations: [text("https://example.test")],
-                sourceApp: ClipboardSourceApp(bundleIdentifier: "test.browser", name: "Browser")
-            ))
-            let note = try #require(ClipboardItem.capture(
-                representations: [text("A note")],
-                sourceApp: ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Editor")
-            ))
+            let link = try #require(
+                ClipboardItem.capture(
+                    representations: [text("https://example.test")],
+                    sourceApp: ClipboardSourceApp(bundleIdentifier: "test.browser", name: "Browser")
+                ))
+            let note = try #require(
+                ClipboardItem.capture(
+                    representations: [text("A note")],
+                    sourceApp: ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Editor")
+                ))
             _ = try await store.captureBatch([link, note])
             let model = ClipboardLibraryModel(store: store, feed: feed)
             await model.reload()
@@ -96,7 +102,9 @@ struct ClipboardLibraryTests {
     @Test(.enabled(if: RenderSnapshots.isEnabled)) func rendersLibraryStatesToPNG() async throws {
         try await withStore { store, feed, defaults in
             let retentionKey = ClipboardHistorySettings.Keys.retentionByKind
-            defaults.set(Dictionary(uniqueKeysWithValues: ClipboardItemKind.allCases.map { ($0.rawValue, "unlimited") }), forKey: retentionKey)
+            defaults.set(
+                Dictionary(uniqueKeysWithValues: ClipboardItemKind.allCases.map { ($0.rawValue, "unlimited") }),
+                forKey: retentionKey)
             let directory = URL(fileURLWithPath: "/tmp/zerm-work/414-shots/library-basic", isDirectory: true)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let items = try previewItems()
@@ -108,12 +116,15 @@ struct ClipboardLibraryTests {
             for item in items {
                 model.selectedIDs = [item.id]
                 await model.select(item.id)
-                try await render(ClipboardLibraryView(model: model, linkService: linkService), named: "kind-\(item.kind.rawValue).png", in: directory)
+                try await render(
+                    ClipboardLibraryView(model: model, linkService: linkService),
+                    named: "kind-\(item.kind.rawValue).png", in: directory)
             }
 
             model.selectedIDs.removeAll()
             model.clearDetail()
-            try await render(ClipboardLibraryView(model: model, linkService: linkService), named: "library.png", in: directory)
+            try await render(
+                ClipboardLibraryView(model: model, linkService: linkService), named: "library.png", in: directory)
             try await render(
                 ClipboardLibraryView(model: model, linkService: linkService, layoutDirectionOverride: .rightToLeft)
                     .environment(\.locale, Locale(identifier: "he")),
@@ -121,21 +132,25 @@ struct ClipboardLibraryTests {
                 in: directory
             )
 
-            let emptyDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("clipboard-library-empty-\(UUID().uuidString)", isDirectory: true)
-            let emptyStore = try ClipboardHistoryStore(directoryURL: emptyDirectory, keyData: Data(repeating: 5, count: 32))
+            let emptyDirectory = FileManager.default.temporaryDirectory.appendingPathComponent(
+                "clipboard-library-empty-\(UUID().uuidString)", isDirectory: true)
+            let emptyStore = try ClipboardHistoryStore(
+                directoryURL: emptyDirectory, keyData: Data(repeating: 5, count: 32))
             let emptyModel = ClipboardLibraryModel(store: emptyStore, feed: feed)
             await emptyModel.start()
-            try await render(ClipboardLibraryView(model: emptyModel, linkService: linkService), named: "empty.png", in: directory)
+            try await render(
+                ClipboardLibraryView(model: emptyModel, linkService: linkService), named: "empty.png", in: directory)
             emptyModel.stop()
             try? FileManager.default.removeItem(at: emptyDirectory)
 
             model.query = "no-results-390"
             await model.reload()
-            try await render(ClipboardLibraryView(model: model, linkService: linkService), named: "no-matches.png", in: directory)
+            try await render(
+                ClipboardLibraryView(model: model, linkService: linkService), named: "no-matches.png", in: directory)
 
             let longItems = (0..<125).compactMap { index in
                 ClipboardItem.capture(
-                    representations: [text("Clipboard row \(index) — searchable content" )],
+                    representations: [text("Clipboard row \(index) — searchable content")],
                     sourceApp: ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Test Editor"),
                     createdAt: Date().addingTimeInterval(-Double(index))
                 )
@@ -145,10 +160,14 @@ struct ClipboardLibraryTests {
             await longListModel.start()
             #expect(longListModel.items.count == 100)
             #expect(longListModel.hasMore)
-            try await render(ClipboardLibraryView(model: longListModel, linkService: linkService), named: "long-list-first-page.png", in: directory)
+            try await render(
+                ClipboardLibraryView(model: longListModel, linkService: linkService), named: "long-list-first-page.png",
+                in: directory)
             await longListModel.loadMore()
             #expect(longListModel.items.count == 134)
-            try await render(ClipboardLibraryView(model: longListModel, linkService: linkService), named: "long-list-loaded-more.png", in: directory)
+            try await render(
+                ClipboardLibraryView(model: longListModel, linkService: linkService),
+                named: "long-list-loaded-more.png", in: directory)
             longListModel.stop()
         }
     }
@@ -157,14 +176,16 @@ struct ClipboardLibraryTests {
     @Test(.enabled(if: RenderSnapshots.isEnabled)) func rendersLibraryAndSettingsAppearanceLocaleMatrix() async throws {
         try await withStore { store, feed, _ in
             let directory = URL(fileURLWithPath: "/tmp/zerm-work/414-shots/library", isDirectory: true)
-            let first = try #require(ClipboardItem.capture(
-                representations: [text("Release checklist")],
-                sourceApp: ClipboardSourceApp(bundleIdentifier: "com.apple.finder", name: "Finder")
-            ))
-            let second = try #require(ClipboardItem.capture(
-                representations: [text("Meeting notes")],
-                sourceApp: ClipboardSourceApp(bundleIdentifier: "com.apple.TextEdit", name: "TextEdit")
-            ))
+            let first = try #require(
+                ClipboardItem.capture(
+                    representations: [text("Release checklist")],
+                    sourceApp: ClipboardSourceApp(bundleIdentifier: "com.apple.finder", name: "Finder")
+                ))
+            let second = try #require(
+                ClipboardItem.capture(
+                    representations: [text("Meeting notes")],
+                    sourceApp: ClipboardSourceApp(bundleIdentifier: "com.apple.TextEdit", name: "TextEdit")
+                ))
             _ = try await store.captureBatch([first, second])
 
             let model = ClipboardLibraryModel(store: store, feed: feed)
@@ -197,7 +218,8 @@ struct ClipboardLibraryTests {
             )
             model.stop()
 
-            let emptyURL = FileManager.default.temporaryDirectory.appendingPathComponent("clipboard-library-empty-404-\(UUID().uuidString)", isDirectory: true)
+            let emptyURL = FileManager.default.temporaryDirectory.appendingPathComponent(
+                "clipboard-library-empty-404-\(UUID().uuidString)", isDirectory: true)
             let emptyStore = try ClipboardHistoryStore(directoryURL: emptyURL, keyData: Data(repeating: 5, count: 32))
             let emptyModel = ClipboardLibraryModel(store: emptyStore, feed: feed)
             await emptyModel.start()
@@ -224,24 +246,41 @@ struct ClipboardLibraryTests {
     @MainActor
     @Test func libraryFitsTheMinimumMainWindowWithSidebarAndInspector() async throws {
         try await withStore { store, feed, _ in
-            let item = try #require(ClipboardItem.capture(
-                representations: [ClipboardRepresentation(type: NSPasteboard.PasteboardType.string.rawValue, data: Data("Narrow window sample".utf8))],
-                sourceApp: ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Test Editor")
-            ))
+            let item = try #require(
+                ClipboardItem.capture(
+                    representations: [
+                        ClipboardRepresentation(
+                            type: NSPasteboard.PasteboardType.string.rawValue, data: Data("Narrow window sample".utf8))
+                    ],
+                    sourceApp: ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Test Editor")
+                ))
             _ = try await store.capture(item)
             let image = NSImage(size: NSSize(width: 1600, height: 900), flipped: false) { rect in
-                NSColor.systemBlue.setFill(); rect.fill(); return true
+                NSColor.systemBlue.setFill()
+                rect.fill()
+                return true
             }
-            let png = try #require(image.tiffRepresentation.flatMap { NSBitmapImageRep(data: $0)?.representation(using: .png, properties: [:]) })
-            let imageItem = try #require(ClipboardItem.capture(
-                representations: [ClipboardRepresentation(type: NSPasteboard.PasteboardType.png.rawValue, data: png)],
-                sourceApp: ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Test Editor")
-            ))
+            let png = try #require(
+                image.tiffRepresentation.flatMap {
+                    NSBitmapImageRep(data: $0)?.representation(using: .png, properties: [:])
+                })
+            let imageItem = try #require(
+                ClipboardItem.capture(
+                    representations: [
+                        ClipboardRepresentation(type: NSPasteboard.PasteboardType.png.rawValue, data: png)
+                    ],
+                    sourceApp: ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Test Editor")
+                ))
             _ = try await store.capture(imageItem)
-            let link = try #require(ClipboardItem.capture(
-                representations: [ClipboardRepresentation(type: "public.url", data: Data("https://example.test/a/very/long/path/that/keeps/going/and/going".utf8))],
-                sourceApp: ClipboardSourceApp(bundleIdentifier: "test.browser", name: "Test Browser")
-            ))
+            let link = try #require(
+                ClipboardItem.capture(
+                    representations: [
+                        ClipboardRepresentation(
+                            type: "public.url",
+                            data: Data("https://example.test/a/very/long/path/that/keeps/going/and/going".utf8))
+                    ],
+                    sourceApp: ClipboardSourceApp(bundleIdentifier: "test.browser", name: "Test Browser")
+                ))
             _ = try await store.capture(link)
             let model = ClipboardLibraryModel(store: store, feed: feed)
             let root = NavigationSplitView {
@@ -282,7 +321,8 @@ struct ClipboardLibraryTests {
         let suite = "ClipboardLibraryTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
-        let store = try ClipboardHistoryStore(directoryURL: directory, keyData: Data(repeating: 8, count: 32), defaults: defaults)
+        let store = try ClipboardHistoryStore(
+            directoryURL: directory, keyData: Data(repeating: 8, count: 32), defaults: defaults)
         let feed = await MainActor.run { ClipboardHistoryFeed() }
         defer {
             defaults.removePersistentDomain(forName: suite)
@@ -295,15 +335,40 @@ struct ClipboardLibraryTests {
         let source = ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Test Editor")
         let imageData = try pngRepresentation()
         return [
-            ClipboardItem(contentHash: "preview-text", kind: .plainText, representations: [text("A plain clipboard note" )], preview: "A plain clipboard note", sourceApp: source),
-            ClipboardItem(contentHash: "preview-rich", kind: .richText, representations: [ClipboardRepresentation(type: "public.rtf", data: Data("Rich clipboard text".utf8))], preview: "Rich clipboard text", sourceApp: source),
-            ClipboardItem(contentHash: "preview-image", kind: .image, representations: [imageData], thumbnailData: imageData.data, preview: "Image sample", sourceApp: source),
-            ClipboardItem(contentHash: "preview-file", kind: .fileURLs, representations: [ClipboardRepresentation(type: "public.file-url", data: URL(fileURLWithPath: "/tmp/zerm-work/sample.txt").dataRepresentation)], preview: "sample.txt", sourceApp: source),
-            ClipboardItem(contentHash: "preview-link", kind: .url, representations: [ClipboardRepresentation(type: "public.url", data: Data("https://example.test/library".utf8))], preview: "https://example.test/library", sourceApp: source),
-            ClipboardItem(contentHash: "preview-email", kind: .email, representations: [text("person@example.test")], preview: "person@example.test", sourceApp: source),
-            ClipboardItem(contentHash: "preview-color", kind: .color, representations: [text("#4268AD")], preview: "#4268AD", sourceApp: source),
-            ClipboardItem(contentHash: "preview-code", kind: .code, representations: [text("func answer() {\n  return 42\n}")], preview: "func answer() {\n  return 42\n}", sourceApp: source),
-            ClipboardItem(contentHash: "preview-other", kind: .other, representations: [], preview: "Unclassified clipboard data", sourceApp: source),
+            ClipboardItem(
+                contentHash: "preview-text", kind: .plainText, representations: [text("A plain clipboard note")],
+                preview: "A plain clipboard note", sourceApp: source),
+            ClipboardItem(
+                contentHash: "preview-rich", kind: .richText,
+                representations: [ClipboardRepresentation(type: "public.rtf", data: Data("Rich clipboard text".utf8))],
+                preview: "Rich clipboard text", sourceApp: source),
+            ClipboardItem(
+                contentHash: "preview-image", kind: .image, representations: [imageData], thumbnailData: imageData.data,
+                preview: "Image sample", sourceApp: source),
+            ClipboardItem(
+                contentHash: "preview-file", kind: .fileURLs,
+                representations: [
+                    ClipboardRepresentation(
+                        type: "public.file-url",
+                        data: URL(fileURLWithPath: "/tmp/zerm-work/sample.txt").dataRepresentation)
+                ], preview: "sample.txt", sourceApp: source),
+            ClipboardItem(
+                contentHash: "preview-link", kind: .url,
+                representations: [
+                    ClipboardRepresentation(type: "public.url", data: Data("https://example.test/library".utf8))
+                ], preview: "https://example.test/library", sourceApp: source),
+            ClipboardItem(
+                contentHash: "preview-email", kind: .email, representations: [text("person@example.test")],
+                preview: "person@example.test", sourceApp: source),
+            ClipboardItem(
+                contentHash: "preview-color", kind: .color, representations: [text("#4268AD")], preview: "#4268AD",
+                sourceApp: source),
+            ClipboardItem(
+                contentHash: "preview-code", kind: .code, representations: [text("func answer() {\n  return 42\n}")],
+                preview: "func answer() {\n  return 42\n}", sourceApp: source),
+            ClipboardItem(
+                contentHash: "preview-other", kind: .other, representations: [], preview: "Unclassified clipboard data",
+                sourceApp: source),
         ]
     }
 
@@ -330,10 +395,13 @@ struct ClipboardLibraryTests {
         NSBezierPath(rect: NSRect(x: 0, y: 0, width: 80, height: 48)).fill()
         image.unlockFocus()
         let bitmap = try #require(image.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:)))
-        return ClipboardRepresentation(type: "public.png", data: try #require(bitmap.representation(using: .png, properties: [:])))
+        return ClipboardRepresentation(
+            type: "public.png", data: try #require(bitmap.representation(using: .png, properties: [:])))
     }
 }
 
 private actor ClipboardLibraryFixtureFetcher: ClipboardLinkMetadataFetching {
-    func fetch(_ url: URL, kind: ClipboardPreviewLinkKind) async throws -> ClipboardLinkMetadata { ClipboardLinkMetadata() }
+    func fetch(_ url: URL, kind: ClipboardPreviewLinkKind) async throws -> ClipboardLinkMetadata {
+        ClipboardLinkMetadata()
+    }
 }

@@ -1,5 +1,6 @@
 import AppKit
 import XCTest
+
 @testable import Zerm
 
 @MainActor
@@ -25,8 +26,11 @@ final class ClipboardPanelWindowRegressionTests: XCTestCase {
         let owner: Int32 = 42
         let candidates: [ClipboardHistoryPanelController.ForegroundWindowCandidate] = [
             .init(ownerProcessID: owner, layer: 0, alpha: 1, quartzFrame: CGRect(x: 10, y: 20, width: 40, height: 40)),
-            .init(ownerProcessID: owner, layer: 0, alpha: 1, quartzFrame: CGRect(x: -1_000, y: 100, width: 640, height: 480)),
-            .init(ownerProcessID: owner, layer: 0, alpha: 1, quartzFrame: CGRect(x: 0, y: 0, width: 1_800, height: 1_000)),
+            .init(
+                ownerProcessID: owner, layer: 0, alpha: 1,
+                quartzFrame: CGRect(x: -1_000, y: 100, width: 640, height: 480)),
+            .init(
+                ownerProcessID: owner, layer: 0, alpha: 1, quartzFrame: CGRect(x: 0, y: 0, width: 1_800, height: 1_000)),
         ]
 
         XCTAssertEqual(
@@ -95,20 +99,25 @@ final class ClipboardPanelWindowRegressionTests: XCTestCase {
     func testCloseAndReopenReusesPanelModelAndRefreshesPasteTarget() async throws {
         let suiteName = "ClipboardPanelWindowRegressionTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+            UUID().uuidString, isDirectory: true)
         defer {
             defaults.removePersistentDomain(forName: suiteName)
             try? FileManager.default.removeItem(at: directory)
         }
-        let store = try ClipboardHistoryStore(directoryURL: directory, keyData: Data(repeating: 7, count: 32), defaults: defaults)
+        let store = try ClipboardHistoryStore(
+            directoryURL: directory, keyData: Data(repeating: 7, count: 32), defaults: defaults)
         let items = try (0..<102).map { index -> ClipboardItem in
-            try XCTUnwrap(ClipboardItem.capture(
-                representations: [ClipboardRepresentation(
-                    type: "public.utf8-plain-text",
-                    data: Data("Panel history item \(index)".utf8)
-                )],
-                sourceApp: ClipboardSourceApp(bundleIdentifier: "test.panel", name: "Panel Test")
-            ))
+            try XCTUnwrap(
+                ClipboardItem.capture(
+                    representations: [
+                        ClipboardRepresentation(
+                            type: "public.utf8-plain-text",
+                            data: Data("Panel history item \(index)".utf8)
+                        )
+                    ],
+                    sourceApp: ClipboardSourceApp(bundleIdentifier: "test.panel", name: "Panel Test")
+                ))
         }
         _ = try await store.captureBatch(items)
 

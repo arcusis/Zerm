@@ -30,38 +30,45 @@ struct DeepgramProvider: CloudProvider {
         "lv", "lt", "mk", "ms", "mr", "mn", "ne", "no", "ps", "ps-AF", "fa", "pl",
         "pt", "pt-BR", "pt-PT", "pa", "pa-IN", "ro", "ru", "sr", "sk", "sl",
         "es", "es-419", "sv", "sv-SE", "tl", "ta", "te", "th", "th-TH", "tr", "tr-TR",
-        "uk", "ur", "vi"
+        "uk", "ur", "vi",
     ]
 
     static let nova3MedicalLanguageCodes = ["en", "en-US", "en-AU", "en-CA", "en-GB", "en-IE", "en-IN", "en-NZ"]
 
-    var models: [CloudModel] {[
-        CloudModel(
-            name: "nova-3",
-            displayName: "Nova 3 (Deepgram)",
-            description: String(localized: "Deepgram's fast Nova 3 model. Auto-detect covers ten major languages; choose Hebrew explicitly."),
-            provider: .deepgram,
-            speed: 0.99,
-            accuracy: 0.96,
-            isMultilingual: true,
-            supportsStreaming: true,
-            supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .deepgram),
-            capabilities: [.vocabulary, .languageHint, .diarization],
-            isRecommended: true
-        ),
-        CloudModel(
-            name: "nova-3-medical",
-            displayName: "Nova 3 Medical (Deepgram)",
-            description: String(localized: "Specialized English-only medical transcription model optimized for clinical environments"),
-            provider: .deepgram,
-            speed: 0.99,
-            accuracy: 0.96,
-            isMultilingual: false,
-            supportsStreaming: true,
-            supportedLanguages: LanguageDictionary.forCodes(Self.nova3MedicalLanguageCodes),
-            capabilities: [.vocabulary, .diarization]
-        )
-    ]}
+    var models: [CloudModel] {
+        [
+            CloudModel(
+                name: "nova-3",
+                displayName: "Nova 3 (Deepgram)",
+                description: String(
+                    localized:
+                        "Deepgram's fast Nova 3 model. Auto-detect covers ten major languages; choose Hebrew explicitly."
+                ),
+                provider: .deepgram,
+                speed: 0.99,
+                accuracy: 0.96,
+                isMultilingual: true,
+                supportsStreaming: true,
+                supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .deepgram),
+                capabilities: [.vocabulary, .languageHint, .diarization],
+                isRecommended: true
+            ),
+            CloudModel(
+                name: "nova-3-medical",
+                displayName: "Nova 3 Medical (Deepgram)",
+                description: String(
+                    localized:
+                        "Specialized English-only medical transcription model optimized for clinical environments"),
+                provider: .deepgram,
+                speed: 0.99,
+                accuracy: 0.96,
+                isMultilingual: false,
+                supportsStreaming: true,
+                supportedLanguages: LanguageDictionary.forCodes(Self.nova3MedicalLanguageCodes),
+                capabilities: [.vocabulary, .diarization]
+            ),
+        ]
+    }
 
     func transcribe(_ request: CloudTranscriptionRequest) async throws -> String {
         let (data, _) = try await CloudHTTP.send(Self.makeURLRequest(request), timeout: request.timeout)
@@ -82,7 +89,7 @@ struct DeepgramProvider: CloudProvider {
             URLQueryItem(name: "smart_format", value: "true"),
             URLQueryItem(name: "punctuate", value: "true"),
             // Opt this audio out of Deepgram's Model Improvement Program.
-            URLQueryItem(name: "mip_opt_out", value: "true")
+            URLQueryItem(name: "mip_opt_out", value: "true"),
         ]
         if let language = resolvedLanguage(request.language, model: request.model) {
             queryItems.append(URLQueryItem(name: "language", value: language))

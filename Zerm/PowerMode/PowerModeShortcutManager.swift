@@ -18,7 +18,7 @@ class PowerModeShortcutManager {
             object: nil
         )
     }
-    
+
     deinit {
         NotificationCenter.default.removeObserver(self)
     }
@@ -30,21 +30,21 @@ class PowerModeShortcutManager {
     }
 
     private func setupPowerModeHotkeys() {
-        let powerModesWithShortcuts = Set(PowerModeManager.shared.configurations
-            .filter { $0.hotkeyShortcut != nil }
-            .map { $0.id })
+        let powerModesWithShortcuts = Set(
+            PowerModeManager.shared.configurations
+                .filter { $0.hotkeyShortcut != nil }
+                .map { $0.id })
 
         // Remove shortcuts for deleted or updated configs
         let idsToRemove = registeredPowerModeIds.subtracting(powerModesWithShortcuts)
-        idsToRemove.forEach { id in
+        for id in idsToRemove {
             KeyboardShortcuts.setShortcut(nil, for: .powerMode(id: id))
             registeredPowerModeIds.remove(id)
         }
 
         // Add new shortcuts
-        PowerModeManager.shared.configurations.forEach { config in
-            guard config.hotkeyShortcut != nil else { return }
-            guard !registeredPowerModeIds.contains(config.id) else { return }
+        for config in PowerModeManager.shared.configurations where config.hotkeyShortcut != nil {
+            guard !registeredPowerModeIds.contains(config.id) else { continue }
 
             KeyboardShortcuts.onKeyUp(for: .powerMode(id: config.id)) { [weak self] in
                 guard let self else { return }
@@ -59,10 +59,12 @@ class PowerModeShortcutManager {
 
     private func handlePowerModeHotkey(powerModeId: UUID) async {
         guard let engine = engine,
-              canProcessHotkeyAction(engine: engine) else { return }
+            canProcessHotkeyAction(engine: engine)
+        else { return }
 
         guard let config = PowerModeManager.shared.getConfiguration(with: powerModeId),
-              config.hotkeyShortcut != nil else {
+            config.hotkeyShortcut != nil
+        else {
             return
         }
 
@@ -70,10 +72,8 @@ class PowerModeShortcutManager {
     }
 
     private func canProcessHotkeyAction(engine: ZermEngine) -> Bool {
-        UserSessionInputPolicy.allowsShortcutHandling &&
-        engine.recordingState != .transcribing &&
-        engine.recordingState != .enhancing &&
-        engine.recordingState != .busy
+        UserSessionInputPolicy.allowsShortcutHandling && engine.recordingState != .transcribing
+            && engine.recordingState != .enhancing && engine.recordingState != .busy
     }
 }
 

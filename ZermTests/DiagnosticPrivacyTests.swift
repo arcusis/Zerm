@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import Zerm
 
 /// Synthetic data only: every name, path and key below is invented.
@@ -122,7 +123,8 @@ struct DiagnosticPrivacyTests {
         let logCalls = source.components(separatedBy: .newlines).filter(Self.isLogLine)
         #expect(logCalls.count > 5)
 
-        let sensitive = try Regex(#"\\\([^)]*(?:[Nn]ame\b|[Nn]ame\)|UID|[Uu]id\b|\burl\b|URL|\.path\b|lastPathComponent)"#)
+        let sensitive = try Regex(
+            #"\\\([^)]*(?:[Nn]ame\b|[Nn]ame\)|UID|[Uu]id\b|\burl\b|URL|\.path\b|lastPathComponent)"#)
         let violations = logCalls.filter { $0.contains(sensitive) }
         #expect(violations.isEmpty, "\(path): \(violations)")
     }

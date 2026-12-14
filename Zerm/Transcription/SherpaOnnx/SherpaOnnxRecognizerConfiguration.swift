@@ -11,7 +11,9 @@ struct SherpaOnnxRecognizerFiles: Equatable {
     let bpeVocabulary: URL?
 
     var requiredFiles: [URL] {
-        [tokens, preprocessor, encoder, uncachedDecoder, cachedDecoder, decoder, joiner, bpeVocabulary].compactMap { $0 }
+        [tokens, preprocessor, encoder, uncachedDecoder, cachedDecoder, decoder, joiner, bpeVocabulary].compactMap {
+            $0
+        }
     }
 }
 
@@ -36,7 +38,8 @@ enum SherpaOnnxRecognizerConfiguration {
                 encoder: directory.appendingPathComponent("encoder.int8.onnx"),
                 uncachedDecoder: nil,
                 cachedDecoder: nil,
-                decoder: directory.appendingPathComponent(model.family == .hebrewZipformer ? "decoder.int8.onnx" : "decoder.onnx"),
+                decoder: directory.appendingPathComponent(
+                    model.family == .hebrewZipformer ? "decoder.int8.onnx" : "decoder.onnx"),
                 joiner: directory.appendingPathComponent("joiner.int8.onnx"),
                 bpeVocabulary: model.family == .hebrewZipformer ? nil : directory.appendingPathComponent("bpe.model")
             )
@@ -66,7 +69,7 @@ enum SherpaOnnxRecognizerConfiguration {
                 )
             )
         case .hebrewZipformer:
-            throw ZermEngineError.modelLoadFailed // Requires the online recognizer.
+            throw ZermEngineError.modelLoadFailed  // Requires the online recognizer.
         case .transducer:
             modelConfig = sherpaOnnxOfflineModelConfig(
                 tokens: files.tokens.path,

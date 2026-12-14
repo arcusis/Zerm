@@ -21,13 +21,14 @@ struct OpenAITTSProvider: TTSProvider {
         TTSVoice(id: "shimmer", displayName: "Shimmer (soft, soothing)", provider: .openai),
         TTSVoice(id: "verse", displayName: "Verse (versatile, natural)", provider: .openai),
         TTSVoice(id: "marin", displayName: "Marin (clear, confident)", provider: .openai),
-        TTSVoice(id: "cedar", displayName: "Cedar (rich, steady)", provider: .openai)
+        TTSVoice(id: "cedar", displayName: "Cedar (rich, steady)", provider: .openai),
     ]
 
     func synthesize(text: String, voice: TTSVoice, speed: Double, apiKey: String) async throws -> TTSAudio {
         guard !apiKey.isEmpty else { throw TTSError.missingAPIKey(displayName) }
         if voice.id.hasPrefix("realtime:") {
-            return try await OpenAIRealtimeSpeech.synthesize(text, voice: String(voice.id.dropFirst(9)), speed: speed, key: apiKey)
+            return try await OpenAIRealtimeSpeech.synthesize(
+                text, voice: String(voice.id.dropFirst(9)), speed: speed, key: apiKey)
         }
 
         var request = URLRequest(url: URL(string: "https://api.openai.com/v1/audio/speech")!)
@@ -41,7 +42,7 @@ struct OpenAITTSProvider: TTSProvider {
             "input": text,
             "voice": voice.id,
             "response_format": "pcm",
-            "speed": min(max(speed, 0.25), 4.0)
+            "speed": min(max(speed, 0.25), 4.0),
         ]
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
 

@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import Zerm
 
 /// Custom OpenAI-compatible provider against a local `URLProtocol` mock: response formats, error
@@ -10,7 +11,9 @@ struct CustomEndpointTests {
     private let endpoint = "https://stt.example.test/v1/audio/transcriptions"
 
     @discardableResult
-    private func withStub<T>(status: Int, contentType: String?, body: String, _ operation: () async throws -> T) async rethrows -> T {
+    private func withStub<T>(status: Int, contentType: String?, body: String, _ operation: () async throws -> T)
+        async rethrows -> T
+    {
         StubURLProtocol.requestCount = 0
         StubURLProtocol.response = (status, contentType, Data(body.utf8))
         let original = CloudHTTP.makeConfiguration
@@ -24,11 +27,15 @@ struct CustomEndpointTests {
     }
 
     private func model(isMultilingual: Bool = true) -> CustomCloudModel {
-        CustomCloudModel(name: "mock", displayName: "Mock", description: "", apiEndpoint: endpoint, modelName: "whisper-large-v3", isMultilingual: isMultilingual)
+        CustomCloudModel(
+            name: "mock", displayName: "Mock", description: "", apiEndpoint: endpoint, modelName: "whisper-large-v3",
+            isMultilingual: isMultilingual)
     }
 
     private func request(language: String? = "he") -> CloudTranscriptionRequest {
-        CloudTranscriptionRequest(audioData: Data("RIFF".utf8), fileName: "a.wav", apiKey: "key", model: "whisper-large-v3", language: language, prompt: "Hi.", vocabulary: ["Zerm"], timeout: 5)
+        CloudTranscriptionRequest(
+            audioData: Data("RIFF".utf8), fileName: "a.wav", apiKey: "key", model: "whisper-large-v3",
+            language: language, prompt: "Hi.", vocabulary: ["Zerm"], timeout: 5)
     }
 
     // MARK: - Response formats
@@ -46,7 +53,8 @@ struct CustomEndpointTests {
     }
 
     @Test func readsVerboseJSONResponse() async throws {
-        let body = #"{"task":"transcribe","language":"english","duration":1.2,"text":"Hello world","segments":[{"id":0,"start":0.0,"end":1.2,"text":"Hello world"}]}"#
+        let body =
+            #"{"task":"transcribe","language":"english","duration":1.2,"text":"Hello world","segments":[{"id":0,"start":0.0,"end":1.2,"text":"Hello world"}]}"#
         let text = try await withStub(status: 200, contentType: "application/json; charset=utf-8", body: body) {
             try await OpenAICompatibleTranscriptionService().transcribe(request(), model: model())
         }
@@ -104,12 +112,13 @@ struct CustomEndpointTests {
             (415, .unsupportedMediaType),
             (422, .rejected(#"{"error":"bad model"}"#)),
             (429, .rateLimited),
-            (503, .serverError(503))
+            (503, .serverError(503)),
         ]
         for (status, expected) in cases {
             await withStub(status: status, contentType: "application/json", body: #"{"error":"bad model"}"#) {
                 await #expect(throws: expected) {
-                    try await OpenAICompatibleTranscriptionService().verify(endpoint: endpoint, apiKey: "key", modelName: "m", isMultilingual: true, language: nil)
+                    try await OpenAICompatibleTranscriptionService().verify(
+                        endpoint: endpoint, apiKey: "key", modelName: "m", isMultilingual: true, language: nil)
                 }
             }
         }
@@ -117,7 +126,8 @@ struct CustomEndpointTests {
 
     @Test func rejectsInvalidEndpointURL() async {
         await #expect(throws: CustomEndpointError.invalidURL) {
-            try await OpenAICompatibleTranscriptionService().verify(endpoint: "api.example.com/v1", apiKey: "key", modelName: "m", isMultilingual: true, language: nil)
+            try await OpenAICompatibleTranscriptionService().verify(
+                endpoint: "api.example.com/v1", apiKey: "key", modelName: "m", isMultilingual: true, language: nil)
         }
     }
 
@@ -129,7 +139,8 @@ struct CustomEndpointTests {
 
     @Test func verificationAcceptsEmptyTranscriptAndHonoursLanguageFlag() async throws {
         try await withStub(status: 200, contentType: "application/json", body: #"{"text":""}"#) {
-            try await OpenAICompatibleTranscriptionService().verify(endpoint: endpoint, apiKey: "key", modelName: "m", isMultilingual: false, language: "he")
+            try await OpenAICompatibleTranscriptionService().verify(
+                endpoint: endpoint, apiKey: "key", modelName: "m", isMultilingual: false, language: "he")
         }
         let fields = MultipartFields(StubURLProtocol.lastRequest!)
         #expect(fields.values("language").isEmpty)
@@ -159,7 +170,8 @@ struct CustomEndpointTests {
     }
 
     @Test func modelsSavedBeforeVerificationStayUsable() throws {
-        let legacy = #"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","name":"old","displayName":"Old","description":"","apiEndpoint":"https://x/v1/audio/transcriptions","modelName":"whisper","isMultilingualModel":true,"supportedLanguages":{"en":"English"}}"#
+        let legacy =
+            #"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","name":"old","displayName":"Old","description":"","apiEndpoint":"https://x/v1/audio/transcriptions","modelName":"whisper","isMultilingualModel":true,"supportedLanguages":{"en":"English"}}"#
         let decoded = try JSONDecoder().decode(CustomCloudModel.self, from: Data(legacy.utf8))
         #expect(decoded.verificationStatus == .legacy)
         #expect(decoded.isUsable)
@@ -172,14 +184,20 @@ struct CustomEndpointTests {
         let existing = [model()]
 
         func errors(name: String, displayName: String) -> [String] {
-            CustomCloudModelManager.validationErrors(name: name, displayName: displayName, apiEndpoint: endpoint, apiKey: "k", modelName: "m", existingModels: existing, builtInModels: builtIn)
+            CustomCloudModelManager.validationErrors(
+                name: name, displayName: displayName, apiEndpoint: endpoint, apiKey: "k", modelName: "m",
+                existingModels: existing, builtInModels: builtIn)
         }
 
         #expect(errors(name: "nova-3", displayName: "Nova 3").count == 1)
         #expect(errors(name: "gpt", displayName: "GPT Transcribe (OpenAI)").count == 1)
         #expect(errors(name: "mock", displayName: "Mock").count == 1)
         #expect(errors(name: "together", displayName: "Together").isEmpty)
-        #expect(CustomCloudModelManager.validationErrors(name: "x", displayName: "X", apiEndpoint: "ftp://x", apiKey: "k", modelName: "m", existingModels: [], builtInModels: []).count == 1)
+        #expect(
+            CustomCloudModelManager.validationErrors(
+                name: "x", displayName: "X", apiEndpoint: "ftp://x", apiKey: "k", modelName: "m", existingModels: [],
+                builtInModels: []
+            ).count == 1)
     }
 
     @Test func presetsAreValidOpenAICompatibleEndpoints() {
@@ -222,7 +240,8 @@ final class StubURLProtocol: URLProtocol {
         if let contentType = Self.response.contentType {
             headers["Content-Type"] = contentType
         }
-        let response = HTTPURLResponse(url: request.url!, statusCode: Self.response.status, httpVersion: "HTTP/1.1", headerFields: headers)!
+        let response = HTTPURLResponse(
+            url: request.url!, statusCode: Self.response.status, httpVersion: "HTTP/1.1", headerFields: headers)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Self.response.body)
         client?.urlProtocolDidFinishLoading(self)

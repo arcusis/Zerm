@@ -1,5 +1,5 @@
-import SwiftUI
 import KeyboardShortcuts
+import SwiftUI
 
 struct HistoryShortcutTipView: View {
     var body: some View {

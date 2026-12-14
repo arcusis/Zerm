@@ -77,7 +77,11 @@ final class DebugLogger: @unchecked Sendable {
             didWriteBanner = true
             let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
             let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
-            writeLine(category: "DebugLogger", message: "=== Zerm \(version) (\(build)) — macOS \(ProcessInfo.processInfo.operatingSystemVersionString) ===")
+            writeLine(
+                category: "DebugLogger",
+                message:
+                    "=== Zerm \(version) (\(build)) — macOS \(ProcessInfo.processInfo.operatingSystemVersionString) ==="
+            )
         }
         writeLine(category: category, message: message)
     }

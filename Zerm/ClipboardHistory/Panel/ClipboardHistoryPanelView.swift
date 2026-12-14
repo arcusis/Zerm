@@ -17,7 +17,10 @@ struct ClipboardHistoryPanelView: View {
     @State private var currentClipboardHash: String?
     @State private var showsAllApps = false
 
-    init(model: ClipboardHistoryPanelModel, controller: ClipboardHistoryPanelController? = nil, linkService: LinkPreviewService = .shared, tracksSystemClipboard: Bool = false) {
+    init(
+        model: ClipboardHistoryPanelModel, controller: ClipboardHistoryPanelController? = nil,
+        linkService: LinkPreviewService = .shared, tracksSystemClipboard: Bool = false
+    ) {
         self.model = model
         self.controller = controller
         self.linkService = linkService
@@ -30,24 +33,37 @@ struct ClipboardHistoryPanelView: View {
             let sidebarWidth = width >= 740 ? 184 : max(112, width * 0.23)
             let previewWidth = width >= 740 ? 280 : max(164, width * 0.27)
             let visibleSidebarWidth = model.isSidebarCollapsed ? 0 : sidebarWidth
-            let historyWidth = max(0, width - visibleSidebarWidth - (model.isPreviewVisible ? previewWidth + 1 : 0) - (model.isSidebarCollapsed ? 0 : 1))
+            let historyWidth = max(
+                0,
+                width - visibleSidebarWidth - (model.isPreviewVisible ? previewWidth + 1 : 0)
+                    - (model.isSidebarCollapsed ? 0 : 1))
             VStack(spacing: 0) {
                 listToolbar(availableWidth: width)
                 HStack(spacing: 0) {
                     if !model.isSidebarCollapsed {
                         sidebar.frame(width: sidebarWidth)
-                            .transition(.move(edge: Locale.Language(identifier: locale.identifier).characterDirection == .rightToLeft ? .trailing : .leading).combined(with: .opacity))
+                            .transition(
+                                .move(
+                                    edge: Locale.Language(identifier: locale.identifier).characterDirection
+                                        == .rightToLeft ? .trailing : .leading
+                                ).combined(with: .opacity))
                         Divider()
                     }
                     VStack(spacing: 0) {
                         historyList
                         listFooter
                     }
-                    .frame(minWidth: 0, idealWidth: min(430, historyWidth), maxWidth: model.isPreviewVisible ? historyWidth : .infinity)
+                    .frame(
+                        minWidth: 0, idealWidth: min(430, historyWidth),
+                        maxWidth: model.isPreviewVisible ? historyWidth : .infinity)
                     if model.isPreviewVisible {
                         Divider()
                         previewColumn.frame(minWidth: 0, idealWidth: previewWidth, maxWidth: previewWidth)
-                            .transition(.move(edge: Locale.Language(identifier: locale.identifier).characterDirection == .rightToLeft ? .leading : .trailing).combined(with: .opacity))
+                            .transition(
+                                .move(
+                                    edge: Locale.Language(identifier: locale.identifier).characterDirection
+                                        == .rightToLeft ? .leading : .trailing
+                                ).combined(with: .opacity))
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -60,7 +76,7 @@ struct ClipboardHistoryPanelView: View {
                             .accessibilityHidden(true)
                         CommandPaletteView(model: model, availableSize: geometry.size)
                     }
-            }
+                }
             }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.16), value: model.isSidebarCollapsed)
@@ -69,13 +85,20 @@ struct ClipboardHistoryPanelView: View {
             ZStack {
                 Rectangle().fill(.background)
                 if !reduceTransparency {
-                    if #available(macOS 26.0, *) { Color.clear.glassEffect(.regular, in: RoundedRectangle(cornerRadius: 13, style: .continuous)) }
-                    else { VisualEffectView(material: .hudWindow, blendingMode: .behindWindow) }
+                    if #available(macOS 26.0, *) {
+                        Color.clear.glassEffect(.regular, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    } else {
+                        VisualEffectView(material: .hudWindow, blendingMode: .behindWindow)
+                    }
                 }
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-        .environment(\.layoutDirection, Locale.Language(identifier: locale.identifier).characterDirection == .rightToLeft ? .rightToLeft : .leftToRight)
+        .environment(
+            \.layoutDirection,
+            Locale.Language(identifier: locale.identifier).characterDirection == .rightToLeft
+                ? .rightToLeft : .leftToRight
+        )
         .onAppear {
             searchFocused = true
             if tracksSystemClipboard { currentClipboardHash = currentPasteboardHash() }
@@ -91,18 +114,26 @@ struct ClipboardHistoryPanelView: View {
             if tracksSystemClipboard { currentClipboardHash = currentPasteboardHash() }
         }
         .sheet(isPresented: $model.isTextEditorVisible) { textEditor }
-        .alert("Clipboard History Error", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
+        .alert(
+            "Clipboard History Error",
+            isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })
+        ) {
             Button("OK") { model.errorMessage = nil }
-        } message: { Text(verbatim: model.errorMessage ?? "") }
-        .confirmationDialog("Clear Clipboard History?", isPresented: $model.isClearConfirmationVisible, titleVisibility: .visible) {
+        } message: {
+            Text(verbatim: model.errorMessage ?? "")
+        }
+        .confirmationDialog(
+            "Clear Clipboard History?", isPresented: $model.isClearConfirmationVisible, titleVisibility: .visible
+        ) {
             Button("Clear", role: .destructive) { Task { await model.clearHistory() } }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Pinned items and items protected by your settings stay in history.")
         }
-        .background(ClipboardPanelKeyFocusObserver {
-            if !model.isCommandPaletteVisible { searchFocused = true }
-        }.frame(width: 0, height: 0))
+        .background(
+            ClipboardPanelKeyFocusObserver {
+                if !model.isCommandPaletteVisible { searchFocused = true }
+            }.frame(width: 0, height: 0))
     }
 
     private var sidebar: some View {
@@ -117,17 +148,27 @@ struct ClipboardHistoryPanelView: View {
                         sidebarButton(entry.title, symbol: entry.symbol, filter: entry.filter)
                     }
                     Divider().padding(.vertical, 4)
-                    if !model.isSidebarCollapsed { Text("Apps").font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(.horizontal, 8) }
+                    if !model.isSidebarCollapsed {
+                        Text("Apps").font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(
+                            .horizontal, 8)
+                    }
                     ForEach(Array(appEntries.prefix(showsAllApps ? appEntries.count : 5))) { app in
                         appButton(app)
                     }
                     if appEntries.count > 5 {
-                        Button { showsAllApps.toggle() } label: {
-                            if model.isSidebarCollapsed { Image(systemName: showsAllApps ? "chevron.up" : "ellipsis") }
-                            else { Text(showsAllApps ? LocalizedStringKey("Show Fewer") : LocalizedStringKey("More…")) }
+                        Button {
+                            showsAllApps.toggle()
+                        } label: {
+                            if model.isSidebarCollapsed {
+                                Image(systemName: showsAllApps ? "chevron.up" : "ellipsis")
+                            } else {
+                                Text(showsAllApps ? LocalizedStringKey("Show Fewer") : LocalizedStringKey("More…"))
+                            }
                         }
                         .buttonStyle(.plain).font(.callout).padding(.leading, model.isSidebarCollapsed ? 8 : 26)
-                        .accessibilityLabel(Text(showsAllApps ? LocalizedStringKey("Show Fewer Apps") : LocalizedStringKey("More Apps")))
+                        .accessibilityLabel(
+                            Text(showsAllApps ? LocalizedStringKey("Show Fewer Apps") : LocalizedStringKey("More Apps"))
+                        )
                         .help(showsAllApps ? LocalizedStringKey("Show Fewer Apps") : LocalizedStringKey("More Apps"))
                     }
                 }.padding(.bottom, 8)
@@ -138,21 +179,31 @@ struct ClipboardHistoryPanelView: View {
     }
 
     private var sidebarKinds: [(title: LocalizedStringKey, symbol: String, filter: ClipboardPanelRailFilter)] {
-        [("Text", "doc", .text), ("Images", "photo", .kind(.image)), ("Links", "link", .kind(.url)),
-         ("Files", "doc.on.doc", .kind(.fileURLs)), ("Colors", "paintpalette", .kind(.color)),
-         ("Emails", "envelope", .kind(.email)), ("Code", "chevron.left.forwardslash.chevron.right", .kind(.code))]
+        [
+            ("Text", "doc", .text), ("Images", "photo", .kind(.image)), ("Links", "link", .kind(.url)),
+            ("Files", "doc.on.doc", .kind(.fileURLs)), ("Colors", "paintpalette", .kind(.color)),
+            ("Emails", "envelope", .kind(.email)), ("Code", "chevron.left.forwardslash.chevron.right", .kind(.code)),
+        ]
     }
 
     private var appEntries: [ClipboardSourceAppCount] { model.sourceApps }
 
-    private func sidebarButton(_ title: LocalizedStringKey, symbol: String, filter: ClipboardPanelRailFilter) -> some View {
-        Button { model.railFilter = filter; if case .history = filter { removeAppToken() } } label: {
+    private func sidebarButton(_ title: LocalizedStringKey, symbol: String, filter: ClipboardPanelRailFilter)
+        -> some View
+    {
+        Button {
+            model.railFilter = filter
+            if case .history = filter { removeAppToken() }
+        } label: {
             HStack(spacing: 8) {
                 Image(systemName: symbol).frame(width: 16)
-                if !model.isSidebarCollapsed { Text(title).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading) }
+                if !model.isSidebarCollapsed {
+                    Text(title).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
             .font(.callout).padding(.horizontal, 9).frame(height: 27)
-            .background(isSelected(filter) ? Color.primary.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 6))
+            .background(
+                isSelected(filter) ? Color.primary.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 6))
         }
         .buttonStyle(.plain).help(title).accessibilityLabel(Text(title))
         .accessibilityAddTraits(isSelected(filter) ? .isSelected : [])
@@ -165,7 +216,10 @@ struct ClipboardHistoryPanelView: View {
         } label: {
             HStack(spacing: 7) {
                 ClipboardSourceAppIcon(bundleIdentifier: app.bundleIdentifier, size: 16)
-                if !model.isSidebarCollapsed { Text(app.name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading); Text("\(app.count)").foregroundStyle(.tertiary) }
+                if !model.isSidebarCollapsed {
+                    Text(app.name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                    Text("\(app.count)").foregroundStyle(.tertiary)
+                }
             }
             .font(.callout).padding(.horizontal, 8).frame(height: 27)
             .background(selected ? Color.primary.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 6))
@@ -178,12 +232,17 @@ struct ClipboardHistoryPanelView: View {
         model.appFilter = nil
     }
 
-    private func railButton(_ title: String.LocalizationValue, symbol: String, filter: ClipboardPanelRailFilter) -> some View {
-        Button { model.railFilter = filter } label: {
+    private func railButton(_ title: String.LocalizationValue, symbol: String, filter: ClipboardPanelRailFilter)
+        -> some View
+    {
+        Button {
+            model.railFilter = filter
+        } label: {
             Image(systemName: symbol).font(.system(size: 15, weight: .regular))
                 .foregroundStyle(isSelected(filter) ? Color.primary : Color.secondary)
                 .frame(width: 30, height: 30)
-                .background(isSelected(filter) ? Color.primary.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 7))
+                .background(
+                    isSelected(filter) ? Color.primary.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 7))
         }
         .buttonStyle(.plain)
         .help(String(localized: title))
@@ -212,7 +271,9 @@ struct ClipboardHistoryPanelView: View {
                 .help("Move Window")
                 .accessibilityLabel("Move Window")
 
-            Button { model.isSidebarCollapsed.toggle() } label: {
+            Button {
+                model.isSidebarCollapsed.toggle()
+            } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "sidebar.leading")
                     if availableWidth >= 500 {
@@ -222,12 +283,16 @@ struct ClipboardHistoryPanelView: View {
                         .font(.caption2.weight(.bold))
                 }
                 .padding(.horizontal, 8).frame(height: 32)
-                .background(model.isSidebarCollapsed ? Color.primary.opacity(0.045) : Color.accentColor.opacity(0.14),
-                            in: RoundedRectangle(cornerRadius: 7))
+                .background(
+                    model.isSidebarCollapsed ? Color.primary.opacity(0.045) : Color.accentColor.opacity(0.14),
+                    in: RoundedRectangle(cornerRadius: 7)
+                )
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain).accessibilityLabel("Clipboard History")
-            .accessibilityValue(model.isSidebarCollapsed ? String(localized: "Collapsed") : String(localized: "Expanded"))
+            .accessibilityValue(
+                model.isSidebarCollapsed ? String(localized: "Collapsed") : String(localized: "Expanded")
+            )
             .help("Toggle Sidebar").accessibilityHint("Toggle Sidebar")
 
             HStack(spacing: 6) {
@@ -237,7 +302,10 @@ struct ClipboardHistoryPanelView: View {
                     .accessibilityLabel("Search clipboard history").help("Search clipboard history")
                     .frame(minWidth: 36, maxWidth: .infinity)
                 if !model.query.isEmpty {
-                    Button { model.query = ""; searchFocused = true } label: {
+                    Button {
+                        model.query = ""
+                        searchFocused = true
+                    } label: {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary).frame(width: 24, height: 28)
                     }
                     .buttonStyle(.plain).help("Clear Search").accessibilityLabel("Clear Search")
@@ -245,21 +313,31 @@ struct ClipboardHistoryPanelView: View {
             }
             .padding(.horizontal, 8).frame(height: 32)
             .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 7))
-            .overlay(RoundedRectangle(cornerRadius: 7).stroke(searchFocused ? Color.accentColor : Color.clear, lineWidth: 1.5))
+            .overlay(
+                RoundedRectangle(cornerRadius: 7).stroke(
+                    searchFocused ? Color.accentColor : Color.clear, lineWidth: 1.5))
             if !compact {
                 dateMenu
                 sortMenu
                 commandsButton
                 pinButton
             }
-            Button { model.isPreviewVisible.toggle() } label: {
-                Image(systemName: "sidebar.trailing").font(.system(size: 15)).foregroundStyle(model.isPreviewVisible ? Color.accentColor : Color.secondary).frame(width: 27, height: 30)
+            Button {
+                model.isPreviewVisible.toggle()
+            } label: {
+                Image(systemName: "sidebar.trailing").font(.system(size: 15)).foregroundStyle(
+                    model.isPreviewVisible ? Color.accentColor : Color.secondary
+                ).frame(width: 27, height: 30)
             }
             .buttonStyle(.plain).help("Toggle Preview").accessibilityLabel("Toggle Preview")
             .accessibilityValue(model.isPreviewVisible ? String(localized: "On") : String(localized: "Off"))
             if model.isPreviewVisible && !compact {
-                Button { model.isDetailsVisible.toggle() } label: {
-                    Image(systemName: model.isDetailsVisible ? "rectangle.bottomthird.inset.filled" : "rectangle").font(.system(size: 14)).foregroundStyle(.secondary).frame(width: 27, height: 30)
+                Button {
+                    model.isDetailsVisible.toggle()
+                } label: {
+                    Image(systemName: model.isDetailsVisible ? "rectangle.bottomthird.inset.filled" : "rectangle").font(
+                        .system(size: 14)
+                    ).foregroundStyle(.secondary).frame(width: 27, height: 30)
                 }
                 .buttonStyle(.plain).help("Toggle Details").accessibilityLabel("Toggle Details")
                 .accessibilityValue(model.isDetailsVisible ? String(localized: "On") : String(localized: "Off"))
@@ -276,10 +354,15 @@ struct ClipboardHistoryPanelView: View {
                 ClipboardPastePicker(single: $pasteOnClick, double: $doubleClickPaste)
                 Toggle("Show Quick Paste Badges", isOn: $showBadges)
                 Divider()
-                if let item = model.selectedItem { rowMenu(item); contextMenuAction(item); Divider() }
+                if let item = model.selectedItem {
+                    rowMenu(item)
+                    contextMenuAction(item)
+                    Divider()
+                }
                 Button("Clear Clipboard History") { model.isClearConfirmationVisible = true }
             } label: {
-                Image(systemName: "ellipsis").font(.system(size: 15)).foregroundStyle(.secondary).frame(width: 27, height: 30)
+                Image(systemName: "ellipsis").font(.system(size: 15)).foregroundStyle(.secondary).frame(
+                    width: 27, height: 30)
             }
             .menuStyle(.borderlessButton).menuIndicator(.hidden).help("More Actions").accessibilityLabel("More Actions")
         }
@@ -288,15 +371,21 @@ struct ClipboardHistoryPanelView: View {
     }
 
     private var commandsButton: some View {
-        Button { model.isCommandPaletteVisible.toggle() } label: {
-            Image(systemName: "command").font(.system(size: 15)).foregroundStyle(.secondary).frame(width: 27, height: 30)
+        Button {
+            model.isCommandPaletteVisible.toggle()
+        } label: {
+            Image(systemName: "command").font(.system(size: 15)).foregroundStyle(.secondary).frame(
+                width: 27, height: 30)
         }
         .buttonStyle(.plain).help("Commands").accessibilityLabel("Commands")
     }
 
     private var pinButton: some View {
-        Button { model.isPinned.toggle() } label: {
-            Image(systemName: model.isPinned ? "pin.fill" : "pin").font(.system(size: 14)).foregroundStyle(.secondary).frame(width: 27, height: 30)
+        Button {
+            model.isPinned.toggle()
+        } label: {
+            Image(systemName: model.isPinned ? "pin.fill" : "pin").font(.system(size: 14)).foregroundStyle(.secondary)
+                .frame(width: 27, height: 30)
         }
         .buttonStyle(.plain).help("Keep Window Open").accessibilityLabel("Keep Window Open")
         .accessibilityValue(model.isPinned ? String(localized: "On") : String(localized: "Off"))
@@ -312,7 +401,9 @@ struct ClipboardHistoryPanelView: View {
             }
         } label: {
             Image(systemName: model.dateFilter == .anytime ? "calendar" : "calendar.badge.clock")
-                .font(.system(size: 15)).foregroundStyle(model.dateFilter == .anytime ? Color.secondary : Color.accentColor).frame(width: 23, height: 28)
+                .font(.system(size: 15)).foregroundStyle(
+                    model.dateFilter == .anytime ? Color.secondary : Color.accentColor
+                ).frame(width: 23, height: 28)
         }
         .menuStyle(.borderlessButton).menuIndicator(.hidden)
         .help("Filter by Date").accessibilityLabel("Filter by Date")
@@ -329,9 +420,13 @@ struct ClipboardHistoryPanelView: View {
             Toggle("Reverse Order", isOn: $model.reversed)
             Divider()
             Toggle("Favorites on Top", isOn: $model.favoritesOnTop)
-        } label: { Image(systemName: "arrow.up.arrow.down").font(.system(size: 15, weight: .regular)).foregroundStyle(.secondary).frame(width: 23, height: 28) }
-            .menuStyle(.borderlessButton).menuIndicator(.hidden).help("Sort clipboard history")
-            .accessibilityLabel("Sort clipboard history")
+        } label: {
+            Image(systemName: "arrow.up.arrow.down").font(.system(size: 15, weight: .regular)).foregroundStyle(
+                .secondary
+            ).frame(width: 23, height: 28)
+        }
+        .menuStyle(.borderlessButton).menuIndicator(.hidden).help("Sort clipboard history")
+        .accessibilityLabel("Sort clipboard history")
     }
 
     private var historyList: some View {
@@ -343,20 +438,27 @@ struct ClipboardHistoryPanelView: View {
             } else {
                 List(selection: selectionBinding) {
                     ForEach(Array(model.visibleItems.enumerated()), id: \.element.id) { index, item in
-                        ClipboardHistoryRow(item: item, index: index, showQuickPasteBadge: showBadges, query: model.query, linkService: linkService, isCurrentClipboard: item.contentHash == currentClipboardHash, isSelected: model.selectedIDs.contains(item.id))
-                            .tag(item.id)
-                            .listRowBackground(model.selectedIDs.contains(item.id) ? Color(nsColor: .selectedContentBackgroundColor) : Color.clear)
-                            .listRowInsets(EdgeInsets(top: 1, leading: 0, bottom: 1, trailing: 0))
-                            .listRowSeparator(.hidden)
-                            .onTapGesture(count: pasteOnClick ? 1 : 2) {
-                                guard pasteOnClick || doubleClickPaste,
-                                      controller?.panel?.isKeyWindow == true,
-                                      !model.isCommandPaletteVisible, !model.isTextEditorVisible,
-                                      NSEvent.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty
-                                else { return }
-                                controller?.paste(item, pasteSelection: false)
-                            }
-                            .contextMenu { rowMenu(item) }
+                        ClipboardHistoryRow(
+                            item: item, index: index, showQuickPasteBadge: showBadges, query: model.query,
+                            linkService: linkService, isCurrentClipboard: item.contentHash == currentClipboardHash,
+                            isSelected: model.selectedIDs.contains(item.id)
+                        )
+                        .tag(item.id)
+                        .listRowBackground(
+                            model.selectedIDs.contains(item.id)
+                                ? Color(nsColor: .selectedContentBackgroundColor) : Color.clear
+                        )
+                        .listRowInsets(EdgeInsets(top: 1, leading: 0, bottom: 1, trailing: 0))
+                        .listRowSeparator(.hidden)
+                        .onTapGesture(count: pasteOnClick ? 1 : 2) {
+                            guard pasteOnClick || doubleClickPaste,
+                                controller?.panel?.isKeyWindow == true,
+                                !model.isCommandPaletteVisible, !model.isTextEditorVisible,
+                                NSEvent.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty
+                            else { return }
+                            controller?.paste(item, pasteSelection: false)
+                        }
+                        .contextMenu { rowMenu(item) }
                     }
                     if model.canLoadMore {
                         HStack(spacing: 7) {
@@ -375,29 +477,43 @@ struct ClipboardHistoryPanelView: View {
     }
 
     private var selectionBinding: Binding<Set<UUID>> {
-        Binding(get: { Set(model.selectedIDs) }, set: { selection in
-            let previous = Set(model.selectedIDs)
-            let ordered = model.visibleItems.filter { selection.contains($0.id) }
-            let nextIDs = ordered.map(\.id)
-            if nextIDs.count == previous.count + 1, let added = ordered.first(where: { !previous.contains($0.id) }) {
-                model.select(added, toggling: true, playSelectionSound: true)
-            } else if nextIDs.count == 1, let item = ordered.first { model.select(item, playSelectionSound: true) }
-            else { model.selectedIDs = nextIDs }
-        })
+        Binding(
+            get: { Set(model.selectedIDs) },
+            set: { selection in
+                let previous = Set(model.selectedIDs)
+                let ordered = model.visibleItems.filter { selection.contains($0.id) }
+                let nextIDs = ordered.map(\.id)
+                if nextIDs.count == previous.count + 1, let added = ordered.first(where: { !previous.contains($0.id) })
+                {
+                    model.select(added, toggling: true, playSelectionSound: true)
+                } else if nextIDs.count == 1, let item = ordered.first {
+                    model.select(item, playSelectionSound: true)
+                } else {
+                    model.selectedIDs = nextIDs
+                }
+            })
     }
 
     private var unavailableHistoryView: some View {
         let isEmpty = !model.hasActiveFilters && model.items.isEmpty
         return ContentUnavailableView {
-            Label(isEmpty ? LocalizedStringKey("No clipboard items yet") : LocalizedStringKey("No matching items"), systemImage: isEmpty ? "clipboard" : "line.3.horizontal.decrease.circle")
+            Label(
+                isEmpty ? LocalizedStringKey("No clipboard items yet") : LocalizedStringKey("No matching items"),
+                systemImage: isEmpty ? "clipboard" : "line.3.horizontal.decrease.circle")
         } description: {
-            Text(isEmpty ? LocalizedStringKey("Copy text, images, or links to add them while Clipboard History is enabled.") : LocalizedStringKey("Try another search or clear filters to see more items."))
+            Text(
+                isEmpty
+                    ? LocalizedStringKey("Copy text, images, or links to add them while Clipboard History is enabled.")
+                    : LocalizedStringKey("Try another search or clear filters to see more items."))
         } actions: {
-            if isEmpty { Button("Clipboard History Settings") {
-                UserDefaults.standard.set(SettingsPane.clipboardHistory.rawValue, forKey: "selectedSettingsPane")
-                openSettings()
-            } }
-            else { Button("Clear Filters", action: clearFilters) }
+            if isEmpty {
+                Button("Clipboard History Settings") {
+                    UserDefaults.standard.set(SettingsPane.clipboardHistory.rawValue, forKey: "selectedSettingsPane")
+                    openSettings()
+                }
+            } else {
+                Button("Clear Filters", action: clearFilters)
+            }
         }
     }
 
@@ -414,7 +530,8 @@ struct ClipboardHistoryPanelView: View {
             keyCap("↵")
             if let targetApplicationName = controller?.targetApplicationName {
                 Text(String.localizedStringWithFormat(String(localized: "Paste to %@"), targetApplicationName))
-                    .font(.system(size: 10, weight: .medium)).foregroundStyle(.primary).lineLimit(1).truncationMode(.middle)
+                    .font(.system(size: 10, weight: .medium)).foregroundStyle(.primary).lineLimit(1).truncationMode(
+                        .middle)
             } else {
                 Text("Paste").font(.system(size: 10, weight: .medium)).foregroundStyle(.primary)
             }
@@ -425,18 +542,23 @@ struct ClipboardHistoryPanelView: View {
     private func keyCap(_ title: String) -> some View {
         Text(title).font(.system(size: 10, weight: .semibold)).frame(minWidth: 17, minHeight: 17)
             .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 4))
-            .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color(nsColor: .separatorColor).opacity(0.5), lineWidth: 0.5))
+            .overlay(
+                RoundedRectangle(cornerRadius: 4).stroke(Color(nsColor: .separatorColor).opacity(0.5), lineWidth: 0.5))
     }
 
     private var previewColumn: some View {
         VStack(spacing: 0) {
             if let item = model.detailItem {
-                if model.isPreviewVisible { ScrollView { ClipboardRichPreview(item: item, linkService: linkService).padding(.top, 4) }.frame(maxHeight: .infinity) }
+                if model.isPreviewVisible {
+                    ScrollView { ClipboardRichPreview(item: item, linkService: linkService).padding(.top, 4) }.frame(
+                        maxHeight: .infinity)
+                }
                 if model.isDetailsVisible { detailsInspector(item) }
             } else if model.isLoadingDetail {
                 ProgressView("Loading preview").frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ContentUnavailableView("Select an item to preview", systemImage: "doc.text.magnifyingglass").frame(maxWidth: .infinity, maxHeight: .infinity)
+                ContentUnavailableView("Select an item to preview", systemImage: "doc.text.magnifyingglass").frame(
+                    maxWidth: .infinity, maxHeight: .infinity)
             }
         }
     }
@@ -463,7 +585,9 @@ struct ClipboardHistoryPanelView: View {
             }
         case .fileURLs:
             Button("Reveal in Finder") {
-                let urls = item.representations.filter { $0.type == "public.file-url" }.compactMap { URL(dataRepresentation: $0.data, relativeTo: nil) }
+                let urls = item.representations.filter { $0.type == "public.file-url" }.compactMap {
+                    URL(dataRepresentation: $0.data, relativeTo: nil)
+                }
                 if let url = urls.first { NSWorkspace.shared.activateFileViewerSelecting([url]) }
             }
         default: EmptyView()
@@ -472,7 +596,9 @@ struct ClipboardHistoryPanelView: View {
 
     private func detailsInspector(_ item: ClipboardItem) -> some View {
         VStack(spacing: 0) {
-            detailRow("Application", value: item.sourceApp.name ?? String(localized: "Unknown App"), bundleIdentifier: item.sourceApp.bundleIdentifier)
+            detailRow(
+                "Application", value: item.sourceApp.name ?? String(localized: "Unknown App"),
+                bundleIdentifier: item.sourceApp.bundleIdentifier)
             detailRow("Type", value: item.kind.localizedName)
             switch item.kind {
             case .url: detailRow("URL", value: item.preview)
@@ -480,10 +606,16 @@ struct ClipboardHistoryPanelView: View {
                 if let size = ClipboardPanelImageDimensions.size(item) {
                     detailRow("Image dimensions", value: "\(size.width)×\(size.height)")
                 }
-                detailRow("Image size", value: ByteCountFormatter.string(fromByteCount: Int64(model.estimatedSize(of: item)), countStyle: .file))
+                detailRow(
+                    "Image size",
+                    value: ByteCountFormatter.string(
+                        fromByteCount: Int64(model.estimatedSize(of: item)), countStyle: .file))
             case .fileURLs:
                 detailRow("Path", value: filePath(item))
-                detailRow("Size", value: ByteCountFormatter.string(fromByteCount: Int64(model.estimatedSize(of: item)), countStyle: .file))
+                detailRow(
+                    "Size",
+                    value: ByteCountFormatter.string(
+                        fromByteCount: Int64(model.estimatedSize(of: item)), countStyle: .file))
             case .color:
                 if let color = ClipboardColorDetails.parse(item.preview) {
                     detailRow("Hex", value: color.hex)
@@ -505,7 +637,8 @@ struct ClipboardHistoryPanelView: View {
                 .frame(minWidth: 0, maxWidth: 112, alignment: .leading)
             HStack(spacing: 6) {
                 if let bundleIdentifier { ClipboardSourceAppIcon(bundleIdentifier: bundleIdentifier, size: 13) }
-                Text(value).font(.system(size: 11)).lineLimit(1).truncationMode(.middle).textSelection(.enabled).help(value)
+                Text(value).font(.system(size: 11)).lineLimit(1).truncationMode(.middle).textSelection(.enabled).help(
+                    value)
             }
             .frame(minWidth: 0, maxWidth: .infinity, alignment: .trailing)
         }
@@ -516,7 +649,9 @@ struct ClipboardHistoryPanelView: View {
     private func rowMenu(_ item: ClipboardItem) -> some View {
         Button("Paste") { controller?.paste(item, pasteSelection: false) }
         Button("Copy") { controller?.copy(item) }
-        Button(String(localized: item.isFavorite ? "Remove Favourite" : "Add to Favourites")) { Task { await model.toggleFavorite(item) } }
+        Button(String(localized: item.isFavorite ? "Remove Favourite" : "Add to Favourites")) {
+            Task { await model.toggleFavorite(item) }
+        }
         Button(String(localized: item.isPinned ? "Unpin Item" : "Pin Item")) { Task { await model.togglePinned(item) } }
         if [.plainText, .richText, .code, .url, .email, .color].contains(item.kind) {
             Button("Edit Text") { Task { await model.beginEditing(item) } }
@@ -527,7 +662,10 @@ struct ClipboardHistoryPanelView: View {
         }
         Divider()
         Button("Show in History") { model.showInHistory(item) }
-        Button("Delete", role: .destructive) { model.select(item); Task { await model.deleteSelection() } }
+        Button("Delete", role: .destructive) {
+            model.select(item)
+            Task { await model.deleteSelection() }
+        }
     }
 
     private var textEditor: some View {
@@ -539,7 +677,7 @@ struct ClipboardHistoryPanelView: View {
                 Text(verbatim: message).font(.callout).foregroundStyle(.red).textSelection(.enabled)
             }
             HStack {
-            Button("Cancel") { model.isTextEditorVisible = false }.keyboardShortcut(.cancelAction)
+                Button("Cancel") { model.isTextEditorVisible = false }.keyboardShortcut(.cancelAction)
                     .disabled(model.isSavingEdit)
                 Spacer()
                 if model.isSavingEdit { ProgressView().controlSize(.small).accessibilityLabel("Saving changes") }
@@ -558,7 +696,9 @@ struct ClipboardHistoryPanelView: View {
     private func updateToken(prefix: String, value: String, enabled: Bool) {
         var tokens = model.query.split(whereSeparator: \.isWhitespace).map(String.init)
         let token = prefix + value
-        if enabled, !tokens.contains(where: { $0.localizedCaseInsensitiveCompare(token) == .orderedSame }) { tokens.append(token) }
+        if enabled, !tokens.contains(where: { $0.localizedCaseInsensitiveCompare(token) == .orderedSame }) {
+            tokens.append(token)
+        }
         if !enabled { tokens.removeAll { $0.localizedCaseInsensitiveCompare(token) == .orderedSame } }
         model.query = tokens.joined(separator: " ")
         searchFocused = true
@@ -566,16 +706,23 @@ struct ClipboardHistoryPanelView: View {
 
     private func filePath(_ item: ClipboardItem) -> String {
         guard let data = item.representations.first(where: { $0.type == "public.file-url" })?.data,
-              let url = URL(dataRepresentation: data, relativeTo: nil) else { return item.preview }
+            let url = URL(dataRepresentation: data, relativeTo: nil)
+        else { return item.preview }
         return url.path
     }
 
     private func currentPasteboardHash() -> String? {
         let items = NSPasteboard.general.pasteboardItems ?? []
         let representations = items.enumerated().flatMap { index, item in
-            item.types.compactMap { type in item.data(forType: type).map { ClipboardRepresentation(itemIndex: index, type: type.rawValue, data: $0) } }
+            item.types.compactMap { type in
+                item.data(forType: type).map {
+                    ClipboardRepresentation(itemIndex: index, type: type.rawValue, data: $0)
+                }
+            }
         }
-        return ClipboardItem.capture(representations: representations, sourceApp: ClipboardSourceApp(bundleIdentifier: nil, name: nil))?.contentHash
+        return ClipboardItem.capture(
+            representations: representations, sourceApp: ClipboardSourceApp(bundleIdentifier: nil, name: nil))?
+            .contentHash
     }
 }
 
@@ -584,8 +731,12 @@ private struct ClipboardPanelImageDimensions {
     let height: Int
 
     static func size(_ item: ClipboardItem) -> ClipboardPanelImageDimensions? {
-        guard let data = item.representations.first(where: { ["public.tiff", "public.png", "public.jpeg", "public.gif", "public.bmp"].contains($0.type) })?.data ?? item.thumbnailData,
-              let image = NSImage(data: data), let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        guard
+            let data = item.representations.first(where: {
+                ["public.tiff", "public.png", "public.jpeg", "public.gif", "public.bmp"].contains($0.type)
+            })?.data ?? item.thumbnailData,
+            let image = NSImage(data: data), let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
+        else { return nil }
         return ClipboardPanelImageDimensions(width: cgImage.width, height: cgImage.height)
     }
 }
@@ -630,10 +781,12 @@ private struct CommandPaletteView: View {
                     ContentUnavailableView("No matching items", systemImage: "line.3.horizontal.decrease.circle")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    List(selection: Binding(
-                        get: { model.commandSelectionID },
-                        set: { model.commandSelectionID = $0 }
-                    )) {
+                    List(
+                        selection: Binding(
+                            get: { model.commandSelectionID },
+                            set: { model.commandSelectionID = $0 }
+                        )
+                    ) {
                         ForEach(model.filteredCommands) { command in
                             Button {
                                 model.commandSelectionID = command.id
@@ -641,17 +794,25 @@ private struct CommandPaletteView: View {
                             } label: {
                                 HStack(spacing: 12) {
                                     Text(LocalizedStringKey(command.title))
-                                        .foregroundColor(model.commandSelectionID == command.id ? Color(nsColor: .selectedMenuItemTextColor) : .primary)
+                                        .foregroundColor(
+                                            model.commandSelectionID == command.id
+                                                ? Color(nsColor: .selectedMenuItemTextColor) : .primary
+                                        )
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                     if let shortcut = command.shortcut {
-                                        Text(shortcut).foregroundColor(model.commandSelectionID == command.id ? Color(nsColor: .selectedMenuItemTextColor).opacity(0.85) : .secondary)
+                                        Text(shortcut).foregroundColor(
+                                            model.commandSelectionID == command.id
+                                                ? Color(nsColor: .selectedMenuItemTextColor).opacity(0.85) : .secondary)
                                     }
                                 }
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .tag(command.id)
-                            .listRowBackground(model.commandSelectionID == command.id ? Color(nsColor: .selectedContentBackgroundColor) : Color.clear)
+                            .listRowBackground(
+                                model.commandSelectionID == command.id
+                                    ? Color(nsColor: .selectedContentBackgroundColor) : Color.clear
+                            )
                             .accessibilityAddTraits(model.commandSelectionID == command.id ? .isSelected : [])
                         }
                     }
@@ -663,11 +824,16 @@ private struct CommandPaletteView: View {
         }
         .frame(
             width: min(340, max(120, availableSize.width - 24)),
-            height: min(max(120, availableSize.height - 24), min(360, max(180, CGFloat(model.filteredCommands.count) * 36 + 52)))
+            height: min(
+                max(120, availableSize.height - 24), min(360, max(180, CGFloat(model.filteredCommands.count) * 36 + 52))
+            )
         )
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color(nsColor: .separatorColor).opacity(0.6), lineWidth: 0.5))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(
+                Color(nsColor: .separatorColor).opacity(0.6), lineWidth: 0.5)
+        )
         .onAppear { searchFocused = true }
     }
 
@@ -782,8 +948,8 @@ extension String {
     fileprivate var nilIfBlank: String? { trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : self }
 }
 
-private extension NSColor {
-    convenience init?(hex: String) {
+extension NSColor {
+    fileprivate convenience init?(hex: String) {
         let value = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
         guard value.count == 6, let rgb = UInt32(value, radix: 16) else { return nil }
         self.init(
@@ -794,7 +960,7 @@ private extension NSColor {
         )
     }
 
-    var hexString: String {
+    fileprivate var hexString: String {
         guard let color = usingColorSpace(.deviceRGB) else { return "#808080" }
         return String(
             format: "#%02X%02X%02X",
@@ -812,10 +978,16 @@ struct ClipboardPastePicker: View {
     private enum Trigger { case single, double, keyboard }
 
     var body: some View {
-        Picker("Paste with", selection: Binding<Trigger>(
-            get: { single ? .single : (double ? .double : .keyboard) },
-            set: { single = $0 == .single; double = $0 == .double }
-        )) {
+        Picker(
+            "Paste with",
+            selection: Binding<Trigger>(
+                get: { single ? .single : (double ? .double : .keyboard) },
+                set: {
+                    single = $0 == .single
+                    double = $0 == .double
+                }
+            )
+        ) {
             Text("Single click").tag(Trigger.single)
             Text("Double click").tag(Trigger.double)
             Text("Keyboard only").tag(Trigger.keyboard)

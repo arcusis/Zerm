@@ -23,36 +23,38 @@ struct UITestLaunchConfiguration {
 
     static let current: UITestLaunchConfiguration = {
         #if DEBUG
-        let process = ProcessInfo.processInfo
-        guard process.arguments.contains("--zerm-ui-testing") else { return .disabled }
+            let process = ProcessInfo.processInfo
+            guard process.arguments.contains("--zerm-ui-testing") else { return .disabled }
 
-        let environment = process.environment
-        let suiteName = environment["ZERM_UI_TEST_DEFAULTS_SUITE"]
-            ?? "com.arcusis.zerm.uitests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName) ?? .standard
-        defaults.removePersistentDomain(forName: suiteName)
-        let storageRoot = environment["ZERM_UI_TEST_STORAGE_ROOT"]
-            .map { URL(fileURLWithPath: $0, isDirectory: true) }
-            ?? FileManager.default.temporaryDirectory
+            let environment = process.environment
+            let suiteName =
+                environment["ZERM_UI_TEST_DEFAULTS_SUITE"]
+                ?? "com.arcusis.zerm.uitests.\(UUID().uuidString)"
+            let defaults = UserDefaults(suiteName: suiteName) ?? .standard
+            defaults.removePersistentDomain(forName: suiteName)
+            let storageRoot =
+                environment["ZERM_UI_TEST_STORAGE_ROOT"]
+                .map { URL(fileURLWithPath: $0, isDirectory: true) }
+                ?? FileManager.default.temporaryDirectory
                 .appendingPathComponent("ZermUITests", isDirectory: true)
                 .appendingPathComponent(UUID().uuidString, isDirectory: true)
-        defaults.register(defaults: [
-            "hasCompletedOnboarding": true,
-            "powerModeUIFlag": true,
-            "sidebarDictationExpanded": true,
-            "SelectedLanguage": "auto"
-        ])
+            defaults.register(defaults: [
+                "hasCompletedOnboarding": true,
+                "powerModeUIFlag": true,
+                "sidebarDictationExpanded": true,
+                "SelectedLanguage": "auto",
+            ])
 
-        return UITestLaunchConfiguration(
-            isEnabled: true,
-            scenario: Scenario(rawValue: environment["ZERM_UI_TEST_SCENARIO"] ?? "") ?? .standard,
-            defaults: defaults,
-            storageRoot: storageRoot,
-            disablesAnimations: environment["ZERM_UI_TEST_DISABLE_ANIMATIONS"] == "1",
-            rightToLeft: environment["ZERM_UI_TEST_RTL"] == "1"
-        )
+            return UITestLaunchConfiguration(
+                isEnabled: true,
+                scenario: Scenario(rawValue: environment["ZERM_UI_TEST_SCENARIO"] ?? "") ?? .standard,
+                defaults: defaults,
+                storageRoot: storageRoot,
+                disablesAnimations: environment["ZERM_UI_TEST_DISABLE_ANIMATIONS"] == "1",
+                rightToLeft: environment["ZERM_UI_TEST_RTL"] == "1"
+            )
         #else
-        return .disabled
+            return .disabled
         #endif
     }()
 
@@ -94,19 +96,19 @@ extension View {
 }
 
 #if DEBUG
-struct UITestOpenMainWindowCommands: Commands {
-    @Environment(\.openWindow) private var openWindow
-    let configuration: UITestLaunchConfiguration
+    struct UITestOpenMainWindowCommands: Commands {
+        @Environment(\.openWindow) private var openWindow
+        let configuration: UITestLaunchConfiguration
 
-    var body: some Commands {
-        CommandGroup(replacing: .newItem) {
-            if configuration.isEnabled {
-                Button("Open Main Window") {
-                    openWindow(id: UITestLaunchConfiguration.mainWindowSceneID)
+        var body: some Commands {
+            CommandGroup(replacing: .newItem) {
+                if configuration.isEnabled {
+                    Button("Open Main Window") {
+                        openWindow(id: UITestLaunchConfiguration.mainWindowSceneID)
+                    }
+                    .keyboardShortcut("n", modifiers: .command)
                 }
-                .keyboardShortcut("n", modifiers: .command)
             }
         }
     }
-}
 #endif

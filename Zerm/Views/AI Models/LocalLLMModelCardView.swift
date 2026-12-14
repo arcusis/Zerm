@@ -29,11 +29,13 @@ struct LocalLLMModelListView: View {
                 Circle()
                     .fill(manager.isDownloaded(activePackage) ? Color.green : Color.orange)
                     .frame(width: 8, height: 8)
-                Text(manager.isDownloaded(activePackage)
-                     ? "In use: \(activePackage.displayName)"
-                     : "Download \(activePackage.displayName) to use this job on-device")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text(
+                    manager.isDownloaded(activePackage)
+                        ? "In use: \(activePackage.displayName)"
+                        : "Download \(activePackage.displayName) to use this job on-device"
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
 
             ForEach(visiblePackages) { package in
@@ -84,11 +86,12 @@ struct LocalLLMModelCardView: View {
                 }
                 if isRecommended {
                     Label(
-                        role == .enhancement ? String(localized: "Enhancement default") : String(localized: "Read Aloud default"),
+                        role == .enhancement
+                            ? String(localized: "Enhancement default") : String(localized: "Read Aloud default"),
                         systemImage: "memorychip"
                     )
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
                 }
                 Text(verbatim: package.approxSize).font(.caption).foregroundStyle(.secondary)
             }
@@ -102,7 +105,9 @@ struct LocalLLMModelCardView: View {
                         Button("Use for \(role.title)") { manager.select(package, role: role) }
                             .controlSize(.small)
                     }
-                    Button(role: .destructive) { manager.delete(package) } label: {
+                    Button(role: .destructive) {
+                        manager.delete(package)
+                    } label: {
                         Label("Delete", systemImage: "trash")
                     }
                     .controlSize(.small)
@@ -114,8 +119,12 @@ struct LocalLLMModelCardView: View {
                         .font(.caption.monospacedDigit())
                     if let state = manager.downloadStates[package.fileName], let bytes = state.bytesDownloaded {
                         let formatter = ByteCountFormatter()
-                        Text(state.totalBytes.map { "\(formatter.string(fromByteCount: bytes)) / \(formatter.string(fromByteCount: $0))" } ?? formatter.string(fromByteCount: bytes))
-                            .font(.caption.monospacedDigit())
+                        Text(
+                            state.totalBytes.map {
+                                "\(formatter.string(fromByteCount: bytes)) / \(formatter.string(fromByteCount: $0))"
+                            } ?? formatter.string(fromByteCount: bytes)
+                        )
+                        .font(.caption.monospacedDigit())
                     }
                     Spacer()
                     Button("Resume") { manager.resumeDownload(package) }.controlSize(.small)
@@ -125,15 +134,20 @@ struct LocalLLMModelCardView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     ProgressView(value: progress ?? 0)
                     HStack {
-                        Text(downloadPhase == .resuming ? "Resuming…" : "Downloading…").font(.caption).foregroundStyle(.secondary)
+                        Text(downloadPhase == .resuming ? "Resuming…" : "Downloading…").font(.caption).foregroundStyle(
+                            .secondary)
                         Spacer()
                         if let p = progress {
                             Text(verbatim: "\(Int(p * 100))%").font(.caption.monospacedDigit())
                         }
                         if let state = manager.downloadStates[package.fileName], let bytes = state.bytesDownloaded {
                             let formatter = ByteCountFormatter()
-                            Text(state.totalBytes.map { "\(formatter.string(fromByteCount: bytes)) / \(formatter.string(fromByteCount: $0))" } ?? formatter.string(fromByteCount: bytes))
-                                .font(.caption.monospacedDigit())
+                            Text(
+                                state.totalBytes.map {
+                                    "\(formatter.string(fromByteCount: bytes)) / \(formatter.string(fromByteCount: $0))"
+                                } ?? formatter.string(fromByteCount: bytes)
+                            )
+                            .font(.caption.monospacedDigit())
                         }
                         Button("Pause") { manager.pauseDownload(package) }.controlSize(.small)
                         Button("Cancel") { manager.cancelDownload(package) }.controlSize(.small)
@@ -149,7 +163,9 @@ struct LocalLLMModelCardView: View {
                             .font(.caption).foregroundStyle(.secondary)
                         Spacer()
                         Button(action: requestDownload) {
-                            Label(manager.statusText == nil ? "Download" : "Retry Download", systemImage: "arrow.down.circle")
+                            Label(
+                                manager.statusText == nil ? "Download" : "Retry Download",
+                                systemImage: "arrow.down.circle")
                         }
                         .controlSize(.small)
                     }
@@ -166,7 +182,9 @@ struct LocalLLMModelCardView: View {
                 .strokeBorder(isCurrent ? Color.accentColor.opacity(0.5) : .clear, lineWidth: 1)
         )
         .sheet(isPresented: $isShowingDownloadNotice) {
-            ModelDownloadNoticeView(assetID: package.fileName, modelName: package.displayName, provenance: package.provenance) {
+            ModelDownloadNoticeView(
+                assetID: package.fileName, modelName: package.displayName, provenance: package.provenance
+            ) {
                 Task { await manager.download(package) }
             }
         }

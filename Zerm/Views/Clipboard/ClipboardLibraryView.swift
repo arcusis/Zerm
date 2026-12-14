@@ -64,14 +64,21 @@ struct ClipboardLibraryView: View {
         .onDisappear { model.stop() }
         .onChange(of: model.query) { _, _ in model.scheduleSearch() }
         .onChange(of: model.selectedIDs) { _, ids in
-            guard ids.count == 1, let id = ids.first else { model.clearDetail(); return }
+            guard ids.count == 1, let id = ids.first else {
+                model.clearDetail()
+                return
+            }
             Task { await model.select(id) }
         }
-        .confirmationDialog(String(localized: "Delete selected items?"), isPresented: $confirmsDelete, titleVisibility: .visible) {
+        .confirmationDialog(
+            String(localized: "Delete selected items?"), isPresented: $confirmsDelete, titleVisibility: .visible
+        ) {
             Button(String(localized: "Delete"), role: .destructive) { Task { await model.deleteSelection() } }
             Button(String(localized: "Cancel"), role: .cancel) {}
         } message: {
-            Text(verbatim: String.localizedStringWithFormat(String(localized: "%lld items will be deleted"), model.selectedIDs.count))
+            Text(
+                verbatim: String.localizedStringWithFormat(
+                    String(localized: "%lld items will be deleted"), model.selectedIDs.count))
         }
         .alert(String(localized: "Export failed"), isPresented: $showsExportError) {
             Button(String(localized: "OK"), role: .cancel) {}
@@ -103,9 +110,12 @@ struct ClipboardLibraryView: View {
             }
             Spacer()
             if !model.selectedIDs.isEmpty {
-                Text(verbatim: String.localizedStringWithFormat(String(localized: "%lld selected"), model.selectedIDs.count))
-                    .font(.callout.weight(.medium))
-                    .foregroundStyle(.secondary)
+                Text(
+                    verbatim: String.localizedStringWithFormat(
+                        String(localized: "%lld selected"), model.selectedIDs.count)
+                )
+                .font(.callout.weight(.medium))
+                .foregroundStyle(.secondary)
                 // Icon-only when the window is narrow, so the header never forces a minimum width
                 // wider than the split view can give it.
                 ViewThatFits(in: .horizontal) {
@@ -121,13 +131,19 @@ struct ClipboardLibraryView: View {
 
     private var selectionActions: some View {
         HStack {
-            Button { Task { await model.copySelection() } } label: {
+            Button {
+                Task { await model.copySelection() }
+            } label: {
                 Label("Copy", systemImage: "doc.on.doc")
             }
             .keyboardShortcut("c", modifiers: .command)
             .help(String(localized: "Copy selected items"))
-            Button { exportSelection() } label: { Label("Export", systemImage: "square.and.arrow.up") }
-                .help(String(localized: "Export selected items"))
+            Button {
+                exportSelection()
+            } label: {
+                Label("Export", systemImage: "square.and.arrow.up")
+            }
+            .help(String(localized: "Export selected items"))
             Menu {
                 Button(String(localized: "Pin")) { Task { await model.togglePinned(true) } }
                 Button(String(localized: "Unpin")) { Task { await model.togglePinned(false) } }
@@ -137,7 +153,9 @@ struct ClipboardLibraryView: View {
                 Label("Organize", systemImage: "slider.horizontal.3")
             }
             .help(String(localized: "Organize selected items"))
-            Button(role: .destructive) { confirmsDelete = true } label: {
+            Button(role: .destructive) {
+                confirmsDelete = true
+            } label: {
                 Label("Delete", systemImage: "trash")
             }
             .keyboardShortcut(.delete, modifiers: [])
@@ -147,12 +165,17 @@ struct ClipboardLibraryView: View {
 
     private var statsHeader: some View {
         HStack(spacing: 0) {
-            stat(String(localized: "Storage Used"), ByteCountFormatter.string(fromByteCount: model.stats.storageBytes, countStyle: .file), symbol: "internaldrive")
+            stat(
+                String(localized: "Storage Used"),
+                ByteCountFormatter.string(fromByteCount: model.stats.storageBytes, countStyle: .file),
+                symbol: "internaldrive")
             Divider().frame(height: 34)
             stat(String(localized: "Items Copied Today"), "\(model.stats.itemsCopiedToday)", symbol: "sun.max")
             Divider().frame(height: 34)
             let topAppLabel = model.stats.topApps.prefix(2).map { "\($0.name) \($0.count)" }.joined(separator: " · ")
-            stat(String(localized: "Top Apps"), topAppLabel.clipboardLibraryNonEmpty ?? String(localized: "No source apps"), symbol: "square.grid.2x2")
+            stat(
+                String(localized: "Top Apps"),
+                topAppLabel.clipboardLibraryNonEmpty ?? String(localized: "No source apps"), symbol: "square.grid.2x2")
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 14)
@@ -178,17 +201,26 @@ struct ClipboardLibraryView: View {
                 )
                 .frame(minWidth: 160, idealWidth: 280, maxWidth: 340)
 
-                Button { showsKindFilter = true } label: {
-                    filterLabel("Kind", symbol: "line.3.horizontal.decrease.circle", active: !model.selectedKinds.isEmpty)
+                Button {
+                    showsKindFilter = true
+                } label: {
+                    filterLabel(
+                        "Kind", symbol: "line.3.horizontal.decrease.circle", active: !model.selectedKinds.isEmpty)
                 }
                 .buttonStyle(.plain)
                 .help(String(localized: "Filter by Kind"))
                 .popover(isPresented: $showsKindFilter, arrowEdge: .bottom) {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 2) {
-                            Button(String(localized: "All Kinds")) { model.selectedKinds.removeAll(); showsKindFilter = false }
+                            Button(String(localized: "All Kinds")) {
+                                model.selectedKinds.removeAll()
+                                showsKindFilter = false
+                            }
                             ForEach(ClipboardItemKind.allCases, id: \.self) { kind in
-                                Button(kind.libraryLocalizedName) { model.toggleKind(kind); showsKindFilter = false }
+                                Button(kind.libraryLocalizedName) {
+                                    model.toggleKind(kind)
+                                    showsKindFilter = false
+                                }
                             }
                         }
                         .buttonStyle(.plain)
@@ -197,7 +229,9 @@ struct ClipboardLibraryView: View {
                     }
                     .frame(width: 220, height: 280)
                 }
-                Button { showsAppFilter = true } label: {
+                Button {
+                    showsAppFilter = true
+                } label: {
                     filterLabel("App", symbol: "app", active: model.selectedAppName != nil)
                 }
                 .buttonStyle(.plain)
@@ -205,11 +239,19 @@ struct ClipboardLibraryView: View {
                 .popover(isPresented: $showsAppFilter, arrowEdge: .bottom) {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 2) {
-                            Button(String(localized: "All Apps")) { model.setAppFilter(nil); showsAppFilter = false }
+                            Button(String(localized: "All Apps")) {
+                                model.setAppFilter(nil)
+                                showsAppFilter = false
+                            }
                             ForEach(model.appNames, id: \.self) { name in
-                                Button { model.setAppFilter(name); showsAppFilter = false } label: {
+                                Button {
+                                    model.setAppFilter(name)
+                                    showsAppFilter = false
+                                } label: {
                                     HStack(spacing: 7) {
-                                        ClipboardSourceAppIcon(bundleIdentifier: model.items.first(where: { $0.sourceApp.name == name })?.sourceApp.bundleIdentifier, size: 16)
+                                        ClipboardSourceAppIcon(
+                                            bundleIdentifier: model.items.first(where: { $0.sourceApp.name == name })?
+                                                .sourceApp.bundleIdentifier, size: 16)
                                         Text(verbatim: name)
                                     }
                                 }
@@ -221,7 +263,10 @@ struct ClipboardLibraryView: View {
                     }
                     .frame(width: 260, height: 280)
                 }
-                Picker(String(localized: "Date"), selection: Binding(get: { model.dateFilter }, set: { model.setDateFilter($0) })) {
+                Picker(
+                    String(localized: "Date"),
+                    selection: Binding(get: { model.dateFilter }, set: { model.setDateFilter($0) })
+                ) {
                     Text(verbatim: String(localized: "Any Time")).tag(ClipboardLibraryDateFilter.anytime)
                     Text(verbatim: String(localized: "Today")).tag(ClipboardLibraryDateFilter.today)
                     Text(verbatim: String(localized: "Last 7 Days")).tag(ClipboardLibraryDateFilter.week)
@@ -230,17 +275,24 @@ struct ClipboardLibraryView: View {
                 .labelsHidden()
                 .frame(width: 112)
                 Menu {
-                    Picker(String(localized: "Sort By"), selection: Binding(get: { model.sort }, set: { model.setSort($0) })) {
+                    Picker(
+                        String(localized: "Sort By"),
+                        selection: Binding(get: { model.sort }, set: { model.setSort($0) })
+                    ) {
                         Text(verbatim: String(localized: "Last Copy")).tag(ClipboardPanelSort.lastCopy)
                         Text(verbatim: String(localized: "First Copy")).tag(ClipboardPanelSort.firstCopy)
                         Text(verbatim: String(localized: "Copy Count")).tag(ClipboardPanelSort.copyCount)
                         Text(verbatim: String(localized: "Size")).tag(ClipboardPanelSort.size)
                     }
                     Divider()
-                    Button(model.ascending ? String(localized: "Newest First") : String(localized: "Oldest First")) { model.toggleOrder() }
-                } label: { Image(systemName: "arrow.up.arrow.down").frame(width: 28, height: 28) }
-                    .help(String(localized: "Sort clipboard history"))
-                    .accessibilityLabel(String(localized: "Sort clipboard history"))
+                    Button(model.ascending ? String(localized: "Newest First") : String(localized: "Oldest First")) {
+                        model.toggleOrder()
+                    }
+                } label: {
+                    Image(systemName: "arrow.up.arrow.down").frame(width: 28, height: 28)
+                }
+                .help(String(localized: "Sort clipboard history"))
+                .accessibilityLabel(String(localized: "Sort clipboard history"))
                 Spacer(minLength: 0)
                 if filtersActive {
                     Button(String(localized: "Clear Filters")) {
@@ -274,8 +326,12 @@ struct ClipboardLibraryView: View {
                     Image(systemName: "exclamationmark.triangle").foregroundStyle(.red)
                     Text(verbatim: message).font(.callout).textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Button { model.dismissError() } label: { Image(systemName: "xmark") }
-                        .buttonStyle(.plain).help("Dismiss").accessibilityLabel("Dismiss")
+                    Button {
+                        model.dismissError()
+                    } label: {
+                        Image(systemName: "xmark")
+                    }
+                    .buttonStyle(.plain).help("Dismiss").accessibilityLabel("Dismiss")
                 }
                 .padding(10).background(Color(nsColor: .controlBackgroundColor))
             }
@@ -289,8 +345,15 @@ struct ClipboardLibraryView: View {
                             .contextMenu { rowMenu(item) }
                     }
                     if model.hasMore {
-                        Button { Task { await model.loadMore() } } label: {
-                            HStack { Spacer(); if model.isLoading { ProgressView().controlSize(.small) }; Text("Load More"); Spacer() }
+                        Button {
+                            Task { await model.loadMore() }
+                        } label: {
+                            HStack {
+                                Spacer()
+                                if model.isLoading { ProgressView().controlSize(.small) }
+                                Text("Load More")
+                                Spacer()
+                            }
                         }
                         .buttonStyle(.plain)
                         .listRowSeparator(.hidden)
@@ -307,10 +370,22 @@ struct ClipboardLibraryView: View {
 
     @ViewBuilder
     private func rowMenu(_ item: ClipboardItem) -> some View {
-        Button(String(localized: "Copy")) { model.selectedIDs = [item.id]; Task { await model.copySelection() } }
-        Button(item.isPinned ? String(localized: "Unpin") : String(localized: "Pin")) { model.selectedIDs = [item.id]; Task { await model.togglePinned(!item.isPinned) } }
-        Button(item.isFavorite ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites")) { model.selectedIDs = [item.id]; Task { await model.toggleFavorite(!item.isFavorite) } }
-        Button(String(localized: "Delete"), role: .destructive) { model.selectedIDs = [item.id]; confirmsDelete = true }
+        Button(String(localized: "Copy")) {
+            model.selectedIDs = [item.id]
+            Task { await model.copySelection() }
+        }
+        Button(item.isPinned ? String(localized: "Unpin") : String(localized: "Pin")) {
+            model.selectedIDs = [item.id]
+            Task { await model.togglePinned(!item.isPinned) }
+        }
+        Button(item.isFavorite ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites")) {
+            model.selectedIDs = [item.id]
+            Task { await model.toggleFavorite(!item.isFavorite) }
+        }
+        Button(String(localized: "Delete"), role: .destructive) {
+            model.selectedIDs = [item.id]
+            confirmsDelete = true
+        }
     }
 
     private var emptyState: some View {
@@ -320,7 +395,9 @@ struct ClipboardLibraryView: View {
                 systemImage: filtersActive ? "line.3.horizontal.decrease.circle" : "clipboard"
             )
         } description: {
-            Text(verbatim: String(localized: filtersActive ? "Try changing search or filters" : "Copied items will appear here"))
+            Text(
+                verbatim: String(
+                    localized: filtersActive ? "Try changing search or filters" : "Copied items will appear here"))
         } actions: {
             if filtersActive {
                 Button(String(localized: "Clear Filters"), action: clearFilters)
@@ -382,7 +459,8 @@ struct ClipboardLibraryView: View {
     }
 
     private var filtersActive: Bool {
-        !model.query.isEmpty || !model.selectedKinds.isEmpty || model.selectedAppName != nil || model.dateFilter != .anytime
+        !model.query.isEmpty || !model.selectedKinds.isEmpty || model.selectedAppName != nil
+            || model.dateFilter != .anytime
     }
 
     private func clearFilters() {
@@ -404,8 +482,10 @@ struct ClipboardLibraryView: View {
         panel.begin { response in
             guard response == .OK, let url = panel.url else { return }
             Task {
-                do { try await model.exportSelection(to: url) }
-                catch { model.reportExportError(error); showsExportError = true }
+                do { try await model.exportSelection(to: url) } catch {
+                    model.reportExportError(error)
+                    showsExportError = true
+                }
             }
         }
     }
@@ -416,7 +496,9 @@ private struct ClipboardLibraryRow: View {
     let linkService: LinkPreviewService
 
     var body: some View {
-        ClipboardHistoryListRow(item: item, index: nil, showQuickPasteBadge: false, query: "", linkService: linkService, isSelected: false, isCurrentClipboard: false)
+        ClipboardHistoryListRow(
+            item: item, index: nil, showQuickPasteBadge: false, query: "", linkService: linkService, isSelected: false,
+            isCurrentClipboard: false)
     }
 }
 

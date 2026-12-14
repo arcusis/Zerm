@@ -43,9 +43,9 @@ enum RecordingAudioStore {
     /// safe immediately after the writer closes.
     static func durationFromWAV(_ url: URL) -> TimeInterval? {
         guard let data = try? Data(contentsOf: url, options: [.mappedIfSafe]),
-              data.count >= 44,
-              data.starts(with: Data("RIFF".utf8)),
-              data[8..<12] == Data("WAVE".utf8)
+            data.count >= 44,
+            data.starts(with: Data("RIFF".utf8)),
+            data[8..<12] == Data("WAVE".utf8)
         else { return nil }
 
         var offset = 12
@@ -95,12 +95,12 @@ enum RecordingAudioStore {
     }
 }
 
-private extension Data {
-    func uInt16LE(at offset: Int) -> UInt16 {
+extension Data {
+    fileprivate func uInt16LE(at offset: Int) -> UInt16 {
         UInt16(self[offset]) | UInt16(self[offset + 1]) << 8
     }
 
-    func uInt32LE(at offset: Int) -> UInt32 {
+    fileprivate func uInt32LE(at offset: Int) -> UInt32 {
         UInt32(self[offset])
             | UInt32(self[offset + 1]) << 8
             | UInt32(self[offset + 2]) << 16

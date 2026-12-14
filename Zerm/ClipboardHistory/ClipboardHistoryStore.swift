@@ -1,7 +1,8 @@
 import AppKit
 import CryptoKit
-import os
+import Darwin
 import Foundation
+import os
 
 typealias ClipboardHistoryPasteOperation = @Sendable (ClipboardItem, Bool) async throws -> Void
 
@@ -23,27 +24,6 @@ actor ClipboardHistoryStore {
         case firstCopy
         case copyCount
         case size
-    }
-
-    private struct Metadata: Codable {
-        let id: UUID
-        var contentHash: String
-        var kind: ClipboardItemKind
-        var preview: String
-        var createdAt: Date
-        var lastCopiedAt: Date? = nil
-        var lastUsedAt: Date
-        var useCount: Int
-        var isPinned: Bool
-        var isFavorite: Bool
-        var collectionID: UUID?
-        var title: String?
-        var tagIDs: [UUID]? = nil
-        var favoriteOrder: Int? = nil
-        var payloadSize: Int? = nil
-        var recognizedText: String? = nil
-        var barcodePayloads: [String]? = nil
-        var sourceApp: ClipboardSourceApp
     }
 
     private struct Payload: Codable {
@@ -113,8 +93,9 @@ actor ClipboardHistoryStore {
     static func resolveKey(directory: URL, read: () -> Data?, insert: (Data) -> Bool) throws -> Data {
         if let saved = read() { return saved }
         let existing: [String]
-        do { existing = try FileManager.default.contentsOfDirectory(atPath: directory.path) }
-        catch CocoaError.fileReadNoSuchFile { existing = [] }
+        do { existing = try FileManager.default.contentsOfDirectory(atPath: directory.path) } catch CocoaError
+            .fileReadNoSuchFile
+        { existing = [] }
         guard !existing.contains(where: { $0.hasSuffix(".enc") }) else {
             Logger(subsystem: "com.arcusis.zerm", category: "ClipboardHistoryStore")
                 .error("Clipboard storage key unavailable. Preserving encrypted history.")
@@ -129,12 +110,18 @@ actor ClipboardHistoryStore {
     /// Inserts a new clipboard payload or moves a matching content hash to the top.
     func capture(_ item: ClipboardItem, now: Date = Date()) throws -> ClipboardItem {
         try ensureLoaded()
-        guard item.representations.reduce(0, { $0 + $1.data.count }) <= ClipboardHistorySettings.maximumItemSize(in: defaults) else {
+        guard
+            item.representations.reduce(0, { $0 + $1.data.count })
+                <= ClipboardHistorySettings.maximumItemSize(in: defaults)
+        else {
             throw ClipboardHistoryStoreCaptureError.itemTooLarge
         }
-        guard ClipboardHistoryEngineSettings.shouldCapture(item.kind, defaults: defaults) else { throw ClipboardHistoryCaptureError.retentionDisabled }
+        guard ClipboardHistoryEngineSettings.shouldCapture(item.kind, defaults: defaults) else {
+            throw ClipboardHistoryCaptureError.retentionDisabled
+        }
         if let maximumSize = ClipboardHistoryEngineSettings.maximumSize(for: item.kind, defaults: defaults),
-           item.representations.reduce(0, { $0 + $1.data.count }) > maximumSize {
+            item.representations.reduce(0, { $0 + $1.data.count }) > maximumSize
+        {
             throw ClipboardHistoryStoreCaptureError.itemTooLarge
         }
         if let index = metadata.firstIndex(where: { $0.contentHash == item.contentHash }) {
@@ -153,7 +140,7 @@ actor ClipboardHistoryStore {
             refreshSearchDocument(metadata[index])
             dirtyPayloadIDs.insert(metadata[index].id)
             let saved = makeItem(metadata[index])
-            try enforceRetention(now: now)
+            enforceRetention(now: now)
             try save(deferCaches: true)
             guard metadataIndexByID[saved.id] != nil else { return saved }
             publish(.updated(storeID: feedStoreID, item: saved))
@@ -186,7 +173,7 @@ actor ClipboardHistoryStore {
         refreshSearchDocument(row)
         if let thumbnailData = item.thumbnailData { thumbnails[row.id] = thumbnailData }
         dirtyPayloadIDs.insert(row.id)
-        try enforceRetention(now: now)
+        enforceRetention(now: now)
         try save(deferCaches: true)
         let saved = makeItem(row)
         guard metadataIndexByID[row.id] != nil else { return saved }
@@ -208,7 +195,10 @@ actor ClipboardHistoryStore {
             guard size <= itemLimit else { continue }
             guard ClipboardHistoryEngineSettings.shouldCapture(item.kind, defaults: defaults) else { continue }
             if let maximumSize = ClipboardHistoryEngineSettings.maximumSize(for: item.kind, defaults: defaults),
-               size > maximumSize { continue }
+                size > maximumSize
+            {
+                continue
+            }
             if let index = offsets[item.contentHash] {
                 metadata[index].payloadSize = size
                 changed = true
@@ -243,7 +233,7 @@ actor ClipboardHistoryStore {
             dirtyPayloadIDs.insert(row.id)
             inserted.append(makeItem(row))
         }
-        try enforceRetention(now: now)
+        enforceRetention(now: now)
         if changed { rebuildSortIndexes() }
         try save(deferCaches: true)
         inserted.removeAll { metadataIndexByID[$0.id] == nil }
@@ -259,11 +249,15 @@ actor ClipboardHistoryStore {
     /// Stores final dictated text only when the opt-in setting is enabled.
     func recordDictation(_ text: String, now: Date = Date()) throws -> ClipboardItem? {
         guard ClipboardHistorySettings.saveDictations,
-              let item = ClipboardItem.capture(
-                representations: [ClipboardRepresentation(type: NSPasteboard.PasteboardType.string.rawValue, data: Data(text.utf8))],
-                sourceApp: ClipboardSourceApp(bundleIdentifier: Bundle.main.bundleIdentifier, name: String(localized: "Zerm dictation")),
+            let item = ClipboardItem.capture(
+                representations: [
+                    ClipboardRepresentation(type: NSPasteboard.PasteboardType.string.rawValue, data: Data(text.utf8))
+                ],
+                sourceApp: ClipboardSourceApp(
+                    bundleIdentifier: Bundle.main.bundleIdentifier, name: String(localized: "Zerm dictation")),
                 createdAt: now
-              ) else { return nil }
+            )
+        else { return nil }
         let recorded = try capture(item, now: now)
         if let index = metadata.firstIndex(where: { $0.id == recorded.id }) {
             metadata[index].sourceApp = item.sourceApp
@@ -304,7 +298,9 @@ actor ClipboardHistoryStore {
 
     func favorites() throws -> [ClipboardItem] {
         try ensureLoaded()
-        return try metadata.filter(\.isFavorite).sorted { ($0.favoriteOrder ?? Int.max) < ($1.favoriteOrder ?? Int.max) }.map { try makePageItem($0) }
+        return try metadata.filter(\.isFavorite).sorted {
+            ($0.favoriteOrder ?? Int.max) < ($1.favoriteOrder ?? Int.max)
+        }.map { try makePageItem($0) }
     }
 
     /// Searches previews, titles, and source app names, with an optional kind filter.
@@ -312,7 +308,8 @@ actor ClipboardHistoryStore {
         try ensureLoaded()
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let matchingIDs = searchIndex.matchingIDs(query: query, kind: kind)
-        return try metadata
+        return
+            try metadata
             .filter { matchingIDs.contains($0.id) }
             .sorted { $0.lastUsedAt > $1.lastUsedAt }
             .prefix(max(0, limit))
@@ -347,7 +344,8 @@ actor ClipboardHistoryStore {
         let favorites = metadata.filter(\.isFavorite)
         let favoriteIDs = Set(favorites.map(\.id))
         var ordered = ids.filter { favoriteIDs.contains($0) }
-        let remaining = favorites
+        let remaining =
+            favorites
             .sorted { ($0.favoriteOrder ?? Int.max) < ($1.favoriteOrder ?? Int.max) }
             .map(\.id).filter { !ordered.contains($0) }
         ordered.append(contentsOf: remaining)
@@ -398,8 +396,14 @@ actor ClipboardHistoryStore {
     /// Keeps pinned items unless `includingPinned` is true.
     func clear(includingPinned: Bool = false, keepingFavorites: Bool? = nil, keepingTagged: Bool? = nil) throws {
         try ensureLoaded()
-        let keepFavorites = keepingFavorites ?? ClipboardHistorySettings.bool(ClipboardHistorySettings.Keys.keepFavoritesOnClear, in: defaults, defaultValue: true)
-        let keepTagged = keepingTagged ?? ClipboardHistorySettings.bool(ClipboardHistorySettings.Keys.keepTaggedOnClear, in: defaults, defaultValue: true)
+        let keepFavorites =
+            keepingFavorites
+            ?? ClipboardHistorySettings.bool(
+                ClipboardHistorySettings.Keys.keepFavoritesOnClear, in: defaults, defaultValue: true)
+        let keepTagged =
+            keepingTagged
+            ?? ClipboardHistorySettings.bool(
+                ClipboardHistorySettings.Keys.keepTaggedOnClear, in: defaults, defaultValue: true)
         let protected: (Metadata) -> Bool = { row in
             (keepFavorites && row.isFavorite) || (keepTagged && !(row.tagIDs ?? []).isEmpty)
         }
@@ -416,7 +420,8 @@ actor ClipboardHistoryStore {
         try ensureLoaded()
         return metadata.compactMap { row in
             guard let representations = try? loadPayload(row.id).representations else { return nil }
-            return ClipboardHistoryArchive.Entry(item: makeItem(row, representations: representations), favoriteOrder: row.favoriteOrder)
+            return ClipboardHistoryArchive.Entry(
+                item: makeItem(row, representations: representations), favoriteOrder: row.favoriteOrder)
         }
     }
 
@@ -440,17 +445,25 @@ actor ClipboardHistoryStore {
             imported.tagIDs = imported.tagIDs.compactMap { archivedTagIDs[$0] }
             let importedSize = imported.representations.reduce(0) { $0 + $1.data.count }
             guard importedSize <= ClipboardHistorySettings.maximumItemSize(in: defaults),
-                  ClipboardHistoryEngineSettings.maximumSize(for: imported.kind, defaults: defaults).map({ importedSize <= $0 }) ?? true else { continue }
+                ClipboardHistoryEngineSettings.maximumSize(for: imported.kind, defaults: defaults).map({
+                    importedSize <= $0
+                }) ?? true
+            else { continue }
             if let existingIndex = offsets[imported.contentHash] {
                 let existingID = metadata[existingIndex].id
                 metadata[existingIndex].isPinned = metadata[existingIndex].isPinned || imported.isPinned
                 metadata[existingIndex].isFavorite = metadata[existingIndex].isFavorite || imported.isFavorite
                 if metadata[existingIndex].title == nil { metadata[existingIndex].title = imported.title }
-                if metadata[existingIndex].collectionID == nil { metadata[existingIndex].collectionID = imported.collectionID }
-                if metadata[existingIndex].favoriteOrder == nil { metadata[existingIndex].favoriteOrder = entry.favoriteOrder }
+                if metadata[existingIndex].collectionID == nil {
+                    metadata[existingIndex].collectionID = imported.collectionID
+                }
+                if metadata[existingIndex].favoriteOrder == nil {
+                    metadata[existingIndex].favoriteOrder = entry.favoriteOrder
+                }
                 metadata[existingIndex].tagIDs = Array(Set((metadata[existingIndex].tagIDs ?? []) + imported.tagIDs))
                 metadata[existingIndex].createdAt = min(metadata[existingIndex].createdAt, imported.createdAt)
-                metadata[existingIndex].lastCopiedAt = max(metadata[existingIndex].lastCopiedAt ?? imported.lastCopiedAt, imported.lastCopiedAt)
+                metadata[existingIndex].lastCopiedAt = max(
+                    metadata[existingIndex].lastCopiedAt ?? imported.lastCopiedAt, imported.lastCopiedAt)
                 metadata[existingIndex].lastUsedAt = max(metadata[existingIndex].lastUsedAt, imported.lastUsedAt)
                 metadata[existingIndex].useCount = max(metadata[existingIndex].useCount, imported.useCount)
                 if payloads[existingID] == nil {
@@ -464,30 +477,31 @@ actor ClipboardHistoryStore {
             let importedID = usedIDs.contains(imported.id) ? UUID() : imported.id
             usedIDs.insert(importedID)
             offsets[imported.contentHash] = metadata.count
-            metadata.append(Metadata(
-                id: importedID,
-                contentHash: imported.contentHash,
-                kind: imported.kind,
-                preview: imported.preview,
-                createdAt: imported.createdAt,
-                lastCopiedAt: imported.lastCopiedAt,
-                lastUsedAt: imported.lastUsedAt,
-                useCount: imported.useCount,
-                isPinned: imported.isPinned,
-                isFavorite: imported.isFavorite,
-                collectionID: imported.collectionID,
-                title: imported.title,
-                tagIDs: imported.tagIDs,
-                favoriteOrder: entry.favoriteOrder,
-                payloadSize: importedSize,
-                sourceApp: imported.sourceApp
-            ))
+            metadata.append(
+                Metadata(
+                    id: importedID,
+                    contentHash: imported.contentHash,
+                    kind: imported.kind,
+                    preview: imported.preview,
+                    createdAt: imported.createdAt,
+                    lastCopiedAt: imported.lastCopiedAt,
+                    lastUsedAt: imported.lastUsedAt,
+                    useCount: imported.useCount,
+                    isPinned: imported.isPinned,
+                    isFavorite: imported.isFavorite,
+                    collectionID: imported.collectionID,
+                    title: imported.title,
+                    tagIDs: imported.tagIDs,
+                    favoriteOrder: entry.favoriteOrder,
+                    payloadSize: importedSize,
+                    sourceApp: imported.sourceApp
+                ))
             payloads[importedID] = imported.representations
             payloadOCR[importedID] = imported.recognizedText
             payloadBarcodes[importedID] = imported.barcodePayloads
             dirtyPayloadIDs.insert(importedID)
         }
-        try enforceRetention(now: Date())
+        enforceRetention(now: Date())
         rebuildSortIndexes()
         refreshAllSearchDocuments()
         try save()
@@ -495,7 +509,9 @@ actor ClipboardHistoryStore {
 
     func storageSize() throws -> Int64 {
         try ensureLoaded()
-        let files = FileManager.default.enumerator(at: directoryURL, includingPropertiesForKeys: [.fileSizeKey])?.allObjects as? [URL] ?? []
+        let files =
+            FileManager.default.enumerator(at: directoryURL, includingPropertiesForKeys: [.fileSizeKey])?.allObjects
+            as? [URL] ?? []
         return files.reduce(Int64(0)) { total, url in
             total + Int64((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
         }
@@ -511,14 +527,22 @@ actor ClipboardHistoryStore {
     /// Pastes the original representations, or extracts full plain text from the stored payload.
     func paste(_ item: ClipboardItem, asPlainText: Bool = false) async throws {
         try ensureLoaded()
-        guard let stored = metadata.first(where: { $0.id == item.id }) else { throw ClipboardHistoryError.missingPayload }
+        guard let stored = metadata.first(where: { $0.id == item.id }) else {
+            throw ClipboardHistoryError.missingPayload
+        }
         let representations = try loadPayload(stored.id).representations
-        let selected = asPlainText
-            ? [ClipboardRepresentation(type: NSPasteboard.PasteboardType.string.rawValue, data: Data(ClipboardPanelText.plainText(from: representations, fallback: stored.preview).utf8))]
+        let selected =
+            asPlainText
+            ? [
+                ClipboardRepresentation(
+                    type: NSPasteboard.PasteboardType.string.rawValue,
+                    data: Data(ClipboardPanelText.plainText(from: representations, fallback: stored.preview).utf8))
+            ]
             : representations
         try await CursorPaster.pasteClipboardHistoryItem(selected)
         if ClipboardHistorySettings.bool(ClipboardHistorySettings.Keys.updateAfterPaste),
-           let index = metadata.firstIndex(where: { $0.id == stored.id }) {
+            let index = metadata.firstIndex(where: { $0.id == stored.id })
+        {
             metadata[index].lastUsedAt = Date()
             metadata[index].useCount += 1
             updateSortIndexes(for: stored.id)
@@ -569,7 +593,8 @@ actor ClipboardHistoryStore {
 
     func attachTag(_ tagID: UUID, to itemID: UUID) throws {
         try ensureLoaded()
-        guard tags.contains(where: { $0.id == tagID }), let index = metadata.firstIndex(where: { $0.id == itemID }) else { return }
+        guard tags.contains(where: { $0.id == tagID }), let index = metadata.firstIndex(where: { $0.id == itemID })
+        else { return }
         var tagIDs = metadata[index].tagIDs ?? []
         if !tagIDs.contains(tagID) { tagIDs.append(tagID) }
         metadata[index].tagIDs = tagIDs
@@ -618,7 +643,9 @@ actor ClipboardHistoryStore {
     }
 
     private func comesBefore(_ leftID: UUID, _ rightID: UUID, for key: SortKey) -> Bool {
-        guard let leftIndex = metadataIndexByID[leftID], let rightIndex = metadataIndexByID[rightID] else { return leftID.uuidString < rightID.uuidString }
+        guard let leftIndex = metadataIndexByID[leftID], let rightIndex = metadataIndexByID[rightID] else {
+            return leftID.uuidString < rightID.uuidString
+        }
         let left = metadata[leftIndex]
         let right = metadata[rightIndex]
         let result: ComparisonResult
@@ -628,7 +655,9 @@ actor ClipboardHistoryStore {
         case .firstCopy:
             result = left.createdAt.compare(right.createdAt)
         case .copyCount:
-            result = left.useCount == right.useCount ? .orderedSame : (left.useCount < right.useCount ? .orderedAscending : .orderedDescending)
+            result =
+                left.useCount == right.useCount
+                ? .orderedSame : (left.useCount < right.useCount ? .orderedAscending : .orderedDescending)
         case .size:
             let lhs = left.payloadSize ?? 0
             let rhs = right.payloadSize ?? 0
@@ -659,8 +688,7 @@ actor ClipboardHistoryStore {
             var high = ids.count
             while low < high {
                 let middle = (low + high) / 2
-                if comesBefore(ids[middle], id, for: key) { low = middle + 1 }
-                else { high = middle }
+                if comesBefore(ids[middle], id, for: key) { low = middle + 1 } else { high = middle }
             }
             ids.insert(id, at: low)
             sortOrderIDs[key] = ids
@@ -682,19 +710,21 @@ actor ClipboardHistoryStore {
         var high = ids.count
         while low < high {
             let middle = (low + high) / 2
-            if comesBefore(ids[middle], id, for: key) { low = middle + 1 }
-            else { high = middle }
+            if comesBefore(ids[middle], id, for: key) { low = middle + 1 } else { high = middle }
         }
         ids.insert(id, at: low)
         sortOrderIDs[key] = ids
     }
 
-    func sortedPage(_ order: ClipboardHistorySort, ascending: Bool = false, offset: Int, limit: Int) throws -> [ClipboardItem] {
+    func sortedPage(_ order: ClipboardHistorySort, ascending: Bool = false, offset: Int, limit: Int) throws
+        -> [ClipboardItem]
+    {
         try ensureLoaded()
         let ids = sortOrderIDs[sortKey(for: order)] ?? []
         let start = min(max(0, offset), ids.count)
         let end = min(start + max(0, limit), ids.count)
-        let pageIDs = ascending
+        let pageIDs =
+            ascending
             ? Array(ids[start..<end])
             : Array(ids[(ids.count - end)..<(ids.count - start)].reversed())
         let rows = pageIDs.compactMap { id in metadataIndexByID[id].map { metadata[$0] } }
@@ -703,11 +733,16 @@ actor ClipboardHistoryStore {
 
     func sourceAppCounts() throws -> [ClipboardSourceAppCount] {
         try ensureLoaded()
-        return Dictionary(grouping: metadata.filter { $0.sourceApp.bundleIdentifier != nil }, by: { $0.sourceApp.bundleIdentifier! })
-            .map { id, rows in
-                ClipboardSourceAppCount(bundleIdentifier: id, name: rows.first?.sourceApp.name ?? id, count: rows.count)
-            }
-            .sorted { $0.count == $1.count ? $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending : $0.count > $1.count }
+        return Dictionary(
+            grouping: metadata.filter { $0.sourceApp.bundleIdentifier != nil }, by: { $0.sourceApp.bundleIdentifier! }
+        )
+        .map { id, rows in
+            ClipboardSourceAppCount(bundleIdentifier: id, name: rows.first?.sourceApp.name ?? id, count: rows.count)
+        }
+        .sorted {
+            $0.count == $1.count
+                ? $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending : $0.count > $1.count
+        }
     }
 
     /// Filters the full metadata index before paging; only the returned page loads thumbnails.
@@ -738,7 +773,7 @@ actor ClipboardHistoryStore {
 
     func cleanupExpired(now: Date = Date()) throws {
         try ensureLoaded()
-        try enforceRetention(now: now)
+        enforceRetention(now: now)
         try save()
     }
 
@@ -751,8 +786,11 @@ actor ClipboardHistoryStore {
         operation: ClipboardHistoryPasteOperation? = nil
     ) async throws -> ClipboardItem? {
         guard let item = try nextPasteCandidate() else { return nil }
-        if let operation { try await operation(item, asPlainText) }
-        else { try await paste(item, asPlainText: asPlainText) }
+        if let operation {
+            try await operation(item, asPlainText)
+        } else {
+            try await paste(item, asPlainText: asPlainText)
+        }
         try recordPasteSequenceSuccess(item.id)
         return item
     }
@@ -762,7 +800,10 @@ actor ClipboardHistoryStore {
         let candidates = metadata.filter { !$0.isFavorite }.sorted {
             $0.createdAt == $1.createdAt ? $0.id.uuidString < $1.id.uuidString : $0.createdAt < $1.createdAt
         }
-        guard !candidates.isEmpty else { pasteSequenceLastID = nil; return nil }
+        guard !candidates.isEmpty else {
+            pasteSequenceLastID = nil
+            return nil
+        }
         let next: Metadata
         if let lastID = pasteSequenceLastID, let index = candidates.firstIndex(where: { $0.id == lastID }) {
             next = candidates[(index + 1) % candidates.count]
@@ -793,10 +834,14 @@ actor ClipboardHistoryStore {
         let value = try selected.map { row in
             ClipboardPanelText.plainText(from: try loadPayload(row.id).representations, fallback: row.preview)
         }.joined(separator: separator)
-        guard let item = ClipboardItem.capture(
-            representations: [ClipboardRepresentation(type: NSPasteboard.PasteboardType.string.rawValue, data: Data(value.utf8))],
-            sourceApp: ClipboardSourceApp(bundleIdentifier: nil, name: nil), createdAt: now
-        ) else { return nil }
+        guard
+            let item = ClipboardItem.capture(
+                representations: [
+                    ClipboardRepresentation(type: NSPasteboard.PasteboardType.string.rawValue, data: Data(value.utf8))
+                ],
+                sourceApp: ClipboardSourceApp(bundleIdentifier: nil, name: nil), createdAt: now
+            )
+        else { return nil }
         let merged = try capture(item, now: now)
         removeItems(selected.map(\.id))
         try save()
@@ -805,14 +850,21 @@ actor ClipboardHistoryStore {
 
     func split(_ id: UUID, now: Date = Date()) throws -> [ClipboardItem] {
         try ensureLoaded()
-        guard let row = metadata.first(where: { $0.id == id }), [.plainText, .richText].contains(row.kind) else { return [] }
+        guard let row = metadata.first(where: { $0.id == id }), [.plainText, .richText].contains(row.kind) else {
+            return []
+        }
         let value = ClipboardPanelText.plainText(from: try loadPayload(row.id).representations, fallback: row.preview)
         let lines = value.components(separatedBy: .newlines).filter { !$0.isEmpty }
         return try lines.enumerated().compactMap { index, line in
-            guard let item = ClipboardItem.capture(
-                representations: [ClipboardRepresentation(type: NSPasteboard.PasteboardType.string.rawValue, data: Data(line.utf8))],
-                sourceApp: row.sourceApp, createdAt: now.addingTimeInterval(Double(index) / 1000)
-            ) else { return nil }
+            guard
+                let item = ClipboardItem.capture(
+                    representations: [
+                        ClipboardRepresentation(
+                            type: NSPasteboard.PasteboardType.string.rawValue, data: Data(line.utf8))
+                    ],
+                    sourceApp: row.sourceApp, createdAt: now.addingTimeInterval(Double(index) / 1000)
+                )
+            else { return nil }
             return try capture(item, now: now.addingTimeInterval(Double(index) / 1000))
         }
     }
@@ -820,10 +872,15 @@ actor ClipboardHistoryStore {
     func edit(_ id: UUID, representations: [ClipboardRepresentation]) throws -> ClipboardItem? {
         try ensureLoaded()
         guard let index = metadata.firstIndex(where: { $0.id == id }),
-              let replacement = ClipboardItem.capture(representations: representations, sourceApp: metadata[index].sourceApp) else { return nil }
+            let replacement = ClipboardItem.capture(
+                representations: representations, sourceApp: metadata[index].sourceApp)
+        else { return nil }
         let replacementSize = replacement.representations.reduce(0) { $0 + $1.data.count }
         guard replacementSize <= ClipboardHistorySettings.maximumItemSize(in: defaults),
-              ClipboardHistoryEngineSettings.maximumSize(for: replacement.kind, defaults: defaults).map({ replacementSize <= $0 }) ?? true else {
+            ClipboardHistoryEngineSettings.maximumSize(for: replacement.kind, defaults: defaults).map({
+                replacementSize <= $0
+            }) ?? true
+        else {
             throw ClipboardHistoryStoreCaptureError.itemTooLarge
         }
         metadata[index].contentHash = replacement.contentHash
@@ -836,7 +893,7 @@ actor ClipboardHistoryStore {
         payloadOCR.removeValue(forKey: id)
         payloadBarcodes.removeValue(forKey: id)
         dirtyPayloadIDs.insert(id)
-        try enforceRetention(now: Date())
+        enforceRetention(now: Date())
         try save()
         guard metadata.contains(where: { $0.id == id }) else { return nil }
         publishUpdated(id)
@@ -848,32 +905,43 @@ actor ClipboardHistoryStore {
         if richText {
             let attributed = NSAttributedString(string: text)
             let range = NSRange(location: 0, length: (text as NSString).length)
-            let data = (try? attributed.data(from: range, documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf])) ?? Data(text.utf8)
+            let data =
+                (try? attributed.data(
+                    from: range, documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf]))
+                ?? Data(text.utf8)
             representation = ClipboardRepresentation(type: "public.rtf", data: data)
         } else {
-            representation = ClipboardRepresentation(type: NSPasteboard.PasteboardType.string.rawValue, data: Data(text.utf8))
+            representation = ClipboardRepresentation(
+                type: NSPasteboard.PasteboardType.string.rawValue, data: Data(text.utf8))
         }
         return try edit(id, representations: [representation])
     }
 
     func appendCopyToPreviousText(_ text: String, separator: String = "\n") throws -> ClipboardItem? {
         try ensureLoaded()
-        guard let row = metadata.filter({ !$0.isFavorite && $0.kind == .plainText }).max(by: { $0.lastUsedAt < $1.lastUsedAt }) else { return nil }
-        let previous = ClipboardPanelText.plainText(from: try loadPayload(row.id).representations, fallback: row.preview)
+        guard
+            let row = metadata.filter({ !$0.isFavorite && $0.kind == .plainText }).max(by: {
+                $0.lastUsedAt < $1.lastUsedAt
+            })
+        else { return nil }
+        let previous = ClipboardPanelText.plainText(
+            from: try loadPayload(row.id).representations, fallback: row.preview)
         return try editText(row.id, text: previous + separator + text)
     }
 
     func indexImageText(_ id: UUID) async {
         guard (try? ensureLoaded()) != nil,
-              let row = metadata.first(where: { $0.id == id }), row.kind == .image,
-              !indexingImageIDs.contains(id),
-              row.recognizedText == nil,
-              let data = try? loadPayload(id).representations.first(where: { ["public.tiff", "public.png", "public.jpeg"].contains($0.type) })?.data else { return }
+            let row = metadata.first(where: { $0.id == id }), row.kind == .image,
+            !indexingImageIDs.contains(id),
+            row.recognizedText == nil,
+            let data = try? loadPayload(id).representations.first(where: {
+                ["public.tiff", "public.png", "public.jpeg"].contains($0.type)
+            })?.data
+        else { return }
         indexingImageIDs.insert(id)
         defer { indexingImageIDs.remove(id) }
         let result = await ClipboardImageAnalyzer.analyze(data)
-        guard metadata.first(where: { $0.id == id })?.contentHash == row.contentHash else { return }
-        guard let index = metadata.firstIndex(where: { $0.id == id }) else { return }
+        guard let index = metadataIndexByID[id], metadata[index].contentHash == row.contentHash else { return }
         payloadOCR[id] = result.recognizedText
         payloadBarcodes[id] = result.barcodePayloads
         metadata[index].recognizedText = result.recognizedText
@@ -929,77 +997,9 @@ actor ClipboardHistoryStore {
         )
     }
 
-    private func enforceRetention(now: Date) throws {
-        let maximumItemSize = ClipboardHistorySettings.maximumItemSize(in: defaults)
-        let oversized = metadata.filter { ($0.payloadSize ?? 0) > maximumItemSize }.map(\.id)
-        removeItems(oversized)
-        let keepFavorites = ClipboardHistorySettings.bool(ClipboardHistorySettings.Keys.keepFavoritesOnClear, in: defaults, defaultValue: true)
-        let keepTagged = ClipboardHistorySettings.bool(ClipboardHistorySettings.Keys.keepTaggedOnClear, in: defaults, defaultValue: true)
-        let expired = metadata.filter { row in
-            guard !row.isPinned,
-                  !(keepFavorites && row.isFavorite),
-                  !(keepTagged && !(row.tagIDs ?? []).isEmpty) else { return false }
-            let period = ClipboardHistoryEngineSettings.retentionPeriod(for: row.kind, defaults: defaults)
-            guard let days = period.dayCount else { return period == .never }
-            return (row.lastCopiedAt ?? row.lastUsedAt) < now.addingTimeInterval(-Double(days) * 86_400)
-        }.map(\.id)
-        removeItems(expired)
-        let unpinned = metadata.filter {
-            !$0.isPinned
-                && !(keepFavorites && $0.isFavorite)
-                && !(keepTagged && !($0.tagIDs ?? []).isEmpty)
-        }
-        let retentionCount = ClipboardHistorySettings.retentionCount(in: defaults)
-        if unpinned.count > retentionCount {
-            let excess = Set(unpinned.sorted { $0.lastUsedAt > $1.lastUsedAt }.dropFirst(retentionCount).map(\.id))
-            removeItems(Array(excess))
-        }
-        enforceSizeLimits()
-    }
-
-    private func enforceSizeLimits() {
-        var eligible: [Metadata]?
-        func evictionOrder() -> [Metadata] {
-            if let eligible { return eligible }
-            let ordered = metadata.filter { !$0.isPinned }.sorted {
-                let leftProtected = $0.isFavorite || !($0.tagIDs ?? []).isEmpty
-                let rightProtected = $1.isFavorite || !($1.tagIDs ?? []).isEmpty
-                if leftProtected != rightProtected { return !leftProtected }
-                return $0.lastUsedAt < $1.lastUsedAt
-            }
-            eligible = ordered
-            return ordered
-        }
-        // Decide both limits against one snapshot, then update the indexes once.
-        var evicted = Set<UUID>()
-        var total: Int64 = 0
-        var sizes: [ClipboardItemKind: Int] = [:]
-        for row in metadata {
-            let bytes = row.payloadSize ?? 0
-            total += Int64(bytes)
-            sizes[row.kind, default: 0] += bytes
-        }
-        for (kind, size) in sizes {
-            guard let limit = ClipboardHistoryEngineSettings.maximumSize(for: kind, defaults: defaults),
-                  size > limit else { continue }
-            var remaining = size
-            for row in evictionOrder() where row.kind == kind {
-                guard remaining > limit else { break }
-                evicted.insert(row.id)
-                remaining -= row.payloadSize ?? 0
-                total -= Int64(row.payloadSize ?? 0)
-            }
-        }
-
-        let totalLimit = ClipboardHistorySettings.maximumStorageSize(in: defaults)
-        if total > totalLimit {
-            for row in evictionOrder() {
-                guard total > totalLimit else { break }
-                if evicted.insert(row.id).inserted {
-                    total -= Int64(row.payloadSize ?? 0)
-                }
-            }
-        }
+    private func enforceRetention(now: Date) {
+        let policy = ClipboardRetentionPolicy(defaults: defaults)
+        let evicted = policy.evictions(in: metadata, now: now)
         removeItems(Array(evicted))
     }
 
@@ -1032,13 +1032,16 @@ actor ClipboardHistoryStore {
                 scheduleIndexWrite()
             }
             if FileManager.default.fileExists(atPath: sortIndexURL.path),
-               let savedOrders = try? JSONDecoder().decode([SortKey: [UUID]].self, from: encryption.open(Data(contentsOf: sortIndexURL))) {
+                let savedOrders = try? JSONDecoder().decode(
+                    [SortKey: [UUID]].self, from: encryption.open(Data(contentsOf: sortIndexURL)))
+            {
                 let itemIDs = Set(metadata.map(\.id))
                 if savedOrders.count == SortKey.allCases.count,
-                   SortKey.allCases.allSatisfy({ key in
-                       guard let ids = savedOrders[key] else { return false }
-                       return ids.count == metadata.count && Set(ids) == itemIDs
-                   }) {
+                    SortKey.allCases.allSatisfy({ key in
+                        guard let ids = savedOrders[key] else { return false }
+                        return ids.count == metadata.count && Set(ids) == itemIDs
+                    })
+                {
                     sortOrderIDs = savedOrders
                     rebuildMetadataIndex()
                     let indexesAreOrdered = SortKey.allCases.allSatisfy { key in
@@ -1052,7 +1055,8 @@ actor ClipboardHistoryStore {
             for row in metadata where row.kind == .plainText || row.kind == .richText {
                 guard let payload = try? loadPayload(row.id) else { continue }
                 guard let kind = ClipboardItem.migratedKind(from: row.kind, representations: payload.representations),
-                      let index = metadata.firstIndex(where: { $0.id == row.id }) else { continue }
+                    let index = metadata.firstIndex(where: { $0.id == row.id })
+                else { continue }
                 metadata[index].kind = kind
                 reclassified = true
             }
@@ -1061,7 +1065,7 @@ actor ClipboardHistoryStore {
                 try save()
             }
             let previousIDs = Set(metadata.map(\.id))
-            try enforceRetention(now: Date())
+            enforceRetention(now: Date())
             if Set(metadata.map(\.id)) != previousIDs { try save() }
         } catch {
             throw ClipboardHistoryError.corruptStore
@@ -1072,8 +1076,7 @@ actor ClipboardHistoryStore {
         guard !hasLoaded else { return }
         try load()
         hasLoaded = true
-        if sortOrderIDs.count == SortKey.allCases.count { rebuildMetadataIndex() }
-        else { rebuildSortIndexes() }
+        if sortOrderIDs.count == SortKey.allCases.count { rebuildMetadataIndex() } else { rebuildSortIndexes() }
     }
 
     private func save(deferCaches: Bool = false) throws {
@@ -1085,17 +1088,21 @@ actor ClipboardHistoryStore {
         let activeIDs = Set(metadata.map(\.id))
         for id in dirtyPayloadIDs {
             guard activeIDs.contains(id), let representations = payloads[id] else { continue }
-            let payload = try encoder.encode(Payload(
-                representations: representations,
-                thumbnailData: thumbnails[id],
-                recognizedText: payloadOCR[id],
-                barcodePayloads: payloadBarcodes[id]
-            ))
+            let payload = try encoder.encode(
+                Payload(
+                    representations: representations,
+                    thumbnailData: thumbnails[id],
+                    recognizedText: payloadOCR[id],
+                    barcodePayloads: payloadBarcodes[id]
+                ))
             let encrypted = try encryption.seal(payload)
-            try encrypted.write(to: directoryURL.appendingPathComponent("\(id.uuidString).blob.enc"), options: .atomic)
+            try encrypted.write(
+                to: directoryURL.appendingPathComponent("\(id.uuidString).blob.enc", isDirectory: false),
+                options: .atomic)
             if let thumbnailData = thumbnails[id] {
                 try encryption.seal(thumbnailData).write(
-                    to: directoryURL.appendingPathComponent("\(id.uuidString).thumb.enc"), options: .atomic
+                    to: directoryURL.appendingPathComponent("\(id.uuidString).thumb.enc", isDirectory: false),
+                    options: .atomic
                 )
             }
             payloads.removeValue(forKey: id)
@@ -1111,19 +1118,25 @@ actor ClipboardHistoryStore {
         dirtyPayloadIDs.removeAll()
         for id in pendingBlobDeletes {
             if !activeIDs.contains(id) {
-                for suffix in ["blob", "thumb"] {
-                    let url = directoryURL.appendingPathComponent("\(id.uuidString).\(suffix).enc")
-                    do { try FileManager.default.removeItem(at: url) }
-                    catch CocoaError.fileNoSuchFile { continue }
-                    catch {
-                        logger.error("Could not delete retired clipboard payload")
-                        throw error
-                    }
-                }
+                try deletePayloadFile(id, suffix: "blob")
+                try deletePayloadFile(id, suffix: "thumb")
             }
             pendingBlobDeletes.remove(id)
         }
         if deferCaches { scheduleIndexWrite() } else { writeCaches() }
+    }
+
+    /// A missing file is normal for optional thumbnails and retries. Never remove a directory recursively.
+    private func deletePayloadFile(_ id: UUID, suffix: String) throws {
+        let url = directoryURL.appendingPathComponent("\(id.uuidString).\(suffix).enc", isDirectory: false)
+        try url.withUnsafeFileSystemRepresentation { path in
+            guard let path else { throw POSIXError(.EINVAL) }
+            guard Darwin.unlink(path) != 0 else { return }
+            let code = errno
+            guard code != ENOENT else { return }
+            logger.error("Could not delete retired clipboard payload (errno \(code))")
+            throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
+        }
     }
 
     private func writeCaches() {
@@ -1166,7 +1179,7 @@ actor ClipboardHistoryStore {
                 recognizedText: payloadOCR[id], barcodePayloads: payloadBarcodes[id]
             )
         }
-        let url = directoryURL.appendingPathComponent("\(id.uuidString).blob.enc")
+        let url = directoryURL.appendingPathComponent("\(id.uuidString).blob.enc", isDirectory: false)
         guard FileManager.default.fileExists(atPath: url.path) else { throw ClipboardHistoryError.missingPayload }
         do {
             let decrypted = try encryption.open(Data(contentsOf: url))
@@ -1182,7 +1195,7 @@ actor ClipboardHistoryStore {
     }
 
     private func loadThumbnail(_ id: UUID) throws -> Data? {
-        let url = directoryURL.appendingPathComponent("\(id.uuidString).thumb.enc")
+        let url = directoryURL.appendingPathComponent("\(id.uuidString).thumb.enc", isDirectory: false)
         if FileManager.default.fileExists(atPath: url.path) {
             return try encryption.open(Data(contentsOf: url))
         }
@@ -1204,17 +1217,22 @@ actor ClipboardHistoryStore {
         let fullText: String
         if textKinds.contains(row.kind), let representations = try? loadPayload(row.id).representations {
             fullText = ClipboardPanelText.plainText(from: representations, fallback: row.preview)
-        } else { fullText = row.preview }
+        } else {
+            fullText = row.preview
+        }
         searchIndex.update(
             id: row.id,
             kind: row.kind,
-            fields: [fullText, row.title ?? "", row.sourceApp.name ?? "", row.sourceApp.bundleIdentifier ?? "",
-                     row.recognizedText ?? payloadOCR[row.id] ?? "", (row.barcodePayloads ?? payloadBarcodes[row.id] ?? []).joined(separator: " "),
-                     tagNames.joined(separator: " "), row.kind.rawValue]
+            fields: [
+                fullText, row.title ?? "", row.sourceApp.name ?? "", row.sourceApp.bundleIdentifier ?? "",
+                row.recognizedText ?? payloadOCR[row.id] ?? "",
+                (row.barcodePayloads ?? payloadBarcodes[row.id] ?? []).joined(separator: " "),
+                tagNames.joined(separator: " "), row.kind.rawValue,
+            ]
         )
     }
 }
 
-private extension String {
-    var nilIfEmpty: String? { isEmpty ? nil : self }
+extension String {
+    fileprivate var nilIfEmpty: String? { isEmpty ? nil : self }
 }

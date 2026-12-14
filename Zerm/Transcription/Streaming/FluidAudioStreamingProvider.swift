@@ -27,7 +27,7 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
     private var transcriptionTask: Task<Void, Never>?
     private var isTranscribing = false
     private var lastTranscribedSampleCount = 0
-    private let minNewSamples = 8000 // ~0.5s
+    private let minNewSamples = 8000  // ~0.5s
     // One failed preview pass is not a failed stream: the next pass covers the same audio, and the
     // committed text comes from its own pass. Only repeated failures end the live preview.
     private var consecutivePassFailures = 0
@@ -136,9 +136,10 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
         transcriptionTask = Task { [weak self] in
             while !Task.isCancelled {
                 do {
-                    try await Task.sleep(nanoseconds: UInt64(
-                        (self?.config.transcribeIntervalSeconds ?? 1.0) * 1_000_000_000
-                    ))
+                    try await Task.sleep(
+                        nanoseconds: UInt64(
+                            (self?.config.transcribeIntervalSeconds ?? 1.0) * 1_000_000_000
+                        ))
                 } catch {
                     break
                 }
@@ -171,15 +172,18 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
         }
 
         // Seek to the start of the first unconfirmed word so it isn't clipped.
-        let seekTime = agreementEngine.hypothesisStartTime > 0
+        let seekTime =
+            agreementEngine.hypothesisStartTime > 0
             ? agreementEngine.hypothesisStartTime
             : agreementEngine.confirmedEndTime
         let seekSample = max(0, Int(seekTime * sampleRate))
 
-        guard var audioSlice = withBufferLock({ () -> [Float]? in
-            guard seekSample < sampleCount else { return nil }
-            return Array(audioBuffer[seekSample..<sampleCount])
-        }) else { return }
+        guard
+            var audioSlice = withBufferLock({ () -> [Float]? in
+                guard seekSample < sampleCount else { return nil }
+                return Array(audioBuffer[seekSample..<sampleCount])
+            })
+        else { return }
 
         // Pad with 1s trailing silence for punctuation capture
         let maxSingleChunkSamples = 240_000
@@ -209,7 +213,8 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
             let words = WordAgreementEngine.mergeTokensToWords(tokenTimings, timeOffset: timeOffset)
             guard !words.isEmpty else { return }
 
-            let agreementResult = agreementEngine.processTranscriptionResult(words: words, resultConfidence: result.confidence)
+            let agreementResult = agreementEngine.processTranscriptionResult(
+                words: words, resultConfidence: result.confidence)
 
             // Confirmed words only stabilise the preview; the committed text comes from commit().
             if !agreementResult.fullText.isEmpty {
@@ -218,7 +223,9 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
         } catch {
             guard !Task.isCancelled else { return }
             consecutivePassFailures += 1
-            logger.error("Transcription pass failed (\(self.consecutivePassFailures, privacy: .public) in a row): \(error.localizedDescription, privacy: .public)")
+            logger.error(
+                "Transcription pass failed (\(self.consecutivePassFailures, privacy: .public) in a row): \(error.localizedDescription, privacy: .public)"
+            )
             if consecutivePassFailures >= maxConsecutivePassFailures {
                 eventsContinuation?.yield(.error(error))
             }

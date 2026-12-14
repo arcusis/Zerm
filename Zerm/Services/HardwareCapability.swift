@@ -173,10 +173,18 @@ enum HardwareCapability {
     static func fit(forEstimatedRAMGB needed: Double, physicalMemoryGB total: Double) -> ModelFit {
         let neededText = String(format: "%.1f", needed)
         if needed > total * 0.70 {
-            return .tooHeavy(reason: String(localized: "Needs ~\(neededText) GB of memory — more than this Mac (\(Int(total.rounded())) GB) can spare while macOS is running."))
+            return .tooHeavy(
+                reason: String(
+                    localized:
+                        "Needs ~\(neededText) GB of memory — more than this Mac (\(Int(total.rounded())) GB) can spare while macOS is running."
+                ))
         }
         if needed > total * 0.45 {
-            return .heavy(reason: String(localized: "Needs ~\(neededText) GB of memory — will run, but expect slowdowns on this Mac (\(Int(total.rounded())) GB)."))
+            return .heavy(
+                reason: String(
+                    localized:
+                        "Needs ~\(neededText) GB of memory — will run, but expect slowdowns on this Mac (\(Int(total.rounded())) GB)."
+                ))
         }
         return .good
     }
@@ -191,7 +199,8 @@ enum HardwareCapability {
 
     static func canRun(_ model: any LocalTranscriptionModel, on profile: Profile) -> Bool {
         if let fluidAudioModel = model as? FluidAudioModel,
-           !FluidAudioModelManager.isModelAvailable(fluidAudioModel.name) {
+            !FluidAudioModelManager.isModelAvailable(fluidAudioModel.name)
+        {
             return false
         }
         switch model.runtime {
@@ -221,12 +230,14 @@ enum HardwareCapability {
         among models: [any TranscriptionModel],
         profile: Profile = .current
     ) -> (any LocalTranscriptionModel)? {
-        let runnable = models
+        let runnable =
+            models
             .compactMap { $0 as? any LocalTranscriptionModel }
             .filter { model in
                 // Keep unrated releases selectable without making them automatic recommendations.
                 guard model.accuracy > 0, canRun(model, on: profile) else { return false }
-                if case .good = fit(forEstimatedRAMGB: model.estimatedRAMGB, physicalMemoryGB: profile.physicalMemoryGB) {
+                if case .good = fit(forEstimatedRAMGB: model.estimatedRAMGB, physicalMemoryGB: profile.physicalMemoryGB)
+                {
                     return true
                 }
                 return false

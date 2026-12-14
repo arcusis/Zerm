@@ -1,11 +1,11 @@
 import Foundation
-#if canImport(whisper)
-import whisper
-#else
-#error("Unable to import whisper module. Please check your project configuration.")
-#endif
 import os
 
+#if canImport(whisper)
+    import whisper
+#else
+    #error("Unable to import whisper module. Please check your project configuration.")
+#endif
 
 // Meet Whisper C++ constraint: Don't access from more than one thread at a time.
 actor WhisperContext {
@@ -35,11 +35,11 @@ actor WhisperContext {
         languageCode: String
     ) -> Bool {
         guard let context = context else { return false }
-        
+
         // P-core-bound and thermal/Low-Power-aware — see HardwareCapability.
         let maxThreads = HardwareCapability.inferenceThreadCount
         var params = whisper_full_default_params(WHISPER_SAMPLING_GREEDY)
-        
+
         params.print_realtime = false
         params.print_progress = false
         params.print_timestamps = false
@@ -55,7 +55,7 @@ actor WhisperContext {
         params.temperature = 0.0
 
         whisper_reset_timings(context)
-        
+
         // Configure VAD if enabled by user and model is available
         let isVADEnabled = !forceDisableVAD && UserDefaults.standard.bool(forKey: "IsVADEnabled")
         let vadModelPath = isVADEnabled ? self.vadModelPath : nil
@@ -174,30 +174,30 @@ actor WhisperContext {
                 var params = whisper_context_default_params()
 
                 #if targetEnvironment(simulator)
-                params.use_gpu = false
-                if let ctx = whisper_init_from_file_with_params(path, params) {
-                    continuation.resume(returning: ctx)
-                    return
-                }
+                    params.use_gpu = false
+                    if let ctx = whisper_init_from_file_with_params(path, params) {
+                        continuation.resume(returning: ctx)
+                        return
+                    }
                 #else
-                // Try with flash attention first (better Metal throughput for fp16/fp32).
-                // Falls back without it for quantized models (q5_0, q8_0) which are
-                // incompatible with the flash attention Metal kernels.
-                params.flash_attn = true
-                logger.info("Loading model with flash attention: \(path, privacy: .public)")
-                if let ctx = whisper_init_from_file_with_params(path, params) {
-                    logger.info("Model loaded with flash attention")
-                    continuation.resume(returning: ctx)
-                    return
-                }
+                    // Try with flash attention first (better Metal throughput for fp16/fp32).
+                    // Falls back without it for quantized models (q5_0, q8_0) which are
+                    // incompatible with the flash attention Metal kernels.
+                    params.flash_attn = true
+                    logger.info("Loading model with flash attention: \(path, privacy: .public)")
+                    if let ctx = whisper_init_from_file_with_params(path, params) {
+                        logger.info("Model loaded with flash attention")
+                        continuation.resume(returning: ctx)
+                        return
+                    }
 
-                logger.warning("Flash attention failed — retrying without flash attention")
-                params.flash_attn = false
-                if let ctx = whisper_init_from_file_with_params(path, params) {
-                    logger.info("Model loaded without flash attention (quantized path)")
-                    continuation.resume(returning: ctx)
-                    return
-                }
+                    logger.warning("Flash attention failed — retrying without flash attention")
+                    params.flash_attn = false
+                    if let ctx = whisper_init_from_file_with_params(path, params) {
+                        logger.info("Model loaded without flash attention (quantized path)")
+                        continuation.resume(returning: ctx)
+                        return
+                    }
                 #endif
 
                 logger.error("❌ whisper_init_from_file_with_params returned nil for: \(path, privacy: .public)")
@@ -213,7 +213,7 @@ actor WhisperContext {
 
         return whisperContext
     }
-    
+
     private func setVADModelPath(_ path: String?) {
         self.vadModelPath = path
         if path != nil {

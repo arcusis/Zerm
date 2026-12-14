@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import Zerm
 
 /// The local speech catalog, its hardware recommendations, and the migration off retired models (#326).
@@ -17,40 +18,45 @@ struct LocalTranscriptionCatalogTests {
     // MARK: - Catalog metadata
 
     @Test func catalogIsExactlyTheCurrentLocalLineUp() {
-        #expect(Set(localModels.map(\.name)) == [
-            "apple-speech", "cohere-nano", "cohere-2", "phonon-2.5", "zipformer-he",
-            "parakeet-unified-en-0.6b",
-            "parakeet-tdt-ctc-110m",
-            "parakeet-tdt-0.6b-v2",
-            "parakeet-tdt-0.6b-ultra",
-            "parakeet-tdt-0.6b-redux",
-            "parakeet-tdt-0.6b-v3",
-            "sherpa-moonshine-tiny-en",
-            "sherpa-moonshine-base-en",
-            "sherpa-zipformer-ru-vosk-int8",
-            "ggml-tiny", "ggml-tiny.en", "ggml-base", "ggml-base.en",
-            "ggml-small", "ggml-small.en", "ggml-medium", "ggml-medium.en",
-            "ggml-large-v2", "ggml-large-v2-q5_0", "ggml-large-v2-q8_0",
-            "ggml-large-v3", "ggml-large-v3-q5_0",
-            "ggml-large-v3-turbo",
-            "ggml-large-v3-turbo-q5_0",
-            "ggml-large-v3-turbo-q8_0",
-            "ggml-medium-q5_0", "ggml-medium-q8_0",
-            "ggml-medium.en-q5_0", "ggml-medium.en-q8_0",
-            "ggml-tiny-q8_0", "ggml-tiny.en-q8_0",
-            "ggml-base-q8_0", "ggml-base.en-q8_0",
-            "ggml-small-q8_0", "ggml-small.en-q8_0",
-            "ggml-distil-large-v3",
-            "ivrit-large-v3-turbo",
-            "ivrit-large-v3"
-        ])
+        #expect(
+            Set(localModels.map(\.name)) == [
+                "apple-speech", "cohere-nano", "cohere-2", "phonon-2.5", "zipformer-he",
+                "parakeet-unified-en-0.6b",
+                "parakeet-tdt-ctc-110m",
+                "parakeet-tdt-0.6b-v2",
+                "parakeet-tdt-0.6b-ultra",
+                "parakeet-tdt-0.6b-redux",
+                "parakeet-tdt-0.6b-v3",
+                "sherpa-moonshine-tiny-en",
+                "sherpa-moonshine-base-en",
+                "sherpa-zipformer-ru-vosk-int8",
+                "ggml-tiny", "ggml-tiny.en", "ggml-base", "ggml-base.en",
+                "ggml-small", "ggml-small.en", "ggml-medium", "ggml-medium.en",
+                "ggml-large-v2", "ggml-large-v2-q5_0", "ggml-large-v2-q8_0",
+                "ggml-large-v3", "ggml-large-v3-q5_0",
+                "ggml-large-v3-turbo",
+                "ggml-large-v3-turbo-q5_0",
+                "ggml-large-v3-turbo-q8_0",
+                "ggml-medium-q5_0", "ggml-medium-q8_0",
+                "ggml-medium.en-q5_0", "ggml-medium.en-q8_0",
+                "ggml-tiny-q8_0", "ggml-tiny.en-q8_0",
+                "ggml-base-q8_0", "ggml-base.en-q8_0",
+                "ggml-small-q8_0", "ggml-small.en-q8_0",
+                "ggml-distil-large-v3",
+                "ivrit-large-v3-turbo",
+                "ivrit-large-v3",
+            ])
     }
 
     @Test func everyLocalModelHasCompleteMetadata() {
         for model in localModels {
             #expect(model.estimatedRAMGB > 0, "\(model.name)")
-            #expect((0...1).contains(model.accuracy) && (model.accuracy > 0 || SpeechModelPackage.packages[model.name] != nil), "\(model.name)")
-            #expect((0...1).contains(model.speed) && (model.speed > 0 || SpeechModelPackage.packages[model.name] != nil), "\(model.name)")
+            #expect(
+                (0...1).contains(model.accuracy)
+                    && (model.accuracy > 0 || SpeechModelPackage.packages[model.name] != nil), "\(model.name)")
+            #expect(
+                (0...1).contains(model.speed) && (model.speed > 0 || SpeechModelPackage.packages[model.name] != nil),
+                "\(model.name)")
             #expect(!model.supportedLanguages.isEmpty, "\(model.name)")
             #expect(!model.displayName.isEmpty && !model.description.isEmpty, "\(model.name)")
             let provenance = model.provenance
@@ -107,7 +113,10 @@ struct LocalTranscriptionCatalogTests {
             let sha = ModelIntegrity.whisperSHA256[model.name]
             #expect(sha?.count == 64, "\(model.name) has no SHA-256 pin")
             #expect(model.source.commit.count == 40, "\(model.name)")
-            #expect(model.downloadURL == "https://huggingface.co/\(model.source.repository)/resolve/\(model.source.commit)/\(model.source.fileName)")
+            #expect(
+                model.downloadURL
+                    == "https://huggingface.co/\(model.source.repository)/resolve/\(model.source.commit)/\(model.source.fileName)"
+            )
             #expect(model.provenance?.checksumSHA256 == sha, "\(model.name) provenance checksum")
         }
         #expect(ModelIntegrity.ivritLargeV3Turbo.repository == "ivrit-ai/whisper-large-v3-turbo-ggml")
@@ -115,7 +124,10 @@ struct LocalTranscriptionCatalogTests {
     }
 
     @Test func localProvenanceLinksUseOfficialHostsAndNewModelsHaveChecksums() throws {
-        let allowedHosts: Set<String> = ["huggingface.co", "github.com", "developer.apple.com", "opensource.org", "www.apache.org", "creativecommons.org", "www.apple.com"]
+        let allowedHosts: Set<String> = [
+            "huggingface.co", "github.com", "developer.apple.com", "opensource.org", "www.apache.org",
+            "creativecommons.org", "www.apple.com",
+        ]
         for model in localModels {
             let provenance = try #require(model.provenance, "\(model.name)")
             #expect(allowedHosts.contains(provenance.sourceURL.host ?? ""), "\(model.name) source host")
@@ -131,7 +143,9 @@ struct LocalTranscriptionCatalogTests {
             let fileHashes = try #require(ModelIntegrity.fluidAudioLFSFileSHA256[name], "\(name) component hashes")
             #expect(fileHashes.count == (name.hasSuffix("-v2") ? 10 : 12), "\(name) LFS file count")
             #expect(fileHashes.values.allSatisfy { $0.count == 64 }, "\(name) component SHA-256")
-            #expect(fileHashes["Encoder.mlmodelc/weights/weight.bin"] == ModelIntegrity.fluidAudioSHA256[name], "\(name) primary encoder pin")
+            #expect(
+                fileHashes["Encoder.mlmodelc/weights/weight.bin"] == ModelIntegrity.fluidAudioSHA256[name],
+                "\(name) primary encoder pin")
         }
         #expect(try model(named: "ggml-distil-large-v3").provenance?.checksumSHA256?.count == 64)
     }
@@ -163,7 +177,8 @@ struct LocalTranscriptionCatalogTests {
 
     @Test func fluidAudioModelsResolveToAnEngine() {
         for model in localModels.compactMap({ $0 as? FluidAudioModel }) {
-            let known = FluidAudioModelManager.modelVersionMap[model.name] != nil
+            let known =
+                FluidAudioModelManager.modelVersionMap[model.name] != nil
                 || model.name == FluidAudioModelManager.unifiedModelName || model.name.hasPrefix("cohere-")
             #expect(known, "\(model.name) has no FluidAudio engine")
         }
@@ -186,7 +201,9 @@ struct LocalTranscriptionCatalogTests {
                 try Data("program {}".utf8).write(to: bundle.appendingPathComponent("model.mil"))
             } else {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                #expect(FileManager.default.createFile(atPath: folder.appendingPathComponent(file).path, contents: Data("{}".utf8)))
+                #expect(
+                    FileManager.default.createFile(
+                        atPath: folder.appendingPathComponent(file).path, contents: Data("{}".utf8)))
             }
         }
         return folder
@@ -197,7 +214,8 @@ struct LocalTranscriptionCatalogTests {
 
     /// Exactly what a pre-2.8.6 (FluidAudio before 0.15.7) V3 download left on disk.
     private let preUpdateV3Files = [
-        "Preprocessor.mlmodelc", "Encoder.mlmodelc", "Decoder.mlmodelc", "JointDecision.mlmodelc", "parakeet_vocab.json"
+        "Preprocessor.mlmodelc", "Encoder.mlmodelc", "Decoder.mlmodelc", "JointDecision.mlmodelc",
+        "parakeet_vocab.json",
     ]
 
     @Test func preUpdateParakeetV3CacheStillCountsAsInstalled() throws {
@@ -232,7 +250,8 @@ struct LocalTranscriptionCatalogTests {
         )
         #expect(FluidAudioModelManager.cacheState(forModelNamed: v3, in: noEncoder) == .missing)
 
-        let noVocabulary = try parakeetCache(folderName: v3Folder, files: preUpdateV3Files.filter { $0 != "parakeet_vocab.json" })
+        let noVocabulary = try parakeetCache(
+            folderName: v3Folder, files: preUpdateV3Files.filter { $0 != "parakeet_vocab.json" })
         #expect(FluidAudioModelManager.cacheState(forModelNamed: v3, in: noVocabulary) == .missing)
     }
 
@@ -242,11 +261,13 @@ struct LocalTranscriptionCatalogTests {
         let full110M = ["Preprocessor.mlmodelc", "Decoder.mlmodelc", "JointDecision.mlmodelc", "parakeet_vocab.json"]
         let complete = try parakeetCache(folderName: tdtCtcFolder, files: full110M)
         #expect(FluidAudioModelManager.cacheState(forModelNamed: "parakeet-tdt-ctc-110m", in: complete) == .complete)
-        let partial = try parakeetCache(folderName: tdtCtcFolder, files: full110M.filter { $0 != "JointDecision.mlmodelc" })
+        let partial = try parakeetCache(
+            folderName: tdtCtcFolder, files: full110M.filter { $0 != "JointDecision.mlmodelc" })
         #expect(FluidAudioModelManager.cacheState(forModelNamed: "parakeet-tdt-ctc-110m", in: partial) == .missing)
 
         let unified = FluidAudioModelManager.unifiedModelName
-        let unifiedComplete = try parakeetCache(folderName: "parakeet-unified-en-0.6b", files: FluidAudioModelManager.unifiedRequiredFiles)
+        let unifiedComplete = try parakeetCache(
+            folderName: "parakeet-unified-en-0.6b", files: FluidAudioModelManager.unifiedRequiredFiles)
         #expect(FluidAudioModelManager.cacheState(forModelNamed: unified, in: unifiedComplete) == .complete)
         let unifiedPartial = try parakeetCache(
             folderName: "parakeet-unified-en-0.6b",
@@ -258,7 +279,8 @@ struct LocalTranscriptionCatalogTests {
     @Test func updateDownloadErrorSaysWhatIsNeeded() {
         let message = FluidAudioModelError.updateDownloadRequired.errorDescription ?? ""
         #expect(message.contains("one-time update download"))
-        #expect(TranscriptionPipeline.describeTranscriptionFailure(FluidAudioModelError.updateDownloadRequired) == message)
+        #expect(
+            TranscriptionPipeline.describeTranscriptionFailure(FluidAudioModelError.updateDownloadRequired) == message)
     }
 
     // MARK: - Hebrew fine-tunes force Hebrew
@@ -306,48 +328,52 @@ struct LocalTranscriptionCatalogTests {
     private func picks(_ profile: Profile) -> [HardwareCapability.RecommendationNeed: String] {
         var result: [HardwareCapability.RecommendationNeed: String] = [:]
         for need in HardwareCapability.RecommendationNeed.allCases {
-            result[need] = HardwareCapability.recommendedLocalModel(
-                for: need,
-                among: TranscriptionModelRegistry.models,
-                profile: profile
-            )?.name
+            result[need] =
+                HardwareCapability.recommendedLocalModel(
+                    for: need,
+                    among: TranscriptionModelRegistry.models,
+                    profile: profile
+                )?.name
         }
         return result
     }
 
     @Test func intel16GBGetsOnlyWhisperCpp() {
         let result = picks(Profile(isAppleSilicon: false, physicalMemoryGB: 16, hasAppleSpeech: true))
-        #expect(result == [
-            .english: "ggml-base.en",
-            .multilingual: "ggml-base",
-            .hebrew: "ivrit-large-v3-turbo"
-        ])
+        #expect(
+            result == [
+                .english: "ggml-base.en",
+                .multilingual: "ggml-base",
+                .hebrew: "ivrit-large-v3-turbo",
+            ])
     }
 
     @Test func appleSilicon8GBStaysLight() {
         let result = picks(Profile(isAppleSilicon: true, physicalMemoryGB: 8, hasAppleSpeech: false))
-        #expect(result == [
-            .english: "parakeet-tdt-ctc-110m",
-            .multilingual: "parakeet-tdt-0.6b-redux",
-            .hebrew: "ivrit-large-v3-turbo"
-        ])
+        #expect(
+            result == [
+                .english: "parakeet-tdt-ctc-110m",
+                .multilingual: "parakeet-tdt-0.6b-redux",
+                .hebrew: "ivrit-large-v3-turbo",
+            ])
     }
 
     /// Redux's smaller memory footprint wins for multilingual use on 8 GB Macs, including macOS 26.
     @Test func appleSilicon8GBOnMacOS26CanRecommendReduxForManyLanguages() {
         let result = picks(Profile(isAppleSilicon: true, physicalMemoryGB: 8, hasAppleSpeech: true))
-        #expect(result == [
-            .english: "parakeet-tdt-ctc-110m",
-            .multilingual: "parakeet-tdt-0.6b-redux",
-            .hebrew: "ivrit-large-v3-turbo"
-        ])
+        #expect(
+            result == [
+                .english: "parakeet-tdt-ctc-110m",
+                .multilingual: "parakeet-tdt-0.6b-redux",
+                .hebrew: "ivrit-large-v3-turbo",
+            ])
     }
 
     @Test func appleSilicon16GB() {
         let expected: [HardwareCapability.RecommendationNeed: String] = [
             .english: "parakeet-unified-en-0.6b",
             .multilingual: "ggml-large-v3-turbo",
-            .hebrew: "ivrit-large-v3-turbo"
+            .hebrew: "ivrit-large-v3-turbo",
         ]
         #expect(picks(Profile(isAppleSilicon: true, physicalMemoryGB: 16, hasAppleSpeech: false)) == expected)
         #expect(picks(Profile(isAppleSilicon: true, physicalMemoryGB: 16, hasAppleSpeech: true)) == expected)
@@ -357,7 +383,7 @@ struct LocalTranscriptionCatalogTests {
         let expected: [HardwareCapability.RecommendationNeed: String] = [
             .english: "parakeet-unified-en-0.6b",
             .multilingual: "ggml-large-v3-turbo",
-            .hebrew: "ivrit-large-v3"
+            .hebrew: "ivrit-large-v3",
         ]
         #expect(picks(Profile(isAppleSilicon: true, physicalMemoryGB: 24, hasAppleSpeech: true)) == expected)
         #expect(picks(Profile(isAppleSilicon: true, physicalMemoryGB: 64, hasAppleSpeech: true)) == expected)
@@ -369,15 +395,20 @@ struct LocalTranscriptionCatalogTests {
             Profile(isAppleSilicon: false, physicalMemoryGB: 8, hasAppleSpeech: false),
             Profile(isAppleSilicon: true, physicalMemoryGB: 8, hasAppleSpeech: true),
             Profile(isAppleSilicon: true, physicalMemoryGB: 16, hasAppleSpeech: false),
-            Profile(isAppleSilicon: true, physicalMemoryGB: 96, hasAppleSpeech: true)
+            Profile(isAppleSilicon: true, physicalMemoryGB: 96, hasAppleSpeech: true),
         ]
         for profile in profiles {
             for need in HardwareCapability.RecommendationNeed.allCases {
-                guard let pick = HardwareCapability.recommendedLocalModel(for: need, among: TranscriptionModelRegistry.models, profile: profile) else {
+                guard
+                    let pick = HardwareCapability.recommendedLocalModel(
+                        for: need, among: TranscriptionModelRegistry.models, profile: profile)
+                else {
                     continue
                 }
                 #expect(HardwareCapability.canRun(pick, on: profile), "\(pick.name) on \(profile)")
-                if case .good = HardwareCapability.fit(forEstimatedRAMGB: pick.estimatedRAMGB, physicalMemoryGB: profile.physicalMemoryGB) {
+                if case .good = HardwareCapability.fit(
+                    forEstimatedRAMGB: pick.estimatedRAMGB, physicalMemoryGB: profile.physicalMemoryGB)
+                {
                 } else {
                     Issue.record("\(pick.name) does not fit \(profile)")
                 }
@@ -390,7 +421,7 @@ struct LocalTranscriptionCatalogTests {
     @Test func restoredCatalogModelsAreNotRetiredOrDeleted() throws {
         let restored = [
             "ggml-tiny", "ggml-tiny.en", "ggml-base", "ggml-base.en", "ggml-small", "ggml-small.en",
-            "parakeet-tdt-0.6b-v2"
+            "parakeet-tdt-0.6b-v2",
         ]
         #expect(RetiredLocalTranscriptionModelMigration.retiredModelNames.isEmpty)
         for name in restored {

@@ -1,7 +1,7 @@
-import Foundation
 import AppKit
-import Vision
+import Foundation
 import ScreenCaptureKit
+import Vision
 
 @MainActor
 class ScreenCaptureService: ObservableObject {
@@ -13,19 +13,16 @@ class ScreenCaptureService: ObservableObject {
         let frontmostPID = NSWorkspace.shared.frontmostApplication?.processIdentifier
 
         if let frontmostPID,
-           let window = content.windows.first(where: {
-               $0.owningApplication?.processID == frontmostPID &&
-               $0.owningApplication?.processID != currentPID &&
-               $0.windowLayer == 0 &&
-               $0.isOnScreen
-           }) {
+            let window = content.windows.first(where: {
+                $0.owningApplication?.processID == frontmostPID && $0.owningApplication?.processID != currentPID
+                    && $0.windowLayer == 0 && $0.isOnScreen
+            })
+        {
             return window
         }
 
         return content.windows.first {
-            $0.owningApplication?.processID != currentPID &&
-            $0.windowLayer == 0 &&
-            $0.isOnScreen
+            $0.owningApplication?.processID != currentPID && $0.windowLayer == 0 && $0.isOnScreen
         }
     }
 
@@ -51,14 +48,15 @@ class ScreenCaptureService: ObservableObject {
             configuration.width = Int(window.frame.width) * 2
             configuration.height = Int(window.frame.height) * 2
 
-            let cgImage = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration)
+            let cgImage = try await SCScreenshotManager.captureImage(
+                contentFilter: filter, configuration: configuration)
             let nsImage = NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width, height: cgImage.height))
 
             var contextText = """
-            Active Window: \(title)
-            Application: \(appName)
+                Active Window: \(title)
+                Application: \(appName)
 
-            """
+                """
 
             let extractedText = await extractText(from: nsImage)
             if let extractedText, !extractedText.isEmpty {
@@ -93,7 +91,8 @@ class ScreenCaptureService: ObservableObject {
                 guard let observations = request.results else {
                     return .success(nil)
                 }
-                let text = observations
+                let text =
+                    observations
                     .compactMap { $0.topCandidates(1).first?.string }
                     .joined(separator: "\n")
                 return .success(text.isEmpty ? nil : text)

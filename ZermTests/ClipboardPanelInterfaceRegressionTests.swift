@@ -16,11 +16,17 @@ struct ClipboardPanelInterfaceRegressionTests {
             defaults.removePersistentDomain(forName: suite)
             try? FileManager.default.removeItem(at: directory)
         }
-        let store = try ClipboardHistoryStore(directoryURL: directory, keyData: Data(repeating: 9, count: 32), defaults: defaults)
-        let item = try #require(ClipboardItem.capture(
-            representations: [ClipboardRepresentation(type: NSPasteboard.PasteboardType.string.rawValue, data: Data(String(repeating: "Readable selection ", count: 16).utf8))],
-            sourceApp: ClipboardSourceApp(bundleIdentifier: "com.example.editor", name: "Example Editor")
-        ))
+        let store = try ClipboardHistoryStore(
+            directoryURL: directory, keyData: Data(repeating: 9, count: 32), defaults: defaults)
+        let item = try #require(
+            ClipboardItem.capture(
+                representations: [
+                    ClipboardRepresentation(
+                        type: NSPasteboard.PasteboardType.string.rawValue,
+                        data: Data(String(repeating: "Readable selection ", count: 16).utf8))
+                ],
+                sourceApp: ClipboardSourceApp(bundleIdentifier: "com.example.editor", name: "Example Editor")
+            ))
         let minimum = ClipboardHistoryPanel.minimumContentSize
 
         for collapsed in [false, true] {
@@ -32,8 +38,12 @@ struct ClipboardPanelInterfaceRegressionTests {
                 model.select(item)
                 let host = NSHostingController(rootView: ClipboardHistoryPanelView(model: model))
                 let fitting = host.sizeThatFits(in: minimum)
-                #expect(fitting.width <= minimum.width, "collapsed \(collapsed), preview \(previewVisible): needs \(fitting.width) pt")
-                #expect(fitting.height <= minimum.height, "collapsed \(collapsed), preview \(previewVisible): needs \(fitting.height) pt tall")
+                #expect(
+                    fitting.width <= minimum.width,
+                    "collapsed \(collapsed), preview \(previewVisible): needs \(fitting.width) pt")
+                #expect(
+                    fitting.height <= minimum.height,
+                    "collapsed \(collapsed), preview \(previewVisible): needs \(fitting.height) pt tall")
                 try render(host.view, at: minimum)
             }
         }
@@ -48,9 +58,11 @@ struct ClipboardPanelInterfaceRegressionTests {
             defaults.removePersistentDomain(forName: suite)
             try? FileManager.default.removeItem(at: directory)
         }
-        let store = try ClipboardHistoryStore(directoryURL: directory, keyData: Data(repeating: 4, count: 32), defaults: defaults)
+        let store = try ClipboardHistoryStore(
+            directoryURL: directory, keyData: Data(repeating: 4, count: 32), defaults: defaults)
         let model = ClipboardHistoryPanelModel(store: store, defaults: defaults)
-        model.registry.register(ClipboardPanelCommand(id: "test.copy", title: "Copy", shortcut: "⌘C", perform: { _ in }))
+        model.registry.register(
+            ClipboardPanelCommand(id: "test.copy", title: "Copy", shortcut: "⌘C", perform: { _ in }))
         model.registry.register(ClipboardPanelCommand(id: "test.delete", title: "Delete", perform: { _ in }))
         model.isCommandPaletteVisible = true
         model.commandSelectionID = "test.delete"

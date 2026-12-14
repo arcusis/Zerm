@@ -1,4 +1,5 @@
 import Testing
+
 @testable import Zerm
 
 struct SettingsPaneRegistryTests {
@@ -7,17 +8,18 @@ struct SettingsPaneRegistryTests {
         let identifiers = panes.map(\.accessibilityIdentifier)
         let paneIdentifiers = panes.map(\.paneAccessibilityIdentifier)
 
-        #expect(panes.map(\.rawValue) == [
-            "general",
-            "shortcutsAutomation",
-            "audio",
-            "clipboardHistory",
-            "modelsProviders",
-            "permissionsPrivacy",
-            "storageBackup",
-            "advancedDiagnostics",
-            "diagnostics"
-        ])
+        #expect(
+            panes.map(\.rawValue) == [
+                "general",
+                "shortcutsAutomation",
+                "audio",
+                "clipboardHistory",
+                "modelsProviders",
+                "permissionsPrivacy",
+                "storageBackup",
+                "advancedDiagnostics",
+                "diagnostics",
+            ])
         #expect(Set(identifiers).count == panes.count)
         #expect(Set(paneIdentifiers).count == panes.count)
         #expect(identifiers.allSatisfy { $0.hasPrefix("settings-tab-") })

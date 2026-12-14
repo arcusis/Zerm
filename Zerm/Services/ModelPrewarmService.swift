@@ -1,6 +1,6 @@
+import AppKit
 import Foundation
 import os
-import AppKit
 
 @MainActor
 final class ModelPrewarmService: ObservableObject {

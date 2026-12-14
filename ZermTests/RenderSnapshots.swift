@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import SwiftUI
 import Testing
+
 @testable import Zerm
 
 /// Offscreen PNG renders are review artifacts, not correctness checks: they depend on the
@@ -24,7 +25,8 @@ enum RenderSnapshots {
         locale: Locale = Locale(identifier: "en")
     ) async throws {
         let isRightToLeft = locale.language.characterDirection == .rightToLeft
-        let root = view
+        let root =
+            view
             .environment(\.zermPrefersOpaqueControls, true)
             .environment(\.locale, locale)
             .environment(\.layoutDirection, isRightToLeft ? .rightToLeft : .leftToRight)
@@ -80,30 +82,43 @@ struct DesignSystemSnapshotTests {
         let suite = UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: suite))
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
-        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: directory) }
-        let store = try ClipboardHistoryStore(directoryURL: directory, keyData: Data(repeating: 9, count: 32), defaults: defaults)
-        let item = try #require(ClipboardItem.capture(
-            representations: [ClipboardRepresentation(type: NSPasteboard.PasteboardType.string.rawValue,
-                                                      data: Data("Review the dictation shortcuts before release.".utf8))],
-            sourceApp: ClipboardSourceApp(bundleIdentifier: "com.example.editor", name: "Example Editor")))
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let store = try ClipboardHistoryStore(
+            directoryURL: directory, keyData: Data(repeating: 9, count: 32), defaults: defaults)
+        let item = try #require(
+            ClipboardItem.capture(
+                representations: [
+                    ClipboardRepresentation(
+                        type: NSPasteboard.PasteboardType.string.rawValue,
+                        data: Data("Review the dictation shortcuts before release.".utf8))
+                ],
+                sourceApp: ClipboardSourceApp(bundleIdentifier: "com.example.editor", name: "Example Editor")))
         let model = ClipboardHistoryPanelModel(store: store, defaults: defaults, initialItems: [item])
         model.select(item)
         model.isSidebarCollapsed = false
         model.isPreviewVisible = true
-        try await RenderSnapshots.write(ClipboardHistoryPanelView(model: model), named: "clipboard-full",
-                                        size: NSSize(width: 930, height: 460), isDark: false)
+        try await RenderSnapshots.write(
+            ClipboardHistoryPanelView(model: model), named: "clipboard-full",
+            size: NSSize(width: 930, height: 460), isDark: false)
         model.isPreviewVisible = false
         model.isSidebarCollapsed = true
-        try await RenderSnapshots.write(ClipboardHistoryPanelView(model: model), named: "clipboard-compact",
-                                        size: ClipboardHistoryPanel.minimumContentSize, isDark: true, locale: Locale(identifier: "he"))
-        var code = PowerModeConfig(name: "Code", emoji: "⌘", appConfigs: [AppConfig(bundleIdentifier: "com.apple.dt.Xcode", appName: "Xcode")],
-                                   outputMode: .instantRefine, selectedAIProvider: "On-Device")
+        try await RenderSnapshots.write(
+            ClipboardHistoryPanelView(model: model), named: "clipboard-compact",
+            size: ClipboardHistoryPanel.minimumContentSize, isDark: true, locale: Locale(identifier: "he"))
+        var code = PowerModeConfig(
+            name: "Code", emoji: "⌘", appConfigs: [AppConfig(bundleIdentifier: "com.apple.dt.Xcode", appName: "Xcode")],
+            outputMode: .instantRefine, selectedAIProvider: "On-Device")
         code.tokenEfficiency = true
         code.contextAwareness = true
         code.selectedAIModel = "Qwen3.5 2B"
         code.autoSendKey = .commandEnter
         try await RenderSnapshots.write(
-            ConfigurationRow(config: .constant(code), isEditing: false, powerModeManager: .shared, onEditConfig: { _ in }).padding(),
+            ConfigurationRow(
+                config: .constant(code), isEditing: false, powerModeManager: .shared, onEditConfig: { _ in }
+            ).padding(),
             named: "power-edit", size: NSSize(width: 640, height: 180), isDark: false)
     }
 
@@ -114,12 +129,18 @@ struct DesignSystemSnapshotTests {
         let calendar = Calendar.current
         let buckets = try words.indices.map { i in
             let day = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 7 + i)))
-            return UsageBucket(start: day, totals: UsageTotals(sessions: 1, words: words[i],
-                recordedSeconds: Double(words[i] * 60) / Double(rates[i])))
+            return UsageBucket(
+                start: day,
+                totals: UsageTotals(
+                    sessions: 1, words: words[i],
+                    recordedSeconds: Double(words[i] * 60) / Double(rates[i])))
         }
         let charts = UsageTrendCharts(range: .week, series: UsageChartSeries(buckets: buckets, unit: .day))
-        try await RenderSnapshots.write(charts.padding(), named: "usage-dark", size: NSSize(width: 862, height: 540), isDark: true)
-        try await RenderSnapshots.write(charts.padding(), named: "usage-rtl", size: NSSize(width: 455, height: 540), isDark: false, locale: Locale(identifier: "he"))
+        try await RenderSnapshots.write(
+            charts.padding(), named: "usage-dark", size: NSSize(width: 862, height: 540), isDark: true)
+        try await RenderSnapshots.write(
+            charts.padding(), named: "usage-rtl", size: NSSize(width: 455, height: 540), isDark: false,
+            locale: Locale(identifier: "he"))
     }
 
     @Test(.enabled(if: RenderSnapshots.isEnabled))
@@ -182,8 +203,11 @@ private struct DesignGallery: View {
             HStack(spacing: 16) {
                 Button("Continue") {}
                     .zermProminentButton()
-                Button {} label: { Text("Get Started").frame(width: 160, height: 36) }
-                    .buttonStyle(ZermCapsuleButtonStyle())
+                Button {
+                } label: {
+                    Text("Get Started").frame(width: 160, height: 36)
+                }
+                .buttonStyle(ZermCapsuleButtonStyle())
                 StaticVisualizer(color: ZermBrand.mint)
                     .frame(width: 184, height: 40)
                     .recorderSurface(cornerRadius: 20)

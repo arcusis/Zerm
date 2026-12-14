@@ -67,14 +67,16 @@ struct PowerModeConfig: Codable, Identifiable, Equatable {
         case isAutoSendEnabled, selectedWhisperModel
     }
 
-    init(id: UUID = UUID(), name: String, emoji: String, appConfigs: [AppConfig]? = nil,
-         urlConfigs: [URLConfig]? = nil, selectedTranscriptionModelName: String? = nil,
-         selectedLanguage: String? = nil, outputMode: DictationOutputMode? = nil,
-         selectedPrompt: String? = nil, selectedAIProvider: String? = nil, selectedAIModel: String? = nil,
-         contextAwareness: Bool? = nil, isTextFormattingEnabled: Bool? = nil,
-         punctuationCleanupMode: PunctuationCleanupMode? = nil, lowercaseTranscription: Bool? = nil,
-         autoSendKey: AutoSendKey = .none, isEnabled: Bool = true, isDefault: Bool = false,
-         hotkeyShortcut: String? = nil) {
+    init(
+        id: UUID = UUID(), name: String, emoji: String, appConfigs: [AppConfig]? = nil,
+        urlConfigs: [URLConfig]? = nil, selectedTranscriptionModelName: String? = nil,
+        selectedLanguage: String? = nil, outputMode: DictationOutputMode? = nil,
+        selectedPrompt: String? = nil, selectedAIProvider: String? = nil, selectedAIModel: String? = nil,
+        contextAwareness: Bool? = nil, isTextFormattingEnabled: Bool? = nil,
+        punctuationCleanupMode: PunctuationCleanupMode? = nil, lowercaseTranscription: Bool? = nil,
+        autoSendKey: AutoSendKey = .none, isEnabled: Bool = true, isDefault: Bool = false,
+        hotkeyShortcut: String? = nil
+    ) {
         self.id = id
         self.name = name
         self.emoji = emoji
@@ -103,7 +105,8 @@ struct PowerModeConfig: Codable, Identifiable, Equatable {
         emoji = try container.decode(String.self, forKey: .emoji)
         appConfigs = try container.decodeIfPresent([AppConfig].self, forKey: .appConfigs)
         urlConfigs = try container.decodeIfPresent([URLConfig].self, forKey: .urlConfigs)
-        selectedTranscriptionModelName = try container.decodeIfPresent(String.self, forKey: .selectedTranscriptionModelName)
+        selectedTranscriptionModelName =
+            try container.decodeIfPresent(String.self, forKey: .selectedTranscriptionModelName)
             ?? container.decodeIfPresent(String.self, forKey: .selectedWhisperModel)
         selectedLanguage = try container.decodeIfPresent(String.self, forKey: .selectedLanguage)
         selectedPrompt = try container.decodeIfPresent(String.self, forKey: .selectedPrompt)
@@ -130,18 +133,23 @@ struct PowerModeConfig: Codable, Identifiable, Equatable {
         }
         if container.contains(.textFormatting) {
             isTextFormattingEnabled = try container.decodeIfPresent(Bool.self, forKey: .textFormatting)
-            punctuationCleanupMode = try container.decodeIfPresent(PunctuationCleanupMode.self, forKey: .punctuationCleanup)
+            punctuationCleanupMode = try container.decodeIfPresent(
+                PunctuationCleanupMode.self, forKey: .punctuationCleanup)
             lowercaseTranscription = try container.decodeIfPresent(Bool.self, forKey: .lowercase)
         } else {
-            isTextFormattingEnabled = try container.decodeIfPresent(Bool.self, forKey: .isTextFormattingEnabled) == true ? true : nil
-            let legacyPunctuation = try container.decodeIfPresent(PunctuationCleanupMode.self, forKey: .punctuationCleanupMode)
+            isTextFormattingEnabled =
+                try container.decodeIfPresent(Bool.self, forKey: .isTextFormattingEnabled) == true ? true : nil
+            let legacyPunctuation =
+                try container.decodeIfPresent(PunctuationCleanupMode.self, forKey: .punctuationCleanupMode)
                 ?? (container.decodeIfPresent(Bool.self, forKey: .removePunctuation) == true ? .removeAll : .keep)
             punctuationCleanupMode = legacyPunctuation == .keep ? nil : legacyPunctuation
-            lowercaseTranscription = try container.decodeIfPresent(Bool.self, forKey: .lowercaseTranscription) == true ? true : nil
+            lowercaseTranscription =
+                try container.decodeIfPresent(Bool.self, forKey: .lowercaseTranscription) == true ? true : nil
         }
 
         if let rawValue = try container.decodeIfPresent(String.self, forKey: .autoSendKey),
-           let newKey = AutoSendKey(rawValue: rawValue) {
+            let newKey = AutoSendKey(rawValue: rawValue)
+        {
             autoSendKey = newKey
         } else if let oldBool = try container.decodeIfPresent(Bool.self, forKey: .isAutoSendEnabled), oldBool {
             autoSendKey = .enter
@@ -216,14 +224,18 @@ struct URLConfig: Codable, Identifiable, Equatable {
     static func website(_ input: String) -> String? {
         let value = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard value.utf8.count <= 512, !value.contains(where: { $0.isWhitespace }),
-              !value.contains("\\") else { return nil }
+            !value.contains("\\")
+        else { return nil }
         let url = value.contains("://") ? value : "https://" + value
         guard let parts = URLComponents(string: url),
-              ["http", "https"].contains(parts.scheme?.lowercased()),
-              parts.user == nil, parts.password == nil, parts.query == nil, parts.fragment == nil,
-              let host = parts.url?.host()?.lowercased(), host.utf8.count <= 253,
-              host == "localhost" || host.wholeMatch(of: #/(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?/#) != nil,
-              parts.port.map({ (1...65535).contains($0) }) ?? true else { return nil }
+            ["http", "https"].contains(parts.scheme?.lowercased()),
+            parts.user == nil, parts.password == nil, parts.query == nil, parts.fragment == nil,
+            let host = parts.url?.host()?.lowercased(), host.utf8.count <= 253,
+            host == "localhost"
+                || host.wholeMatch(
+                    of: #/(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?/#) != nil,
+            parts.port.map({ (1...65535).contains($0) }) ?? true
+        else { return nil }
         let name = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
         guard name.contains(".") || name == "localhost" else { return nil }
         var path = parts.percentEncodedPath.lowercased()
@@ -251,7 +263,8 @@ class PowerModeManager: ObservableObject {
         if loadConfigurations() { seedZermDefaultsIfNeeded() }
 
         if let activeConfigIdString = defaults.string(forKey: activeConfigIdKey),
-           let activeConfigId = UUID(uuidString: activeConfigIdString) {
+            let activeConfigId = UUID(uuidString: activeConfigIdString)
+        {
             activeConfiguration = configurations.first { $0.id == activeConfigId }
         } else {
             activeConfiguration = nil
@@ -272,7 +285,8 @@ class PowerModeManager: ObservableObject {
             if let rows = (try? JSONSerialization.jsonObject(with: data)) as? [Any] {
                 configurations = rows.compactMap { row in
                     guard JSONSerialization.isValidJSONObject(row),
-                          let bytes = try? JSONSerialization.data(withJSONObject: row) else { return nil }
+                        let bytes = try? JSONSerialization.data(withJSONObject: row)
+                    else { return nil }
                     return try? decoder.decode(PowerModeConfig.self, from: bytes)
                 }
             }
@@ -280,7 +294,8 @@ class PowerModeManager: ObservableObject {
         // Preserve the original before a later explicit edit replaces the active list.
         let recovery = Self.configKey + ".recovery"
         if defaults.object(forKey: recovery) == nil { defaults.set(stored, forKey: recovery) }
-        logger.error("Power Mode decode failed. Kept original settings and loaded \(self.configurations.count) readable modes.")
+        logger.error(
+            "Power Mode decode failed. Kept original settings and loaded \(self.configurations.count) readable modes.")
         return false
     }
 
@@ -369,19 +384,20 @@ class PowerModeManager: ObservableObject {
         let page = url.prefix { $0 != "?" && $0 != "#" }
         let website = URLConfig.website(String(page))
         return configurations.first { config in
-            config.isEnabled && (config.urlConfigs ?? []).contains { trigger in
-                guard let pattern = URLConfig.website(trigger.url) else {
-                    // Preserve existing free-form patterns from the manual editor.
-                    let key = cleanURL(trigger.url)
-                    return !key.isEmpty && cleanURL(url).contains(key)
+            config.isEnabled
+                && (config.urlConfigs ?? []).contains { trigger in
+                    guard let pattern = URLConfig.website(trigger.url) else {
+                        // Preserve existing free-form patterns from the manual editor.
+                        let key = cleanURL(trigger.url)
+                        return !key.isEmpty && cleanURL(url).contains(key)
+                    }
+                    guard let website else { return false }
+                    let target = website.split(separator: "/", maxSplits: 1)
+                    let rule = pattern.split(separator: "/", maxSplits: 1)
+                    guard target[0] == rule[0] || target[0].hasSuffix("." + rule[0]) else { return false }
+                    return rule.count == 1
+                        || (target.count == 2 && (target[1] == rule[1] || target[1].hasPrefix(rule[1] + "/")))
                 }
-                guard let website else { return false }
-                let target = website.split(separator: "/", maxSplits: 1)
-                let rule = pattern.split(separator: "/", maxSplits: 1)
-                guard target[0] == rule[0] || target[0].hasSuffix("." + rule[0]) else { return false }
-                return rule.count == 1 || (target.count == 2 &&
-                    (target[1] == rule[1] || target[1].hasPrefix(rule[1] + "/")))
-            }
         }
     }
 

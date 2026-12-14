@@ -52,20 +52,22 @@ final class Transcription {
         return !enhancedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    init(text: String,
-         duration: TimeInterval,
-         enhancedText: String? = nil,
-         audioFileURL: String? = nil,
-         transcriptionModelName: String? = nil,
-         aiEnhancementModelName: String? = nil,
-         promptName: String? = nil,
-         transcriptionDuration: TimeInterval? = nil,
-         enhancementDuration: TimeInterval? = nil,
-         aiRequestSystemMessage: String? = nil,
-         aiRequestUserMessage: String? = nil,
-         powerModeName: String? = nil,
-         powerModeEmoji: String? = nil,
-         transcriptionStatus: TranscriptionStatus = .pending) {
+    init(
+        text: String,
+        duration: TimeInterval,
+        enhancedText: String? = nil,
+        audioFileURL: String? = nil,
+        transcriptionModelName: String? = nil,
+        aiEnhancementModelName: String? = nil,
+        promptName: String? = nil,
+        transcriptionDuration: TimeInterval? = nil,
+        enhancementDuration: TimeInterval? = nil,
+        aiRequestSystemMessage: String? = nil,
+        aiRequestUserMessage: String? = nil,
+        powerModeName: String? = nil,
+        powerModeEmoji: String? = nil,
+        transcriptionStatus: TranscriptionStatus = .pending
+    ) {
         self.id = UUID()
         self.text = text
         self.enhancedText = enhancedText

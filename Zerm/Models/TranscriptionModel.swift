@@ -58,7 +58,7 @@ protocol TranscriptionModel: Identifiable, Hashable {
     var displayName: String { get }
     var description: String { get }
     var provider: ModelProvider { get }
-    
+
     // Language capabilities
     var isMultilingualModel: Bool { get }
     var supportedLanguages: [String: String] { get }
@@ -168,7 +168,10 @@ struct NativeAppleModel: TranscriptionModel {
         return catalogLanguages.merging(["he": "Hebrew"]) { current, _ in current }
     }
 
-    init(name: String, displayName: String, description: String, isMultilingualModel: Bool, supportedLanguages: [String: String], provenance: ModelProvenance) {
+    init(
+        name: String, displayName: String, description: String, isMultilingualModel: Bool,
+        supportedLanguages: [String: String], provenance: ModelProvenance
+    ) {
         self.name = name
         self.displayName = displayName
         self.description = description
@@ -197,7 +200,11 @@ struct FluidAudioModel: TranscriptionModel {
     }
     let supportedLanguages: [String: String]
 
-    init(name: String, displayName: String, description: String, size: String, speed: Double, accuracy: Double, ramUsage: Double, supportsStreaming: Bool = false, minimumMacOSMajorVersion: Int? = nil, supportedLanguages: [String: String], provenance: ModelProvenance? = nil) {
+    init(
+        name: String, displayName: String, description: String, size: String, speed: Double, accuracy: Double,
+        ramUsage: Double, supportsStreaming: Bool = false, minimumMacOSMajorVersion: Int? = nil,
+        supportedLanguages: [String: String], provenance: ModelProvenance? = nil
+    ) {
         self.name = name
         self.displayName = displayName
         self.description = description
@@ -230,7 +237,12 @@ struct CloudModel: TranscriptionModel {
     /// The best current model of its provider.
     let isRecommended: Bool
 
-    init(id: UUID = UUID(), name: String, displayName: String, description: String, provider: ModelProvider, speed: Double, accuracy: Double, isMultilingual: Bool, supportsStreaming: Bool = false, supportedLanguages: [String: String], capabilities: TranscriptionCapabilities = [], isHebrewOptimized: Bool = false, isRecommended: Bool = false) {
+    init(
+        id: UUID = UUID(), name: String, displayName: String, description: String, provider: ModelProvider,
+        speed: Double, accuracy: Double, isMultilingual: Bool, supportsStreaming: Bool = false,
+        supportedLanguages: [String: String], capabilities: TranscriptionCapabilities = [],
+        isHebrewOptimized: Bool = false, isRecommended: Bool = false
+    ) {
         self.id = id
         self.name = name
         self.displayName = displayName
@@ -286,7 +298,11 @@ struct CustomCloudModel: TranscriptionModel, Codable {
         verificationStatus == .verified || verificationStatus == .legacy
     }
 
-    init(id: UUID = UUID(), name: String, displayName: String, description: String, apiEndpoint: String, modelName: String, isMultilingual: Bool = true, supportedLanguages: [String: String]? = nil, verificationStatus: VerificationStatus = .unverified, lastVerifiedAt: Date? = nil) {
+    init(
+        id: UUID = UUID(), name: String, displayName: String, description: String, apiEndpoint: String,
+        modelName: String, isMultilingual: Bool = true, supportedLanguages: [String: String]? = nil,
+        verificationStatus: VerificationStatus = .unverified, lastVerifiedAt: Date? = nil
+    ) {
         self.id = id
         self.name = name
         self.displayName = displayName
@@ -316,7 +332,8 @@ struct CustomCloudModel: TranscriptionModel, Codable {
         modelName = try container.decode(String.self, forKey: .modelName)
         isMultilingualModel = try container.decode(Bool.self, forKey: .isMultilingualModel)
         supportedLanguages = try container.decode([String: String].self, forKey: .supportedLanguages)
-        verificationStatus = try container.decodeIfPresent(VerificationStatus.self, forKey: .verificationStatus) ?? .legacy
+        verificationStatus =
+            try container.decodeIfPresent(VerificationStatus.self, forKey: .verificationStatus) ?? .legacy
         lastVerifiedAt = try container.decodeIfPresent(Date.self, forKey: .lastVerifiedAt)
 
         if let legacyApiKey = try container.decodeIfPresent(String.self, forKey: .apiKey), !legacyApiKey.isEmpty {
@@ -355,7 +372,11 @@ struct WhisperModel: TranscriptionModel {
     let source: ModelIntegrity.PinnedFile
     let provenance: ModelProvenance?
 
-    init(name: String, displayName: String, size: String, supportedLanguages: [String: String], description: String, speed: Double, accuracy: Double, ramUsage: Double, isHebrewOptimized: Bool = false, source: ModelIntegrity.PinnedFile? = nil, provenance: ModelProvenance? = nil) {
+    init(
+        name: String, displayName: String, size: String, supportedLanguages: [String: String], description: String,
+        speed: Double, accuracy: Double, ramUsage: Double, isHebrewOptimized: Bool = false,
+        source: ModelIntegrity.PinnedFile? = nil, provenance: ModelProvenance? = nil
+    ) {
         self.name = name
         self.displayName = displayName
         self.size = size
@@ -390,7 +411,7 @@ struct WhisperModel: TranscriptionModel {
     }
 }
 
-// User-imported local models 
+// User-imported local models
 struct ImportedWhisperModel: TranscriptionModel {
     let id = UUID()
     let name: String

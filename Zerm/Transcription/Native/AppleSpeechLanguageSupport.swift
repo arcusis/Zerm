@@ -1,7 +1,7 @@
 import Foundation
 
 #if canImport(Speech)
-import Speech
+    import Speech
 #endif
 
 /// Languages Apple Speech offers beyond its catalog list, discovered at runtime. Apple adds
@@ -14,8 +14,8 @@ enum AppleSpeechLanguageSupport {
     static func refresh() async -> Bool {
         guard #available(macOS 26, *) else { return false }
         #if canImport(Speech) && ENABLE_NATIVE_SPEECH_ANALYZER
-        let locales = await SpeechTranscriber.supportedLocales
-        supportsHebrew = locales.contains { $0.language.languageCode?.identifier == "he" }
+            let locales = await SpeechTranscriber.supportedLocales
+            supportsHebrew = locales.contains { $0.language.languageCode?.identifier == "he" }
         #endif
         return supportsHebrew
     }

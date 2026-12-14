@@ -30,7 +30,7 @@ enum RetiredLocalLLMMigration {
         "Qwen3-1.7B-Q4_K_M.gguf",
         "Qwen3-0.6B-Q4_K_M.gguf",
         "Qwen3-4B-Q4_K_M.gguf",
-        "gemma-4-E2B-it-Q4_K_M.gguf"
+        "gemma-4-E2B-it-Q4_K_M.gguf",
     ]
 
     /// `defaults` and `modelsDirectory` are injectable so tests never mark the real install as
@@ -48,21 +48,25 @@ enum RetiredLocalLLMMigration {
             }
         }
 
-        let modelsDirectory = modelsDirectory ?? AppStoragePaths.root
+        let modelsDirectory =
+            modelsDirectory
+            ?? AppStoragePaths.root
             .appendingPathComponent("LLMModels")
 
         var reclaimedBytes: Int64 = 0
         for fileName in retiredFileNames {
             let url = modelsDirectory.appendingPathComponent(fileName)
             guard FileManager.default.fileExists(atPath: url.path) else { continue }
-            let size = (try? FileManager.default.attributesOfItem(atPath: url.path))
+            let size =
+                (try? FileManager.default.attributesOfItem(atPath: url.path))
                 .flatMap { $0[.size] as? Int64 } ?? 0
             do {
                 try FileManager.default.removeItem(at: url)
                 reclaimedBytes += size
                 logger.notice("Removed retired on-device model \(fileName, privacy: .public)")
             } catch {
-                logger.error("Could not remove \(fileName, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                logger.error(
+                    "Could not remove \(fileName, privacy: .public): \(error.localizedDescription, privacy: .public)")
             }
         }
 

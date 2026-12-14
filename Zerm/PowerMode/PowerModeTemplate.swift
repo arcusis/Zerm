@@ -26,11 +26,13 @@ struct PowerModeTemplate: Identifiable {
     /// A Power Mode bound to `apps`, minus any app another mode already uses, since an app can
     /// only trigger one mode. Only prompt and text cleanup are set; model, language, and output
     /// mode keep following the global settings.
-    func makeConfiguration(apps: [SuggestedApp], excluding boundBundleIdentifiers: Set<String> = []) -> PowerModeConfig {
+    func makeConfiguration(apps: [SuggestedApp], excluding boundBundleIdentifiers: Set<String> = []) -> PowerModeConfig
+    {
         PowerModeConfig(
             name: name,
             emoji: emoji,
-            appConfigs: apps
+            appConfigs:
+                apps
                 .filter { !boundBundleIdentifiers.contains($0.bundleIdentifier) }
                 .map { AppConfig(bundleIdentifier: $0.bundleIdentifier, appName: $0.name) },
             selectedPrompt: selectedPrompt.uuidString,
@@ -48,7 +50,10 @@ struct PowerModeTemplate: Identifiable {
             id: "code",
             name: String(localized: "Code"),
             emoji: "⌘",
-            summary: String(localized: "Plain lines without a trailing period, ready for editors and terminals. With AI enhancement, cleans up dictated code and technical terms."),
+            summary: String(
+                localized:
+                    "Plain lines without a trailing period, ready for editors and terminals. With AI enhancement, cleans up dictated code and technical terms."
+            ),
             suggestedApps: [
                 SuggestedApp(bundleIdentifier: "com.apple.dt.Xcode", name: "Xcode"),
                 SuggestedApp(bundleIdentifier: "com.microsoft.VSCode", name: "Visual Studio Code"),
@@ -57,7 +62,7 @@ struct PowerModeTemplate: Identifiable {
                 SuggestedApp(bundleIdentifier: "com.apple.Terminal", name: "Terminal"),
                 SuggestedApp(bundleIdentifier: "com.googlecode.iterm2", name: "iTerm"),
                 SuggestedApp(bundleIdentifier: "com.mitchellh.ghostty", name: "Ghostty"),
-                SuggestedApp(bundleIdentifier: "dev.warp.Warp-Stable", name: "Warp")
+                SuggestedApp(bundleIdentifier: "dev.warp.Warp-Stable", name: "Warp"),
             ],
             selectedPrompt: PredefinedPrompts.codingPromptId,
             isTextFormattingEnabled: false,
@@ -67,7 +72,10 @@ struct PowerModeTemplate: Identifiable {
             id: "messages",
             name: String(localized: "Messages"),
             emoji: "💬",
-            summary: String(localized: "Casual one-line messages without a trailing period. With AI enhancement, keeps a relaxed chat tone."),
+            summary: String(
+                localized:
+                    "Casual one-line messages without a trailing period. With AI enhancement, keeps a relaxed chat tone."
+            ),
             suggestedApps: [
                 SuggestedApp(bundleIdentifier: "com.apple.MobileSMS", name: "Messages"),
                 SuggestedApp(bundleIdentifier: "com.tinyspeck.slackmacgap", name: "Slack"),
@@ -75,7 +83,7 @@ struct PowerModeTemplate: Identifiable {
                 SuggestedApp(bundleIdentifier: "ru.keepcoder.Telegram", name: "Telegram"),
                 SuggestedApp(bundleIdentifier: "com.hnc.Discord", name: "Discord"),
                 SuggestedApp(bundleIdentifier: "com.microsoft.teams2", name: "Microsoft Teams"),
-                SuggestedApp(bundleIdentifier: "org.whispersystems.signal-desktop", name: "Signal")
+                SuggestedApp(bundleIdentifier: "org.whispersystems.signal-desktop", name: "Signal"),
             ],
             selectedPrompt: PredefinedPrompts.chatPromptId,
             isTextFormattingEnabled: false,
@@ -85,7 +93,10 @@ struct PowerModeTemplate: Identifiable {
             id: "writing",
             name: String(localized: "Writing"),
             emoji: "✎",
-            summary: String(localized: "Full sentences and paragraphs for mail and documents. With AI enhancement, polishes grammar and flow."),
+            summary: String(
+                localized:
+                    "Full sentences and paragraphs for mail and documents. With AI enhancement, polishes grammar and flow."
+            ),
             suggestedApps: [
                 SuggestedApp(bundleIdentifier: "com.apple.mail", name: "Mail"),
                 SuggestedApp(bundleIdentifier: "com.microsoft.Outlook", name: "Microsoft Outlook"),
@@ -93,12 +104,12 @@ struct PowerModeTemplate: Identifiable {
                 SuggestedApp(bundleIdentifier: "com.apple.iWork.Pages", name: "Pages"),
                 SuggestedApp(bundleIdentifier: "com.microsoft.Word", name: "Microsoft Word"),
                 SuggestedApp(bundleIdentifier: "notion.id", name: "Notion"),
-                SuggestedApp(bundleIdentifier: "md.obsidian", name: "Obsidian")
+                SuggestedApp(bundleIdentifier: "md.obsidian", name: "Obsidian"),
             ],
             selectedPrompt: PredefinedPrompts.defaultPromptId,
             isTextFormattingEnabled: true,
             punctuationCleanupMode: .keep
-        )
+        ),
     ]
 }
 

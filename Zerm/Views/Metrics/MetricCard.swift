@@ -8,7 +8,7 @@ struct MetricCard: View {
     /// Already localized; shown as-is.
     let detail: String?
     let color: Color
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label {

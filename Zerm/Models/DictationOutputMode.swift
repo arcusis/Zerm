@@ -41,7 +41,10 @@ enum DictationOutputMode: String, Codable, CaseIterable, Identifiable {
         case .instant:
             return String(localized: "Paste immediately. No AI.")
         case .instantRefine:
-            return String(localized: "Paste immediately, then improve the text in place when the app allows a direct edit. Otherwise the raw text stays and the refinement is kept in History.")
+            return String(
+                localized:
+                    "Paste immediately, then improve the text in place when the app allows a direct edit. Otherwise the raw text stays and the refinement is kept in History."
+            )
         case .enhanced:
             return String(localized: "Wait for the AI, then paste once.")
         }
@@ -83,7 +86,8 @@ enum DictationOutputMode: String, Codable, CaseIterable, Identifiable {
 
     static func lastEnhancing(in defaults: UserDefaults = .standard) -> DictationOutputMode {
         guard let mode = DictationOutputMode(rawValue: defaults.string(forKey: lastEnhancingModeKey) ?? ""),
-              mode.usesEnhancement else {
+            mode.usesEnhancement
+        else {
             return .instantRefine
         }
         return mode
@@ -108,7 +112,8 @@ enum DictationOutputMode: String, Codable, CaseIterable, Identifiable {
             defaults.set(mode.rawValue, forKey: lastEnhancingModeKey)
         }
         let provider = defaults.string(forKey: "selectedAIProvider") ?? AIProvider.localLLM.rawValue
-        let silentlyInstant = mode == .instantRefine
+        let silentlyInstant =
+            mode == .instantRefine
             && provider == AIProvider.localLLM.rawValue
             && !onDeviceEnhancementInstalled
         defaults.set((enabled && !silentlyInstant ? mode : .instant).rawValue, forKey: storageKey)

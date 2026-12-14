@@ -1,6 +1,6 @@
+import AppKit
 import Foundation
 import KeyboardShortcuts
-import AppKit
 
 extension KeyboardShortcuts.Name {
     static let escapeRecorder = Self("escapeRecorder")
@@ -33,12 +33,12 @@ extension KeyboardShortcuts.Name {
     /// ten near-identical lines per operation.
     static let promptSlots: [Self] = [
         .selectPrompt1, .selectPrompt2, .selectPrompt3, .selectPrompt4, .selectPrompt5,
-        .selectPrompt6, .selectPrompt7, .selectPrompt8, .selectPrompt9, .selectPrompt10
+        .selectPrompt6, .selectPrompt7, .selectPrompt8, .selectPrompt9, .selectPrompt10,
     ]
 
     static let powerModeSlots: [Self] = [
         .selectPowerMode1, .selectPowerMode2, .selectPowerMode3, .selectPowerMode4, .selectPowerMode5,
-        .selectPowerMode6, .selectPowerMode7, .selectPowerMode8, .selectPowerMode9, .selectPowerMode10
+        .selectPowerMode6, .selectPowerMode7, .selectPowerMode8, .selectPowerMode9, .selectPowerMode10,
     ]
 }
 
@@ -47,13 +47,13 @@ class MiniRecorderShortcutManager: ObservableObject {
     private var engine: ZermEngine
     private var recorderUIManager: RecorderUIManager
     private var visibilityTask: Task<Void, Never>?
-    
+
     private var isCancelHandlerSetup = false
-    
+
     // Double-tap Escape handling
     private let escapeDoublePress = EscapeDoublePressTracker()
     private var isEscapeHandlerSetup = false
-    
+
     init(engine: ZermEngine, recorderUIManager: RecorderUIManager) {
         self.engine = engine
         self.recorderUIManager = recorderUIManager
@@ -82,16 +82,17 @@ class MiniRecorderShortcutManager: ObservableObject {
             }
         }
     }
-    
+
     // Setup escape handler once
     private func setupEscapeHandlerOnce() {
         guard !isEscapeHandlerSetup else { return }
         isEscapeHandlerSetup = true
-        
+
         KeyboardShortcuts.onKeyDown(for: .escapeRecorder) { [weak self] in
             Task { @MainActor in
                 guard let self = self,
-                      self.recorderUIManager.isMiniRecorderVisible else { return }
+                    self.recorderUIManager.isMiniRecorderVisible
+                else { return }
 
                 // Don't process if custom shortcut is configured
                 guard KeyboardShortcuts.getShortcut(for: .cancelRecorder) == nil else { return }
@@ -111,48 +112,50 @@ class MiniRecorderShortcutManager: ObservableObject {
             }
         }
     }
-    
+
     private func activateEscapeShortcut() {
         // Don't activate if custom shortcut is configured
         guard KeyboardShortcuts.getShortcut(for: .cancelRecorder) == nil else { return }
         KeyboardShortcuts.setShortcut(.init(.escape), for: .escapeRecorder)
     }
-    
+
     // Setup cancel handler once
     private func setupCancelHandlerOnce() {
         guard !isCancelHandlerSetup else { return }
         isCancelHandlerSetup = true
-        
+
         KeyboardShortcuts.onKeyDown(for: .cancelRecorder) { [weak self] in
             Task { @MainActor in
                 guard let self = self,
-                      self.recorderUIManager.isMiniRecorderVisible,
-                      KeyboardShortcuts.getShortcut(for: .cancelRecorder) != nil else { return }
+                    self.recorderUIManager.isMiniRecorderVisible,
+                    KeyboardShortcuts.getShortcut(for: .cancelRecorder) != nil
+                else { return }
 
                 await self.recorderUIManager.cancelActiveOperation()
             }
         }
     }
-    
+
     private func activateCancelShortcut() {
         // Handler checks if shortcut exists
     }
-    
+
     private func deactivateEscapeShortcut() {
         KeyboardShortcuts.setShortcut(nil, for: .escapeRecorder)
         escapeDoublePress.reset()
     }
-    
+
     private func deactivateCancelShortcut() {
         // Shortcut managed by user settings
     }
-    
+
     private func setupEnhancementShortcut() {
         KeyboardShortcuts.onKeyDown(for: .toggleEnhancement) { [weak self] in
             Task { @MainActor in
                 guard let self = self,
-                      self.recorderUIManager.isMiniRecorderVisible,
-                      let enhancementService = self.engine.getEnhancementService() else { return }
+                    self.recorderUIManager.isMiniRecorderVisible,
+                    let enhancementService = self.engine.getEnhancementService()
+                else { return }
                 // Applies to this recording only.
                 self.engine.dictationSession.toggleEnhancement(global: enhancementService.outputMode)
             }
@@ -161,7 +164,7 @@ class MiniRecorderShortcutManager: ObservableObject {
         // Don't capture the key globally until the mini recorder is visible.
         KeyboardShortcuts.disable(.toggleEnhancement)
     }
-    
+
     private func setupPowerModeShortcuts() {
         KeyboardShortcuts.setShortcut(.init(.one, modifiers: .option), for: .selectPowerMode1)
         KeyboardShortcuts.setShortcut(.init(.two, modifiers: .option), for: .selectPowerMode2)
@@ -173,7 +176,7 @@ class MiniRecorderShortcutManager: ObservableObject {
         KeyboardShortcuts.setShortcut(.init(.eight, modifiers: .option), for: .selectPowerMode8)
         KeyboardShortcuts.setShortcut(.init(.nine, modifiers: .option), for: .selectPowerMode9)
         KeyboardShortcuts.setShortcut(.init(.zero, modifiers: .option), for: .selectPowerMode10)
-        
+
         // Setup handlers
         setupPowerModeHandler(for: .selectPowerMode1, index: 0)
         setupPowerModeHandler(for: .selectPowerMode2, index: 1)
@@ -186,15 +189,16 @@ class MiniRecorderShortcutManager: ObservableObject {
         setupPowerModeHandler(for: .selectPowerMode9, index: 8)
         setupPowerModeHandler(for: .selectPowerMode10, index: 9)
     }
-    
+
     private func setupPowerModeHandler(for shortcutName: KeyboardShortcuts.Name, index: Int) {
         KeyboardShortcuts.onKeyDown(for: shortcutName) { [weak self] in
             Task { @MainActor in
                 guard let self = self,
-                      self.recorderUIManager.isMiniRecorderVisible else { return }
-                
+                    self.recorderUIManager.isMiniRecorderVisible
+                else { return }
+
                 let powerModeManager = PowerModeManager.shared
-                
+
                 if !powerModeManager.enabledConfigurations.isEmpty {
                     let availableConfigurations = powerModeManager.enabledConfigurations
                     if index < availableConfigurations.count {
@@ -204,11 +208,11 @@ class MiniRecorderShortcutManager: ObservableObject {
             }
         }
     }
-    
+
     private func removePowerModeShortcuts() {
-        KeyboardShortcuts.Name.powerModeSlots.forEach { KeyboardShortcuts.setShortcut(nil, for: $0) }
+        for name in KeyboardShortcuts.Name.powerModeSlots { KeyboardShortcuts.setShortcut(nil, for: name) }
     }
-    
+
     private func setupPromptShortcuts() {
         KeyboardShortcuts.setShortcut(.init(.one, modifiers: .command), for: .selectPrompt1)
         KeyboardShortcuts.setShortcut(.init(.two, modifiers: .command), for: .selectPrompt2)
@@ -220,7 +224,7 @@ class MiniRecorderShortcutManager: ObservableObject {
         KeyboardShortcuts.setShortcut(.init(.eight, modifiers: .command), for: .selectPrompt8)
         KeyboardShortcuts.setShortcut(.init(.nine, modifiers: .command), for: .selectPrompt9)
         KeyboardShortcuts.setShortcut(.init(.zero, modifiers: .command), for: .selectPrompt10)
-        
+
         // Setup handlers
         setupPromptHandler(for: .selectPrompt1, index: 0)
         setupPromptHandler(for: .selectPrompt2, index: 1)
@@ -233,15 +237,16 @@ class MiniRecorderShortcutManager: ObservableObject {
         setupPromptHandler(for: .selectPrompt9, index: 8)
         setupPromptHandler(for: .selectPrompt10, index: 9)
     }
-    
+
     private func setupPromptHandler(for shortcutName: KeyboardShortcuts.Name, index: Int) {
         KeyboardShortcuts.onKeyDown(for: shortcutName) { [weak self] in
             Task { @MainActor in
                 guard let self = self,
-                      self.recorderUIManager.isMiniRecorderVisible else { return }
+                    self.recorderUIManager.isMiniRecorderVisible
+                else { return }
 
                 guard let enhancementService = self.engine.getEnhancementService() else { return }
-                
+
                 let availablePrompts = enhancementService.allPrompts
                 if index < availablePrompts.count {
                     self.engine.dictationSession.selectPrompt(
@@ -252,9 +257,9 @@ class MiniRecorderShortcutManager: ObservableObject {
             }
         }
     }
-    
+
     private func removePromptShortcuts() {
-        KeyboardShortcuts.Name.promptSlots.forEach { KeyboardShortcuts.setShortcut(nil, for: $0) }
+        for name in KeyboardShortcuts.Name.promptSlots { KeyboardShortcuts.setShortcut(nil, for: name) }
     }
 
     /// Clears every shortcut this manager owns.
@@ -270,7 +275,7 @@ class MiniRecorderShortcutManager: ObservableObject {
             KeyboardShortcuts.setShortcut(nil, for: slot)
         }
     }
-    
+
     deinit {
         visibilityTask?.cancel()
         Task { @MainActor in

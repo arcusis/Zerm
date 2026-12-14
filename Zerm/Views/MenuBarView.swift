@@ -1,6 +1,6 @@
-import SwiftUI
-import LaunchAtLogin
 import KeyboardShortcuts
+import LaunchAtLogin
+import SwiftUI
 
 /// Cached "launch at login" state.
 ///
@@ -36,7 +36,7 @@ final class LaunchAtLoginStore: ObservableObject {
 
     func setEnabled(_ newValue: Bool) {
         guard newValue != isEnabled else { return }
-        isEnabled = newValue                       // optimistic — the toggle stays responsive
+        isEnabled = newValue  // optimistic — the toggle stays responsive
         Task.detached(priority: .utility) {
             LaunchAtLogin.isEnabled = newValue
             let actual = LaunchAtLogin.isEnabled
@@ -59,7 +59,7 @@ struct MenuBarView: View {
     @EnvironmentObject var enhancementService: AIEnhancementService
     @ObservedObject private var launchAtLogin = LaunchAtLoginStore.shared
     @State private var clipboardHistoryItems: [ClipboardItem] = []
-    
+
     var body: some View {
         VStack {
             Button("Toggle Recorder") {
@@ -85,7 +85,7 @@ struct MenuBarView: View {
                 LastTranscriptionService.copyLastTranscription(from: engine.modelContext)
             }
             .keyboardShortcut("c", modifiers: [.command, .shift])
-            
+
             Button("History") {
                 menuBarManager.openHistoryWindow()
             }
@@ -113,24 +113,26 @@ struct MenuBarView: View {
                 }
             }
             .onAppear { refreshClipboardHistoryItems() }
-            
+
             Button("Settings") {
                 menuBarManager.openMainWindowAndNavigate(to: "Settings")
             }
             .keyboardShortcut(",", modifiers: .command)
-            
-            Button(menuBarManager.isMenuBarOnly
-                   ? String(localized: "Show Dock Icon")
-                   : String(localized: "Hide Dock Icon")) {
+
+            Button(
+                menuBarManager.isMenuBarOnly
+                    ? String(localized: "Show Dock Icon")
+                    : String(localized: "Hide Dock Icon")
+            ) {
                 menuBarManager.toggleMenuBarOnly()
             }
             .keyboardShortcut("d", modifiers: [.command, .shift])
-            
+
             Toggle("Launch at Login", isOn: launchAtLogin.binding)
                 .onAppear { launchAtLogin.loadIfNeeded() }
 
             Divider()
-            
+
             Button(updateButtonTitle) {
                 if updaterViewModel.updateAvailable {
                     updaterViewModel.installPendingUpdate()
@@ -139,11 +141,11 @@ struct MenuBarView: View {
                 }
             }
             .disabled(!updaterViewModel.canCheckForUpdates && !updaterViewModel.updateAvailable)
-            
+
             Button("Help and Support") {
                 EmailSupport.openSupportEmail()
             }
-            
+
             Divider()
 
             Button("Quit Zerm") {
@@ -167,6 +169,9 @@ struct MenuBarView: View {
 
     private func refreshClipboardHistoryItems() {
         guard let store = ClipboardHistoryRuntime.shared.store else { return }
-        Task { clipboardHistoryItems = ClipboardHistoryRuntime.menuRecentItems(from: (try? await store.recent(limit: 100)) ?? []) }
+        Task {
+            clipboardHistoryItems = ClipboardHistoryRuntime.menuRecentItems(
+                from: (try? await store.recent(limit: 100)) ?? [])
+        }
     }
 }

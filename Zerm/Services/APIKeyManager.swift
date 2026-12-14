@@ -30,7 +30,7 @@ final class APIKeyManager {
         "anthropic": "anthropicAPIKey",
         "openrouter": "openRouterAPIKey",
         "assemblyai": "assemblyAIAPIKey",
-        "gladia": "gladiaAPIKey"
+        "gladia": "gladiaAPIKey",
     ]
 
     private init() {}
@@ -44,7 +44,9 @@ final class APIKeyManager {
         let success = keychain.save(key, forKey: keyIdentifier)
         presence.withLock { $0[keyIdentifier] = nil }
         if success {
-            logger.info("Saved API key for provider: \(provider, privacy: .public) with key: \(keyIdentifier, privacy: .public)")
+            logger.info(
+                "Saved API key for provider: \(provider, privacy: .public) with key: \(keyIdentifier, privacy: .public)"
+            )
         }
         return success
     }

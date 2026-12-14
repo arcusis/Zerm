@@ -70,7 +70,10 @@ class CustomCloudModelManager: ObservableObject {
 
     // MARK: - Validation
 
-    func validateModel(name: String, displayName: String, apiEndpoint: String, apiKey: String, modelName: String, excludingId: UUID? = nil) -> [String] {
+    func validateModel(
+        name: String, displayName: String, apiEndpoint: String, apiKey: String, modelName: String,
+        excludingId: UUID? = nil
+    ) -> [String] {
         Self.validationErrors(
             name: name,
             displayName: displayName,
@@ -159,6 +162,6 @@ struct CustomEndpointPreset: Identifiable, Hashable {
             endpoint: "https://openrouter.ai/api/v1/audio/transcriptions",
             modelNames: ["microsoft/mai-transcribe-2", "openai/whisper-large-v3"],
             documentationURL: URL(string: "https://openrouter.ai/docs/guides/overview/multimodal/stt")!
-        )
+        ),
     ]
 }

@@ -55,8 +55,9 @@ struct FileTranscriptStore: Sendable {
     func removeFiles(id: UUID, audio: String?) throws {
         var files = [pendingURL(id), url(for: id)]
         if let audio, let file = URL(string: audio), file.isFileURL,
-           file.deletingLastPathComponent().standardizedFileURL.path == directory.standardizedFileURL.path,
-           file.pathExtension.lowercased() == "wav" {
+            file.deletingLastPathComponent().standardizedFileURL.path == directory.standardizedFileURL.path,
+            file.pathExtension.lowercased() == "wav"
+        {
             files.append(file)
         }
         for file in files {
@@ -64,8 +65,7 @@ struct FileTranscriptStore: Sendable {
                 let properties = try file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
                 guard properties.isRegularFile == true, properties.isSymbolicLink != true else { continue }
                 try FileManager.default.removeItem(at: file)
-            } catch CocoaError.fileNoSuchFile { continue }
-            catch CocoaError.fileReadNoSuchFile { continue }
+            } catch CocoaError.fileNoSuchFile { continue } catch CocoaError.fileReadNoSuchFile { continue }
         }
     }
 
@@ -81,8 +81,7 @@ struct FileTranscriptStore: Sendable {
         // Avoid rolling back unrelated edits if deletion cannot be committed.
         if context.hasChanges { try context.save() }
         for row in rows { context.delete(row) }
-        do { try save() }
-        catch {
+        do { try save() } catch {
             context.rollback()
             throw error
         }
@@ -119,7 +118,8 @@ struct FileTranscriptionHistory {
         let manager = FileManager.default
         try manager.createDirectory(at: store.directory, withIntermediateDirectories: true)
         guard !manager.fileExists(atPath: audioDestination.path),
-              !store.hasTranscript(for: id), try !hasRow(id: id) else {
+            !store.hasTranscript(for: id), try !hasRow(id: id)
+        else {
             throw CocoaError(.fileWriteFileExists)
         }
         // Publish the audio last. A complete pair can be replayed after process
@@ -149,7 +149,8 @@ struct FileTranscriptionHistory {
         let markers = try manager.contentsOfDirectory(at: store.directory, includingPropertiesForKeys: nil)
         for marker in markers where marker.pathExtension == "pending-import" {
             guard let id = UUID(uuidString: marker.deletingPathExtension().lastPathComponent),
-                  marker.lastPathComponent == store.pendingURL(id).lastPathComponent else { continue }
+                marker.lastPathComponent == store.pendingURL(id).lastPathComponent
+            else { continue }
             do {
                 if try hasRow(id: id) {
                     try manager.removeItem(at: marker)
@@ -157,8 +158,9 @@ struct FileTranscriptionHistory {
                 }
                 let audio = store.audioURL(for: id)
                 guard let transcript = store.load(id), transcript.transcriptionID == id,
-                      !transcript.isEmpty, manager.fileExists(atPath: audio.path),
-                      try audio.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+                    !transcript.isEmpty, manager.fileExists(atPath: audio.path),
+                    try audio.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
+                else {
                     logger.error("Incomplete file import. Preserving available files for recovery.")
                     continue
                 }
@@ -192,8 +194,9 @@ struct FileTranscriptionHistory {
             logger.error("File import database save failed. Keeping audio and transcript for recovery.")
             throw error
         }
-        do { try FileManager.default.removeItem(at: store.pendingURL(id)) }
-        catch { logger.error("Committed import marker will be reconciled on next launch.") }
+        do { try FileManager.default.removeItem(at: store.pendingURL(id)) } catch {
+            logger.error("Committed import marker will be reconciled on next launch.")
+        }
         didSave(transcription)
     }
 

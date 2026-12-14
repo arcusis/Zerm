@@ -1,5 +1,5 @@
-import Foundation
 import AppKit
+import Foundation
 import os
 
 enum BrowserType {
@@ -14,7 +14,7 @@ enum BrowserType {
     case orion
     case zen
     case yandex
-    
+
     var scriptName: String {
         switch self {
         case .safari: return "safariURL"
@@ -30,7 +30,7 @@ enum BrowserType {
         case .yandex: return "yandexURL"
         }
     }
-    
+
     var bundleIdentifier: String {
         switch self {
         case .safari: return "com.apple.Safari"
@@ -46,7 +46,7 @@ enum BrowserType {
         case .yandex: return "ru.yandex.desktop.yandex-browser"
         }
     }
-    
+
     var displayName: String {
         switch self {
         case .safari: return "Safari"
@@ -62,11 +62,11 @@ enum BrowserType {
         case .yandex: return "Yandex Browser"
         }
     }
-    
+
     static var allCases: [BrowserType] {
         [.safari, .arc, .chrome, .edge, .brave, .opera, .vivaldi, .orion, .yandex]
     }
-    
+
     static var installedBrowsers: [BrowserType] {
         allCases.filter { browser in
             let workspace = NSWorkspace.shared
@@ -86,14 +86,14 @@ enum BrowserURLError: Error {
 
 class BrowserURLService {
     static let shared = BrowserURLService()
-    
+
     private let logger = Logger(
         subsystem: "com.arcusis.zerm",
         category: "browser.applescript"
     )
-    
+
     private init() {}
-    
+
     func getCurrentURL(from browser: BrowserType) async throws -> String {
         logger.debug("🔍 Attempting to get URL from \(browser.displayName, privacy: .public)")
 
@@ -112,7 +112,8 @@ class BrowserURLService {
         let inlineScript = inlineURLScript(for: browser, pid: pid)
 
         do {
-            logger.debug("▶️ Executing AppleScript for \(browser.displayName, privacy: .public) PID=\(pid, privacy: .public)")
+            logger.debug(
+                "▶️ Executing AppleScript for \(browser.displayName, privacy: .public) PID=\(pid, privacy: .public)")
             let output = try await runOSAScript(inlineScript)
 
             if output.isEmpty {
@@ -121,7 +122,8 @@ class BrowserURLService {
             }
             if output.lowercased().contains("error") {
                 // The active-tab URL can carry tokens/session IDs — keep it out of logs.
-                logger.error("❌ AppleScript error for \(browser.displayName, privacy: .public): \(output, privacy: .private)")
+                logger.error(
+                    "❌ AppleScript error for \(browser.displayName, privacy: .public): \(output, privacy: .private)")
                 throw BrowserURLError.executionFailed
             }
             logger.debug("✅ Retrieved URL from \(browser.displayName, privacy: .public): \(output, privacy: .private)")
@@ -129,7 +131,9 @@ class BrowserURLService {
         } catch let error as BrowserURLError {
             throw error
         } catch {
-            logger.error("❌ AppleScript execution failed for \(browser.displayName, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            logger.error(
+                "❌ AppleScript execution failed for \(browser.displayName, privacy: .public): \(error.localizedDescription, privacy: .public)"
+            )
             throw BrowserURLError.executionFailed
         }
     }
@@ -167,7 +171,8 @@ class BrowserURLService {
 
                 process.terminationHandler = { _ in
                     let data = pipe.fileHandleForReading.readDataToEndOfFile()
-                    let output = String(data: data, encoding: .utf8)?
+                    let output =
+                        String(data: data, encoding: .utf8)?
                         .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                     finish(.success(output))
                 }
@@ -194,8 +199,7 @@ class BrowserURLService {
     /// preferring the active app, falling back to any regular-policy instance.
     private func frontmostInstance(of browser: BrowserType) -> NSRunningApplication? {
         let apps = NSWorkspace.shared.runningApplications.filter {
-            $0.bundleIdentifier == browser.bundleIdentifier &&
-            $0.activationPolicy == .regular
+            $0.bundleIdentifier == browser.bundleIdentifier && $0.activationPolicy == .regular
         }
         // Prefer the currently-active one; fall back to any regular-policy instance.
         return apps.first(where: { $0.isActive }) ?? apps.first
@@ -215,12 +219,12 @@ class BrowserURLService {
             // use the same tab model; target by PID via `tell process` → `tell application`
             // Note: we address by bundle ID for precision, then navigate to front window active tab.
             return """
-            tell application id "\(browser.bundleIdentifier)"
-                tell front window
-                    return URL of active tab
+                tell application id "\(browser.bundleIdentifier)"
+                    tell front window
+                        return URL of active tab
+                    end tell
                 end tell
-            end tell
-            """
+                """
         }
     }
 
@@ -231,4 +235,4 @@ class BrowserURLService {
         logger.debug("\(browser.displayName, privacy: .public) running: \(isRunning, privacy: .public)")
         return isRunning
     }
-} 
+}

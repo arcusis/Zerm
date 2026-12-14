@@ -62,19 +62,25 @@ struct ClipboardRowThumbnail: View {
     var body: some View {
         Group {
             if item.kind == .color, let color = ClipboardColorDetails.parse(item.preview) {
-                RoundedRectangle(cornerRadius: 3).fill(Color(red: Double(color.red) / 255, green: Double(color.green) / 255, blue: Double(color.blue) / 255))
-                    .overlay(RoundedRectangle(cornerRadius: 3).stroke(Color(nsColor: .separatorColor), lineWidth: 0.5))
+                RoundedRectangle(cornerRadius: 3).fill(
+                    Color(
+                        red: Double(color.red) / 255, green: Double(color.green) / 255, blue: Double(color.blue) / 255)
+                )
+                .overlay(RoundedRectangle(cornerRadius: 3).stroke(Color(nsColor: .separatorColor), lineWidth: 0.5))
             } else if item.kind == .image, let image = item.thumbnail {
                 Image(nsImage: image).resizable().interpolation(.high).scaledToFill()
             } else if item.kind == .url, let imageData = metadata?.imageData ?? metadata?.iconData,
-                      let image = ClipboardPreviewImageCache.image(for: item.contentHash, data: imageData) {
+                let image = ClipboardPreviewImageCache.image(for: item.contentHash, data: imageData)
+            {
                 Image(nsImage: image).resizable().scaledToFill()
             } else if item.kind == .fileURLs, let image = filePreview?.thumbnail {
                 Image(nsImage: image).resizable().scaledToFill()
             } else {
-                Image(systemName: item.kind.rowSymbolName).font(.system(size: 14, weight: .regular)).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color(nsColor: .controlBackgroundColor))
+                Image(systemName: item.kind.rowSymbolName).font(.system(size: 14, weight: .regular)).foregroundStyle(
+                    .secondary
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color(nsColor: .controlBackgroundColor))
             }
         }
         .frame(width: size, height: size)
@@ -85,8 +91,9 @@ struct ClipboardRowThumbnail: View {
             if item.kind == .url, let url = ClipboardPreviewClassifier.url(from: item) {
                 metadata = await linkService.preview(for: url)
             } else if item.kind == .fileURLs,
-                      let data = item.representations.first(where: { $0.type == "public.file-url" })?.data,
-                      let url = URL(dataRepresentation: data, relativeTo: nil) {
+                let data = item.representations.first(where: { $0.type == "public.file-url" })?.data,
+                let url = URL(dataRepresentation: data, relativeTo: nil)
+            {
                 filePreview = await ClipboardFilePreview.load(url, size: CGSize(width: 48, height: 48))
             }
         }
@@ -123,21 +130,26 @@ struct ClipboardRichPreview: View {
         let kind = url.map(ClipboardPreviewClassifier.linkKind(for:)) ?? .website
         return VStack(alignment: .leading, spacing: 14) {
             if let data = metadata?.imageData ?? metadata?.iconData,
-               let image = ClipboardPreviewImageCache.image(for: item.contentHash, data: data) {
+                let image = ClipboardPreviewImageCache.image(for: item.contentHash, data: data)
+            {
                 Image(nsImage: image).resizable().scaledToFit().frame(maxWidth: .infinity).frame(maxHeight: 250)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .accessibilityLabel(String(localized: "Clipboard image preview"))
             } else {
                 VStack(spacing: 8) {
                     Image(systemName: "link").font(.system(size: 28, weight: .medium)).foregroundStyle(Color.primary)
-                    Text(url?.host ?? String(localized: "Link")).font(.caption.weight(.medium)).foregroundStyle(Color.primary)
+                    Text(url?.host ?? String(localized: "Link")).font(.caption.weight(.medium)).foregroundStyle(
+                        Color.primary)
                 }
                 .frame(maxWidth: .infinity).frame(height: 128)
                 .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
             }
             VStack(alignment: .leading, spacing: 6) {
-                if let service = kind.serviceName { Text(service).font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
-                Text(metadata?.title ?? item.title ?? url?.host ?? item.preview).font(.title3.weight(.semibold)).textSelection(.enabled)
+                if let service = kind.serviceName {
+                    Text(service).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                }
+                Text(metadata?.title ?? item.title ?? url?.host ?? item.preview).font(.title3.weight(.semibold))
+                    .textSelection(.enabled)
                 if let author = metadata?.author { Text(author).font(.subheadline).foregroundStyle(.secondary) }
                 if let siteName = metadata?.siteName { Text(siteName).font(.subheadline).foregroundStyle(.secondary) }
                 Text(item.preview).font(.caption).foregroundStyle(.tertiary).textSelection(.enabled).lineLimit(2)
@@ -150,17 +162,28 @@ struct ClipboardRichPreview: View {
             ForEach(Array(filePreviews.enumerated()), id: \.offset) { _, file in
                 HStack(alignment: .top, spacing: 14) {
                     Group {
-                        if let image = file.thumbnail { Image(nsImage: image).resizable().scaledToFill() }
-                        else { Image(systemName: file.folderCount == nil ? "doc" : "folder.fill").font(.system(size: 28)).foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(nsColor: .controlBackgroundColor)) }
+                        if let image = file.thumbnail {
+                            Image(nsImage: image).resizable().scaledToFill()
+                        } else {
+                            Image(systemName: file.folderCount == nil ? "doc" : "folder.fill").font(.system(size: 28))
+                                .foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .background(Color(nsColor: .controlBackgroundColor))
+                        }
                     }
                     .frame(width: 116, height: 92)
                     .clipShape(RoundedRectangle(cornerRadius: 10))
                     .accessibilityLabel(file.name)
                     VStack(alignment: .leading, spacing: 7) {
                         Text(file.name).font(.headline).textSelection(.enabled).lineLimit(2)
-                        Text(file.missing ? String(localized: "File is missing") : file.kind).font(.subheadline).foregroundStyle(.secondary)
-                        if let count = file.folderCount { Text(String.localizedStringWithFormat(String(localized: "%lld items"), count)).font(.caption).foregroundStyle(.secondary) }
-                        else { Text(file.size).font(.caption).foregroundStyle(.secondary) }
+                        Text(file.missing ? String(localized: "File is missing") : file.kind).font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        if let count = file.folderCount {
+                            Text(String.localizedStringWithFormat(String(localized: "%lld items"), count)).font(
+                                .caption
+                            ).foregroundStyle(.secondary)
+                        } else {
+                            Text(file.size).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                     Spacer(minLength: 0)
                 }
@@ -173,18 +196,26 @@ struct ClipboardRichPreview: View {
             if let color = ClipboardColorDetails.parse(item.preview) {
                 VStack(alignment: .leading, spacing: 14) {
                     RoundedRectangle(cornerRadius: 18)
-                        .fill(Color(red: Double(color.red) / 255, green: Double(color.green) / 255, blue: Double(color.blue) / 255))
+                        .fill(
+                            Color(
+                                red: Double(color.red) / 255, green: Double(color.green) / 255,
+                                blue: Double(color.blue) / 255)
+                        )
                         .frame(height: 170)
                         .accessibilityLabel(color.hex)
                         .overlay(alignment: .bottomTrailing) {
-                            Text(color.contrast).font(.caption.weight(.semibold)).padding(.horizontal, 10).padding(.vertical, 6)
-                                .background(.regularMaterial, in: Capsule()).padding(12)
+                            Text(color.contrast).font(.caption.weight(.semibold)).padding(.horizontal, 10).padding(
+                                .vertical, 6
+                            )
+                            .background(.regularMaterial, in: Capsule()).padding(12)
                         }
                     Text(color.hex).font(.title2.monospaced().weight(.semibold)).textSelection(.enabled)
                     Text(color.rgb).font(.body.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
                     Text(color.hsl).font(.body.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
                 }
-            } else { textCard() }
+            } else {
+                textCard()
+            }
         }
     }
 
@@ -203,8 +234,9 @@ struct ClipboardRichPreview: View {
             if let image = item.thumbnail {
                 Image(nsImage: image).resizable().scaledToFit()
                     .accessibilityLabel(String(localized: "Clipboard image preview"))
+            } else {
+                Text(String(localized: "Image preview unavailable")).foregroundStyle(.secondary)
             }
-            else { Text(String(localized: "Image preview unavailable")).foregroundStyle(.secondary) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -223,11 +255,14 @@ struct ClipboardRichPreview: View {
         // Horizontal only: the surrounding preview already scrolls vertically, and a two-axis scroll view
         // with an unbounded width centers its content.
         ScrollView(.horizontal) {
-            Text(ClipboardSyntaxHighlighter.highlight(item.preview, language: ClipboardCodeDetection.language(in: item.preview)))
-                .font(.system(size: 13, weight: .regular, design: .monospaced))
-                .textSelection(.enabled)
-                .fixedSize(horizontal: true, vertical: false)
-                .padding(12)
+            Text(
+                ClipboardSyntaxHighlighter.highlight(
+                    item.preview, language: ClipboardCodeDetection.language(in: item.preview))
+            )
+            .font(.system(size: 13, weight: .regular, design: .monospaced))
+            .textSelection(.enabled)
+            .fixedSize(horizontal: true, vertical: false)
+            .padding(12)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
@@ -241,7 +276,9 @@ struct ClipboardRichPreview: View {
         if item.kind == .url, let url = ClipboardPreviewClassifier.url(from: item) {
             metadata = await linkService.preview(for: url)
         } else if item.kind == .fileURLs {
-            let urls = item.representations.filter { $0.type == "public.file-url" }.compactMap { URL(dataRepresentation: $0.data, relativeTo: nil) }
+            let urls = item.representations.filter { $0.type == "public.file-url" }.compactMap {
+                URL(dataRepresentation: $0.data, relativeTo: nil)
+            }
             for url in urls.prefix(6) {
                 if Task.isCancelled { return }
                 filePreviews.append(await ClipboardFilePreview.load(url))
@@ -256,7 +293,10 @@ enum ClipboardSyntaxHighlighter {
         let rules: [(String, NSColor)] = [
             (#"(?m)//[^\n]*|#[^\n]*|/\*[\s\S]*?\*/"#, .secondaryLabelColor),
             (#"\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`"#, .systemRed),
-            (#"\b(?:func|function|def|class|struct|enum|interface|type|let|var|const|return|if|else|for|while|switch|case|import|from|package|fn|pub|async|await|try|catch|throw|guard|select|insert|update|delete|create|where|as|in|true|false|null|nil|None)\b"#, .systemPurple),
+            (
+                #"\b(?:func|function|def|class|struct|enum|interface|type|let|var|const|return|if|else|for|while|switch|case|import|from|package|fn|pub|async|await|try|catch|throw|guard|select|insert|update|delete|create|where|as|in|true|false|null|nil|None)\b"#,
+                .systemPurple
+            ),
             (#"\b\d+(?:\.\d+)?\b"#, .systemOrange),
         ]
         for (pattern, color) in rules {
@@ -267,10 +307,12 @@ enum ClipboardSyntaxHighlighter {
             }
         }
         if let language {
-            let label = NSAttributedString(string: language.rawValue + "\n", attributes: [
-                .foregroundColor: NSColor.secondaryLabelColor,
-                .font: NSFont.monospacedSystemFont(ofSize: 10, weight: .medium),
-            ])
+            let label = NSAttributedString(
+                string: language.rawValue + "\n",
+                attributes: [
+                    .foregroundColor: NSColor.secondaryLabelColor,
+                    .font: NSFont.monospacedSystemFont(ofSize: 10, weight: .medium),
+                ])
             value.insert(label, at: 0)
         }
         return (try? AttributedString(value, including: \.appKit)) ?? AttributedString(source)

@@ -9,7 +9,9 @@ enum DiagnosticRedactor {
     private static let rules: [Rule] = [
         // Credentials
         rule(#"(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=\-]{8,}"#, "$1 <redacted>"),
-        rule(#"(?i)\b((?:x[_-])?(?:xi[_-])?api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|license[_-]?key|authorization|token|secret|password)(["']?\s*[:=]\s*["']?)(?!(?:bearer|basic)\s)[^\s"',&}<]+"#, "$1$2<redacted>"),
+        rule(
+            #"(?i)\b((?:x[_-])?(?:xi[_-])?api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|license[_-]?key|authorization|token|secret|password)(["']?\s*[:=]\s*["']?)(?!(?:bearer|basic)\s)[^\s"',&}<]+"#,
+            "$1$2<redacted>"),
         rule(#"([?&]key=)[^&\s"']+"#, "$1<redacted>"),
         rule(#"\b(?:sk|gsk|rk|pk|xai)[-_][A-Za-z0-9_*\-]{12,}"#, "<redacted>"),
         rule(#"\bAIza[0-9A-Za-z_\-]{20,}"#, "<redacted>"),
@@ -22,7 +24,9 @@ enum DiagnosticRedactor {
         rule(#"(\bdevice=\d+ name=).*?(?= dur=|$)"#, "$1<device>"),
         rule(#"(\bdevice=\d+ \().*?(\) mode=)"#, "$1<device>$2"),
         rule(#"(\bswitched to \d+ \().*?(\), fmt=)"#, "$1<device>$2"),
-        rule(#"((?:Auto-selecting new device|No built-in device found, using|Selected prioritized device): ).*$"#, "$1<device>"),
+        rule(
+            #"((?:Auto-selecting new device|No built-in device found, using|Selected prioritized device): ).*$"#,
+            "$1<device>"),
         rule(#"(Saved device UID ).*?( is no longer available)"#, "$1<device>$2"),
     ]
 
@@ -68,7 +72,8 @@ final class LogExporter {
     private init() {
         var loadedDates: [Date] = []
         if let data = UserDefaults.standard.data(forKey: sessionsKey),
-           let dates = try? JSONDecoder().decode([Date].self, from: data) {
+            let dates = try? JSONDecoder().decode([Date].self, from: data)
+        {
             loadedDates = dates
         }
 
@@ -98,7 +103,8 @@ final class LogExporter {
     private func fetchLogs() async throws -> [String] {
         let (systemInfo, deviceNames) = await MainActor.run {
             let audio = AudioDeviceManager.shared
-            let names = audio.availableDevices.flatMap { [$0.name, $0.uid] }
+            let names =
+                audio.availableDevices.flatMap { [$0.name, $0.uid] }
                 + audio.prioritizedDevices.flatMap { [$0.name, $0.id] }
             return (SystemInfoService.shared.getSystemInfoString(), names)
         }
@@ -192,7 +198,9 @@ final class LogExporter {
         dateFormatter.dateFormat = "yyyy-MM-dd_HH-mm-ss"
         let timestamp = dateFormatter.string(from: Date())
         guard let downloadsURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first else {
-            throw NSError(domain: "LogExporter", code: 1, userInfo: [NSLocalizedDescriptionKey: String(localized: "Downloads directory unavailable")])
+            throw NSError(
+                domain: "LogExporter", code: 1,
+                userInfo: [NSLocalizedDescriptionKey: String(localized: "Downloads directory unavailable")])
         }
 
         return try Self.writeExport(logs.joined(separator: "\n"), named: "Zerm_Logs_\(timestamp)", in: downloadsURL)

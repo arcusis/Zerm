@@ -116,30 +116,38 @@ final class ClipboardMonitor {
             }
         }
         let pasteboardTypes = items.flatMap { $0.types.map(\.rawValue) }
-        guard !ClipboardExclusionPolicy.excludes(
-            types: pasteboardTypes,
-            sourceBundleIdentifier: app.bundleIdentifier,
-            excludedApps: ClipboardHistorySettings.excludedApps,
-            ignoreConfidential: ClipboardHistorySettings.bool(ClipboardHistorySettings.Keys.ignoreConfidential),
-            ignoreTransient: ClipboardHistorySettings.bool(ClipboardHistorySettings.Keys.ignoreTransient)
-        ), !representations.isEmpty else { return }
+        guard
+            !ClipboardExclusionPolicy.excludes(
+                types: pasteboardTypes,
+                sourceBundleIdentifier: app.bundleIdentifier,
+                excludedApps: ClipboardHistorySettings.excludedApps,
+                ignoreConfidential: ClipboardHistorySettings.bool(ClipboardHistorySettings.Keys.ignoreConfidential),
+                ignoreTransient: ClipboardHistorySettings.bool(ClipboardHistorySettings.Keys.ignoreTransient)
+            ), !representations.isEmpty
+        else { return }
         let now = Date()
         let shouldMerge = shouldMergeCopy
         Task.detached(priority: .userInitiated) { [store] in
-            guard let captured = ClipboardItem.capture(
-                representations: representations,
-                sourceApp: appInfo,
-                createdAt: now
-            ) else { return }
-            let text = captured.kind == .plainText
+            guard
+                let captured = ClipboardItem.capture(
+                    representations: representations,
+                    sourceApp: appInfo,
+                    createdAt: now
+                )
+            else { return }
+            let text =
+                captured.kind == .plainText
                 ? ClipboardPanelText.plainText(from: captured.representations, fallback: captured.preview) : nil
             do {
                 if shouldMerge, let text {
                     guard await store.shouldCapture(captured.kind) else { return }
-                    if let merged = try await store.appendCopyToPreviousText(text, separator: ClipboardHistoryEngineSettings.copyMergeSeparator) {
+                    if let merged = try await store.appendCopyToPreviousText(
+                        text, separator: ClipboardHistoryEngineSettings.copyMergeSeparator)
+                    {
                         if ClipboardHistoryEngineSettings.copyMergeUpdatesClipboard {
                             let payload = try await store.itemWithPayload(merged.id)
-                            let mergedText = ClipboardPanelText.plainText(from: payload.representations, fallback: payload.preview)
+                            let mergedText = ClipboardPanelText.plainText(
+                                from: payload.representations, fallback: payload.preview)
                             await MainActor.run { [weak self] in
                                 guard let self, self.pasteboard.changeCount == currentCount else { return }
                                 if ClipboardManager.setClipboard(mergedText, on: self.pasteboard) {
@@ -152,7 +160,7 @@ final class ClipboardMonitor {
                 }
                 _ = try await store.capture(captured, now: now)
                 await MainActor.run { SoundManager.shared.playClipboardCopySound() }
-            } catch { }
+            } catch {}
         }
     }
 
@@ -162,7 +170,8 @@ final class ClipboardMonitor {
         copyMergeWasEnabled = enabled
         if enabled {
             copyMergeEventMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
-                guard event.modifierFlags.contains(.command), event.charactersIgnoringModifiers?.lowercased() == "c" else { return }
+                guard event.modifierFlags.contains(.command), event.charactersIgnoringModifiers?.lowercased() == "c"
+                else { return }
                 Task { @MainActor in
                     guard let self else { return }
                     let now = Date()

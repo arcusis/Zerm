@@ -2,8 +2,8 @@ import SwiftUI
 
 // Define a display mode for flexible usage
 enum LanguageDisplayMode {
-    case full // For settings page with descriptions
-    case menuItem // For menu bar with compact layout
+    case full  // For settings page with descriptions
+    case menuItem  // For menu bar with compact layout
 }
 
 struct LanguageSelectionView: View {
@@ -22,7 +22,7 @@ struct LanguageSelectionView: View {
 
         // Post notification for language change
         NotificationCenter.default.post(name: .languageDidChange, object: nil)
-        NotificationCenter.default.post(name: .AppSettingsDidChange, object: nil)
+        NotificationCenter.default.post(name: .appSettingsDidChange, object: nil)
     }
 
     // Function to check if current model is multilingual
@@ -45,7 +45,7 @@ struct LanguageSelectionView: View {
     // Function to get current model's supported languages
     private func getCurrentModelLanguages() -> [String: String] {
         guard let currentModel = transcriptionModelManager.currentTranscriptionModel else {
-            return ["en": "English"] // Default to English if no model found
+            return ["en": "English"]  // Default to English if no model found
         }
         return currentModel.supportedLanguages
     }
@@ -56,7 +56,10 @@ struct LanguageSelectionView: View {
     private func unsupportedLanguageWarning(for model: any TranscriptionModel) -> some View {
         if !model.supportsLanguage(selectedLanguage) {
             Label(
-                String(localized: "\(model.displayName) does not support \(LanguageDictionary.displayName(for: selectedLanguage)), so it detects the language itself. Choose a model that supports it."),
+                String(
+                    localized:
+                        "\(model.displayName) does not support \(LanguageDictionary.displayName(for: selectedLanguage)), so it detects the language itself. Choose a model that supports it."
+                ),
                 systemImage: "exclamationmark.triangle.fill"
             )
             .font(.caption)
@@ -90,14 +93,13 @@ struct LanguageSelectionView: View {
             languageSelectionSection
         }
     }
-    
+
     private var languageSelectionSection: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Transcription Language")
                 .font(.headline)
 
-            if let currentModel = transcriptionModelManager.currentTranscriptionModel
-            {
+            if let currentModel = transcriptionModelManager.currentTranscriptionModel {
                 if languageSelectionDisabled() {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Language: Autodetected")
@@ -122,7 +124,8 @@ struct LanguageSelectionView: View {
                                     if $0.key == "auto" { return true }
                                     if $1.key == "auto" { return false }
                                     return LanguageDictionary.displayName(for: $0.key)
-                                        .localizedStandardCompare(LanguageDictionary.displayName(for: $1.key)) == .orderedAscending
+                                        .localizedStandardCompare(LanguageDictionary.displayName(for: $1.key))
+                                        == .orderedAscending
                                 }), id: \.key
                             ) { key, _ in
                                 Text(verbatim: LanguageDictionary.displayName(for: key)).tag(key)
@@ -131,7 +134,10 @@ struct LanguageSelectionView: View {
                             HStack(spacing: 4) {
                                 Text("Select Language")
                                 InfoTip(
-                                    String(localized: "The language you speak when dictating. Naming it is more accurate than Auto-detect, which can guess wrong on a short phrase or a sentence that mixes languages. Set a different language for particular apps with a Power Mode."),
+                                    String(
+                                        localized:
+                                            "The language you speak when dictating. Naming it is more accurate than Auto-detect, which can guess wrong on a short phrase or a sentence that mixes languages. Set a different language for particular apps with a Power Mode."
+                                    ),
                                     doc: .models
                                 )
                             }
@@ -148,9 +154,11 @@ struct LanguageSelectionView: View {
                         unsupportedLanguageWarning(for: currentModel)
 
                         if currentModel.isHebrewOptimized {
-                            Text("Tuned for Hebrew: Auto-detect transcribes Hebrew and keeps English words. Choose English only for English-only dictation.")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
+                            Text(
+                                "Tuned for Hebrew: Auto-detect transcribes Hebrew and keeps English words. Choose English only for English-only dictation."
+                            )
+                            .font(.caption)
+                            .foregroundColor(.secondary)
                         } else {
                             Text(
                                 "This model supports multiple languages. Select a specific language or auto-detect(if available)"
@@ -160,7 +168,8 @@ struct LanguageSelectionView: View {
                         }
 
                         if selectedLanguage == LanguagePreference.autoCode,
-                           currentModel.provider == .whisper, !currentModel.isHebrewOptimized {
+                            currentModel.provider == .whisper, !currentModel.isHebrewOptimized
+                        {
                             MyLanguagesPicker(model: currentModel)
                         }
                     }
@@ -214,7 +223,8 @@ struct LanguageSelectionView: View {
                             if $0.key == "auto" { return true }
                             if $1.key == "auto" { return false }
                             return LanguageDictionary.displayName(for: $0.key)
-                                .localizedStandardCompare(LanguageDictionary.displayName(for: $1.key)) == .orderedAscending
+                                .localizedStandardCompare(LanguageDictionary.displayName(for: $1.key))
+                                == .orderedAscending
                         }), id: \.key
                     ) { key, _ in
                         Button {
@@ -259,7 +269,10 @@ private struct MyLanguagesPicker: View {
     private var addable: [String] {
         model.supportedLanguages.keys
             .filter { $0 != LanguagePreference.autoCode && !codes.contains($0) }
-            .sorted { LanguageDictionary.displayName(for: $0).localizedStandardCompare(LanguageDictionary.displayName(for: $1)) == .orderedAscending }
+            .sorted {
+                LanguageDictionary.displayName(for: $0).localizedStandardCompare(
+                    LanguageDictionary.displayName(for: $1)) == .orderedAscending
+            }
     }
 
     var body: some View {
@@ -267,7 +280,11 @@ private struct MyLanguagesPicker: View {
             HStack(spacing: 4) {
                 Text("My languages")
                     .font(.subheadline)
-                InfoTip(String(localized: "Auto-detect chooses only among these languages, so it cannot guess one you never speak, such as Arabic for a short Hebrew phrase. Leave empty to allow every language."))
+                InfoTip(
+                    String(
+                        localized:
+                            "Auto-detect chooses only among these languages, so it cannot guess one you never speak, such as Arabic for a short Hebrew phrase. Leave empty to allow every language."
+                    ))
             }
 
             HStack(spacing: 6) {

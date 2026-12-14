@@ -16,7 +16,11 @@ struct CloudTranscriptionRequest {
     let vocabulary: [String]
     let timeout: TimeInterval
 
-    init(audioData: Data, fileName: String, apiKey: String, model: String, language: String? = nil, prompt: String? = nil, vocabulary: [String] = [], timeout: TimeInterval = CloudTranscriptionSettings.defaultTimeout) {
+    init(
+        audioData: Data, fileName: String, apiKey: String, model: String, language: String? = nil,
+        prompt: String? = nil, vocabulary: [String] = [],
+        timeout: TimeInterval = CloudTranscriptionSettings.defaultTimeout
+    ) {
         self.audioData = audioData
         self.fileName = fileName
         self.apiKey = apiKey
@@ -57,7 +61,9 @@ enum CloudTranscriptionSettings {
 
     /// The configured timeout, or enough time to upload and process `audioDuration` seconds of
     /// audio when that is longer (providers typically finish well under half real time).
-    static func timeout(forAudioDuration audioDuration: TimeInterval, defaults: UserDefaults = .standard) -> TimeInterval {
+    static func timeout(forAudioDuration audioDuration: TimeInterval, defaults: UserDefaults = .standard)
+        -> TimeInterval
+    {
         let scaled = 30 + audioDuration * 0.5
         return min(max(configuredTimeout(defaults: defaults), scaled), maximumTimeout)
     }

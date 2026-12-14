@@ -1,7 +1,7 @@
-import Foundation
-import os
-import SwiftUI
 import Atomics
+import Foundation
+import SwiftUI
+import os
 
 // MARK: - WhisperModelFile
 
@@ -9,7 +9,7 @@ struct WhisperModelFile: Identifiable {
     let id = UUID()
     let name: String
     let url: URL
-    var coreMLEncoderURL: URL? // Path to the unzipped .mlmodelc directory
+    var coreMLEncoderURL: URL?  // Path to the unzipped .mlmodelc directory
     var isCoreMLDownloaded: Bool { coreMLEncoderURL != nil }
 
     var filename: String {
@@ -81,7 +81,9 @@ class WhisperModelManager: ObservableObject {
 
     init(
         modelsDirectory: URL,
-        contextLoader: @escaping (URL) async throws -> WhisperContext = { try await WhisperContext.createContext(path: $0.path) }
+        contextLoader: @escaping (URL) async throws -> WhisperContext = {
+            try await WhisperContext.createContext(path: $0.path)
+        }
     ) {
         self.modelsDirectory = modelsDirectory
         self.contextLoader = contextLoader
@@ -94,7 +96,8 @@ class WhisperModelManager: ObservableObject {
 
     func createModelsDirectoryIfNeeded() {
         do {
-            try FileManager.default.createDirectory(at: modelsDirectory, withIntermediateDirectories: true, attributes: nil)
+            try FileManager.default.createDirectory(
+                at: modelsDirectory, withIntermediateDirectories: true, attributes: nil)
         } catch {
             logError("Error creating models directory", error)
         }
@@ -102,7 +105,8 @@ class WhisperModelManager: ObservableObject {
 
     func loadAvailableModels() {
         do {
-            let fileURLs = try FileManager.default.contentsOfDirectory(at: modelsDirectory, includingPropertiesForKeys: nil)
+            let fileURLs = try FileManager.default.contentsOfDirectory(
+                at: modelsDirectory, includingPropertiesForKeys: nil)
             availableModels = fileURLs.compactMap { url in
                 guard url.pathExtension == "bin" else { return nil }
                 return WhisperModelFile(name: url.deletingPathExtension().lastPathComponent, url: url)
@@ -144,7 +148,9 @@ class WhisperModelManager: ObservableObject {
                 pendingLoad = nil
                 isModelLoading = false
             }
-            logger.error("❌ Failed to load model \(model.name, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            logger.error(
+                "❌ Failed to load model \(model.name, privacy: .public): \(error.localizedDescription, privacy: .public)"
+            )
             throw ZermEngineError.modelLoadFailed
         }
 
@@ -154,7 +160,8 @@ class WhisperModelManager: ObservableObject {
             throw CancellationError()
         }
 
-        let currentPrompt = UserDefaults.standard.string(forKey: "TranscriptionPrompt") ?? whisperPrompt.transcriptionPrompt
+        let currentPrompt =
+            UserDefaults.standard.string(forKey: "TranscriptionPrompt") ?? whisperPrompt.transcriptionPrompt
         await context.setPrompt(currentPrompt)
 
         pendingLoad = nil
@@ -171,7 +178,8 @@ class WhisperModelManager: ObservableObject {
             return whisperContext
         }
         guard let model = availableModels.first(where: { $0.name == name }),
-              FileManager.default.fileExists(atPath: model.url.path) else {
+            FileManager.default.fileExists(atPath: model.url.path)
+        else {
             logger.error("❌ Model file not found for: \(name, privacy: .public)")
             throw ZermEngineError.modelLoadFailed
         }
@@ -224,8 +232,9 @@ class WhisperModelManager: ObservableObject {
                     }
 
                     guard let httpResponse = response as? HTTPURLResponse,
-                          (200...299).contains(httpResponse.statusCode),
-                          let tempURL = tempURL else {
+                        (200...299).contains(httpResponse.statusCode),
+                        let tempURL = tempURL
+                    else {
                         finishOnce(.failure(URLError(.badServerResponse)))
                         return
                     }
@@ -241,7 +250,8 @@ class WhisperModelManager: ObservableObject {
                     }
                 }
                 let resumeData = resumeStore.load(for: progressKey)
-                let task = resumeData.map { URLSession.shared.downloadTask(withResumeData: $0, completionHandler: completion) }
+                let task =
+                    resumeData.map { URLSession.shared.downloadTask(withResumeData: $0, completionHandler: completion) }
                     ?? URLSession.shared.downloadTask(with: url, completionHandler: completion)
 
                 var lastUpdateTime = Date()
@@ -258,11 +268,14 @@ class WhisperModelManager: ObservableObject {
 
                         DispatchQueue.main.async {
                             self.downloadProgress[progressKey] = currentProgress
-                            let modelName = progressKey.replacingOccurrences(of: "_main", with: "").replacingOccurrences(of: "_coreml", with: "")
+                            let modelName = progressKey.replacingOccurrences(of: "_main", with: "")
+                                .replacingOccurrences(of: "_coreml", with: "")
                             var state = self.downloadStates[modelName] ?? ModelDownloadState(phase: .downloading)
                             let hasCoreML = WhisperModelFile.hasCoreMLEncoder(modelName: modelName)
-                            state.fractionCompleted = hasCoreML
-                                ? (progressKey.hasSuffix("_coreml") ? 0.5 + progress.fractionCompleted * 0.5 : progress.fractionCompleted * 0.5)
+                            state.fractionCompleted =
+                                hasCoreML
+                                ? (progressKey.hasSuffix("_coreml")
+                                    ? 0.5 + progress.fractionCompleted * 0.5 : progress.fractionCompleted * 0.5)
                                 : progress.fractionCompleted
                             state.bytesDownloaded = progress.completedUnitCount
                             state.totalBytes = progress.totalUnitCount > 0 ? progress.totalUnitCount : nil
@@ -289,7 +302,8 @@ class WhisperModelManager: ObservableObject {
     /// Starts a download the user can cancel from the model card.
     func startDownload(_ model: WhisperModel) {
         guard downloadTasks[model.name] == nil else { return }
-        let resuming = downloadStateStore.load(for: model.name)?.phase == .paused
+        let resuming =
+            downloadStateStore.load(for: model.name)?.phase == .paused
             || resumeDataStore.load(for: model.name + "_main") != nil
             || resumeDataStore.load(for: model.name + "_coreml") != nil
         downloadStates[model.name] = ModelDownloadState(phase: resuming ? .resuming : .downloading)
@@ -352,7 +366,8 @@ class WhisperModelManager: ObservableObject {
             var whisperModel = try await downloadMainModel(model, from: url)
 
             if let coreMLZipURL = whisperModel.coreMLZipDownloadURL,
-               let coreMLURL = URL(string: coreMLZipURL) {
+                let coreMLURL = URL(string: coreMLZipURL)
+            {
                 whisperModel = try await downloadAndSetupCoreMLModel(for: whisperModel, from: coreMLURL)
             }
 
@@ -400,7 +415,9 @@ class WhisperModelManager: ObservableObject {
         return WhisperModelFile(name: model.name, url: destinationURL)
     }
 
-    private func downloadAndSetupCoreMLModel(for model: WhisperModelFile, from url: URL) async throws -> WhisperModelFile {
+    private func downloadAndSetupCoreMLModel(for model: WhisperModelFile, from url: URL) async throws
+        -> WhisperModelFile
+    {
         let progressKeyCoreML = model.name + "_coreml"
         let coreMLData = try await downloadFileWithProgress(from: url, progressKey: progressKeyCoreML)
 
@@ -421,7 +438,8 @@ class WhisperModelManager: ObservableObject {
         zipAt zipPath: URL, modelName: String, into modelsDirectory: URL
     ) async throws -> URL {
         guard let expected = ModelIntegrity.whisperCoreMLSHA256[modelName],
-              ModelIntegrity.verify(fileURL: zipPath, expectedSHA256: expected) else {
+            ModelIntegrity.verify(fileURL: zipPath, expectedSHA256: expected)
+        else {
             throw DownloadError.checksumMismatch
         }
         do {
@@ -446,7 +464,8 @@ class WhisperModelManager: ObservableObject {
             if !pausedDownloads.contains(model.name) {
                 try? FileManager.default.removeItem(at: modelsDirectory.appendingPathComponent(model.filename))
             }
-            try? FileManager.default.removeItem(at: modelsDirectory.appendingPathComponent("\(model.name)-encoder.mlmodelc.zip"))
+            try? FileManager.default.removeItem(
+                at: modelsDirectory.appendingPathComponent("\(model.name)-encoder.mlmodelc.zip"))
             logger.notice("Download cancelled for \(model.name, privacy: .public)")
             return
         }
@@ -633,7 +652,10 @@ struct DownloadProgressView: View {
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
         let downloadedText = formatter.string(fromByteCount: downloaded)
-        guard let total else { return String.localizedStringWithFormat(String(localized: "%@ downloaded"), downloadedText) }
-        return String.localizedStringWithFormat(String(localized: "%@ of %@"), downloadedText, formatter.string(fromByteCount: total))
+        guard let total else {
+            return String.localizedStringWithFormat(String(localized: "%@ downloaded"), downloadedText)
+        }
+        return String.localizedStringWithFormat(
+            String(localized: "%@ of %@"), downloadedText, formatter.string(fromByteCount: total))
     }
 }

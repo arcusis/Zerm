@@ -39,7 +39,8 @@ struct NotchRecorderView<S: RecorderStateProvider & ObservableObject>: View {
         _ = screenGeneration
         guard let screen = RecorderScreenResolver.resolve() else { return 180 }
         if let left = screen.auxiliaryTopLeftArea?.width,
-           let right = screen.auxiliaryTopRightArea?.width {
+            let right = screen.auxiliaryTopRightArea?.width
+        {
             return screen.frame.width - left - right
         }
         return 180
@@ -66,16 +67,16 @@ struct NotchRecorderView<S: RecorderStateProvider & ObservableObject>: View {
     private var pillWidth: CGFloat {
         switch displayState {
         case .collapsed: return notchWidth
-        case .active:    return notchWidth + recordingSideExpansion * 2
-        case .liveText:  return notchWidth + transcriptSideExpansion * 2
+        case .active: return notchWidth + recordingSideExpansion * 2
+        case .liveText: return notchWidth + transcriptSideExpansion * 2
         }
     }
 
     private var pillHeight: CGFloat {
         switch displayState {
         case .collapsed: return 0
-        case .active:    return mainRowHeight
-        case .liveText:  return mainRowHeight + transcriptPanelHeight
+        case .active: return mainRowHeight
+        case .liveText: return mainRowHeight + transcriptPanelHeight
         }
     }
 
@@ -104,7 +105,8 @@ struct NotchRecorderView<S: RecorderStateProvider & ObservableObject>: View {
                 pill.position(x: geo.size.width / 2, y: pillHeight / 2)
             }
             .animation(reduceMotion ? nil : pillAnimation, value: displayState)
-            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) {
+                _ in
                 screenGeneration += 1
             }
         }

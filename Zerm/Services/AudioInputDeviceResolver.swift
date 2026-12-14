@@ -13,8 +13,9 @@ enum AudioInputDeviceResolver {
         isBuiltInMicrophoneUsable: Bool
     ) -> AudioDeviceID {
         guard preserveBluetoothMediaQuality,
-              let selectedDevice = availableDevices.first(where: { $0.id == selectedDeviceID }),
-              isBluetooth(selectedDevice.transportType) else {
+            let selectedDevice = availableDevices.first(where: { $0.id == selectedDeviceID }),
+            isBluetooth(selectedDevice.transportType)
+        else {
             return selectedDeviceID
         }
 

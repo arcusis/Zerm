@@ -1,5 +1,5 @@
-import Foundation
 import AppKit
+import Foundation
 import os
 
 class ActiveWindowService: ObservableObject {
@@ -27,8 +27,9 @@ class ActiveWindowService: ObservableObject {
     func resolveConfiguration(powerModeId: UUID? = nil) async -> PowerModeConfig? {
         let appConfiguration = resolveConfigurationWithoutURL(powerModeId: powerModeId)
         guard powerModeId == nil,
-              let bundleIdentifier = NSWorkspace.shared.frontmostApplication?.bundleIdentifier,
-              let browserType = BrowserType.allCases.first(where: { $0.bundleIdentifier == bundleIdentifier }) else {
+            let bundleIdentifier = NSWorkspace.shared.frontmostApplication?.bundleIdentifier,
+            let browserType = BrowserType.allCases.first(where: { $0.bundleIdentifier == bundleIdentifier })
+        else {
             return appConfiguration
         }
 
@@ -50,7 +51,8 @@ class ActiveWindowService: ObservableObject {
             return config
         }
         guard let frontmostApp = NSWorkspace.shared.frontmostApplication,
-              let bundleIdentifier = frontmostApp.bundleIdentifier else {
+            let bundleIdentifier = frontmostApp.bundleIdentifier
+        else {
             return nil
         }
         currentApplication = frontmostApp

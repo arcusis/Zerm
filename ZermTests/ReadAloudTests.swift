@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import Zerm
 
 struct ReadAloudTests {
@@ -23,15 +24,17 @@ struct ReadAloudTests {
     }
 
     @Test @MainActor func mixedHebrewAndEnglishDoesNotTakeTheHebrewOnlyPath() {
-        #expect(!TTSNaturalizer.isPredominantlyHebrew(
-            "Let's meet tomorrow בבוקר and then send the report"
-        ))
+        #expect(
+            !TTSNaturalizer.isPredominantlyHebrew(
+                "Let's meet tomorrow בבוקר and then send the report"
+            ))
     }
 
     @Test @MainActor func hebrewMajorityWithAnEnglishSpanDoesNotTakeTheHebrewOnlyPath() {
-        #expect(!TTSNaturalizer.isPredominantlyHebrew(
-            "צריך לשלוח the report היום לצוות המוצר"
-        ))
+        #expect(
+            !TTSNaturalizer.isPredominantlyHebrew(
+                "צריך לשלוח the report היום לצוות המוצר"
+            ))
     }
 
     @Test @MainActor func englishSourceIsNotTreatedAsHebrew() {
@@ -73,9 +76,10 @@ struct ReadAloudTests {
         }
 
         let apple = try #require(TTSProviderRegistry.provider(for: .appleSystem))
-        let hebrewVoice = try #require(apple.voices.first(where: {
-            Locale(identifier: $0.language).language.languageCode?.identifier == "he"
-        }))
+        let hebrewVoice = try #require(
+            apple.voices.first(where: {
+                Locale(identifier: $0.language).language.languageCode?.identifier == "he"
+            }))
         let phrase = "שלום, זהו מבחן של זיהוי דיבור אוטומטי בעברית. "
         let source = Array(repeating: phrase, count: 10).joined()
         let rendered = try await apple.synthesize(
@@ -176,7 +180,8 @@ struct OfficeLocalReadAloudIntegrationTests {
         }
         #expect(manager.isDownloaded(package))
 
-        let paragraph = "The product team reviewed the meeting transcript, preserved every decision, and corrected the wording without changing the meaning. "
+        let paragraph =
+            "The product team reviewed the meeting transcript, preserved every decision, and corrected the wording without changing the meaning. "
         let source = String(repeating: paragraph, count: 180)
         let result = try await manager.generate(
             system: "Rewrite the transcript clearly. Return only the rewritten text.",
@@ -204,9 +209,9 @@ struct OfficeLocalReadAloudIntegrationTests {
         #expect(manager.currentPackage == package)
 
         let source = """
-        צוות המוצר השלים את השינוי החשוב. מעכשיו המערכת מנתחת את הטקסט הנבחר במלואו,
-        שומרת על המשמעות ועל הפרטים, ורק לאחר מכן מקריאה אותו בניסוח טבעי וברור.
-        """
+            צוות המוצר השלים את השינוי החשוב. מעכשיו המערכת מנתחת את הטקסט הנבחר במלואו,
+            שומרת על המשמעות ועל הפרטים, ורק לאחר מכן מקריאה אותו בניסוח טבעי וברור.
+            """
         let spoken = try await TTSNaturalizer(llm: manager).transform(source, mode: .retell)
         print("Office local Hebrew retell: \(spoken)")
         let letters = spoken.unicodeScalars.filter(CharacterSet.letters.contains)
@@ -216,9 +221,10 @@ struct OfficeLocalReadAloudIntegrationTests {
         #expect(Double(hebrewLetters.count) / Double(max(1, letters.count)) >= 0.65)
 
         let apple = try #require(TTSProviderRegistry.provider(for: .appleSystem))
-        let hebrewVoice = try #require(apple.voices.first(where: {
-            Locale(identifier: $0.language).language.languageCode?.identifier == "he"
-        }))
+        let hebrewVoice = try #require(
+            apple.voices.first(where: {
+                Locale(identifier: $0.language).language.languageCode?.identifier == "he"
+            }))
         let audio = try await apple.synthesize(text: spoken, voice: hebrewVoice, speed: 1, apiKey: "")
         #expect(!audio.pcm.isEmpty)
         #expect(audio.sampleRate > 0)
@@ -280,9 +286,12 @@ struct OfficeKokoroRuntimeIntegrationTests {
 
 @MainActor
 struct ReadAloudLanguageRoutingTests {
-    private let hebrewVoice = TTSVoice(id: "he", displayName: "Carmit (Hebrew)", provider: .appleSystem, language: "he-IL")
-    private let russianVoice = TTSVoice(id: "ru", displayName: "Milena (Russian)", provider: .appleSystem, language: "ru-RU")
-    private let englishApple = TTSVoice(id: "en", displayName: "Samantha (English)", provider: .appleSystem, language: "en-US")
+    private let hebrewVoice = TTSVoice(
+        id: "he", displayName: "Carmit (Hebrew)", provider: .appleSystem, language: "he-IL")
+    private let russianVoice = TTSVoice(
+        id: "ru", displayName: "Milena (Russian)", provider: .appleSystem, language: "ru-RU")
+    private let englishApple = TTSVoice(
+        id: "en", displayName: "Samantha (English)", provider: .appleSystem, language: "en-US")
 
     @Test func detectsDominantLanguage() {
         #expect(TTSLanguageRouter.dominantLanguage(of: "צוות המוצר השלים את השינוי החשוב היום") == "he")
@@ -329,8 +338,9 @@ struct ReadAloudLanguageRoutingTests {
         let apple = AppleSystemTTSProvider()
         let installed = apple.voices
         guard installed.contains(where: { TTSLanguageRouter.languageCode($0.language) == "he" }),
-              let english = installed.first(where: { TTSLanguageRouter.languageCode($0.language) == "en" }) else {
-            return // needs both voices installed on this Mac
+            let english = installed.first(where: { TTSLanguageRouter.languageCode($0.language) == "en" })
+        else {
+            return  // needs both voices installed on this Mac
         }
         let route = try TTSLanguageRouter.resolve(
             provider: apple, voice: english, text: "צוות המוצר השלים את השינוי החשוב היום"

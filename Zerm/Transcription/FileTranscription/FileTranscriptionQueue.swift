@@ -51,18 +51,22 @@ final class FileTranscriptionQueue: ObservableObject {
     struct Steps {
         var convert: @Sendable (_ source: URL, _ destination: URL) async throws -> TimeInterval
         /// `turns` are the diarized speaker turns, or `nil` to transcribe without speakers.
-        var transcribe: @Sendable (
-            _ audio: URL,
-            _ options: FileTranscriptionOptions,
-            _ turns: [SpeakerTurn]?,
-            _ onProgress: @escaping @Sendable (Double) async -> Void
-        ) async throws -> WindowedFileTranscriber.Transcript
-        var diarize: @Sendable (
-            _ audio: URL,
-            _ speakers: SpeakerCount,
-            _ onProgress: @escaping @Sendable (Double) async -> Void
-        ) async throws -> [SpeakerTurn]
-        var save: @MainActor (_ transcript: FileTranscript, _ audio: URL, _ transcriptionDuration: TimeInterval) throws -> Void
+        var transcribe:
+            @Sendable (
+                _ audio: URL,
+                _ options: FileTranscriptionOptions,
+                _ turns: [SpeakerTurn]?,
+                _ onProgress: @escaping @Sendable (Double) async -> Void
+            ) async throws -> WindowedFileTranscriber.Transcript
+        var diarize:
+            @Sendable (
+                _ audio: URL,
+                _ speakers: SpeakerCount,
+                _ onProgress: @escaping @Sendable (Double) async -> Void
+            ) async throws -> [SpeakerTurn]
+        var save:
+            @MainActor (_ transcript: FileTranscript, _ audio: URL, _ transcriptionDuration: TimeInterval) throws ->
+                Void
     }
 
     @Published private(set) var jobs: [Job] = []
@@ -129,7 +133,8 @@ final class FileTranscriptionQueue: ObservableObject {
         guard let index = jobs.firstIndex(where: { $0.id == id }) else { return }
         switch jobs[index].state {
         case .failed, .cancelled:
-            jobs[index].state = AudioFileConverter.isSupported(jobs[index].sourceURL) ? .queued : .failed(.unsupportedFile)
+            jobs[index].state =
+                AudioFileConverter.isSupported(jobs[index].sourceURL) ? .queued : .failed(.unsupportedFile)
             jobs[index].transcript = nil
             startNextJob()
         default:
@@ -151,7 +156,8 @@ final class FileTranscriptionQueue: ObservableObject {
 
     private func startNextJob() {
         guard runningTask == nil,
-              let job = jobs.first(where: { $0.state == .queued }) else { return }
+            let job = jobs.first(where: { $0.state == .queued })
+        else { return }
         setState(.converting, for: job.id)
         runningTask = Task(priority: .utility) { [weak self] in
             await self?.run(job)
@@ -214,7 +220,8 @@ final class FileTranscriptionQueue: ObservableObject {
                 $0.state = .completed
             }
         } catch {
-            let state: Job.State = Task.isCancelled || error is CancellationError
+            let state: Job.State =
+                Task.isCancelled || error is CancellationError
                 ? .cancelled
                 : .failed(FileTranscriptionError(error, modelName: job.options.modelDisplayName))
             if case .failed(let reason) = state {

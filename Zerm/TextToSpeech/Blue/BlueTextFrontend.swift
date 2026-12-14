@@ -7,10 +7,11 @@ enum BlueTextFrontend {
         var chunks: [String] = []
         var current = ""
         let sentencePattern = #"[^.!?]+[.!?]+\s*|[^.!?]+$"#
-        let sentences = (try? NSRegularExpression(pattern: sentencePattern))?.matches(
-            in: text,
-            range: NSRange(text.startIndex..., in: text)
-        ).compactMap { Range($0.range, in: text).map { String(text[$0]) } } ?? [text]
+        let sentences =
+            (try? NSRegularExpression(pattern: sentencePattern))?.matches(
+                in: text,
+                range: NSRange(text.startIndex..., in: text)
+            ).compactMap { Range($0.range, in: text).map { String(text[$0]) } } ?? [text]
         for sentence in sentences where !sentence.isEmpty {
             for piece in splitLongSentence(sentence, limit: limit) {
                 if chunks.isEmpty {
@@ -62,7 +63,8 @@ enum BlueTextFrontend {
 
         var value = replaceMatches(#"(?<![\p{L}\d])(\d{1,2}):(\d{2})(?!\d)"#, in: text) { match in
             guard let hour = Int(match[1]), let minute = Int(match[2]), minute < 60,
-                  let hourWords = words(String(hour)) else { return match[0] }
+                let hourWords = words(String(hour))
+            else { return match[0] }
             if minute == 0 { return hourWords }
             if minute == 15 { return hourWords + " ורבע" }
             if minute == 30 { return hourWords + " וחצי" }
@@ -88,7 +90,7 @@ enum BlueTextFrontend {
         let replacements: [Character: Character] = [
             "–": "-", "‑": "-", "—": "-", "_": " ",
             "“": "\"", "”": "\"", "‘": "'", "’": "'", "´": "'", "`": "'",
-            "[": " ", "]": " ", "|": " ", "/": " ", "#": " ", "→": " ", "←": " "
+            "[": " ", "]": " ", "|": " ", "/": " ", "#": " ", "→": " ", "←": " ",
         ]
         value = String(value.map { replacements[$0] ?? $0 })
         value = value.replacingOccurrences(of: #"[♥☆♡©\\]"#, with: "", options: .regularExpression)
@@ -99,7 +101,8 @@ enum BlueTextFrontend {
         for pair in [("\"\"", "\""), ("''", "'"), ("``", "`")] {
             while value.contains(pair.0) { value = value.replacingOccurrences(of: pair.0, with: pair.1) }
         }
-        value = value.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines)
+        value = value.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression).trimmingCharacters(
+            in: .whitespacesAndNewlines)
         if value.range(of: #"[.!?;:,'\"')\]}…。」』】〉》›»]$"#, options: .regularExpression) == nil {
             value += "."
         }
@@ -107,17 +110,21 @@ enum BlueTextFrontend {
     }
 
     static func tokenIDs(for phonemes: String, vocabulary: [String: Int], padID: Int = 0) -> [Int64] {
-        let language = phonemes.range(of: #"<([a-z]+)>"#, options: .regularExpression).flatMap { range in
-            phonemes[range].dropFirst().dropLast().description
-        } ?? "he"
-        let prepared = normalized(phonemes.replacingOccurrences(of: #"</?\w+>"#, with: "", options: .regularExpression), language: language)
+        let language =
+            phonemes.range(of: #"<([a-z]+)>"#, options: .regularExpression).flatMap { range in
+                phonemes[range].dropFirst().dropLast().description
+            } ?? "he"
+        let prepared = normalized(
+            phonemes.replacingOccurrences(of: #"</?\w+>"#, with: "", options: .regularExpression), language: language)
         let stripped = prepared.replacingOccurrences(of: #"</?\w+>"#, with: "", options: .regularExpression)
         return stripped.unicodeScalars.map { Int64(vocabulary[String($0)] ?? padID) }
     }
 
     static func dominantLanguage(of text: String) -> String {
         let hebrew = text.unicodeScalars.filter { (0x0590...0x05FF).contains($0.value) }.count
-        let latin = text.unicodeScalars.filter { CharacterSet.letters.contains($0) && (0x0041...0x024F).contains($0.value) }.count
+        let latin = text.unicodeScalars.filter {
+            CharacterSet.letters.contains($0) && (0x0041...0x024F).contains($0.value)
+        }.count
         return hebrew >= latin ? "he" : "en"
     }
 
@@ -148,7 +155,9 @@ enum BlueTextFrontend {
     private static func stripEmoji(_ text: String) -> String {
         let scalars = text.unicodeScalars.filter { scalar in
             let value = scalar.value
-            return !((0x1F000...0x1FAFF).contains(value) || (0x2600...0x27BF).contains(value) || (0x1F1E6...0x1F1FF).contains(value))
+            return
+                !((0x1F000...0x1FAFF).contains(value) || (0x2600...0x27BF).contains(value)
+                || (0x1F1E6...0x1F1FF).contains(value))
         }
         return String(String.UnicodeScalarView(scalars))
     }

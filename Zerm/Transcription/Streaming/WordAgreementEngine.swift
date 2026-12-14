@@ -21,10 +21,12 @@ struct TimedWord {
     }
 
     private static func normalize(_ text: String) -> String {
-        String(text.lowercased()
-            .replacingOccurrences(of: "-", with: " ")
-            .filter { $0.isLetter || $0.isNumber || $0.isWhitespace })
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        String(
+            text.lowercased()
+                .replacingOccurrences(of: "-", with: " ")
+                .filter { $0.isLetter || $0.isNumber || $0.isWhitespace }
+        )
+        .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// Sentence-ending punctuation attached to this word. Other punctuation and
@@ -124,10 +126,12 @@ final class WordAgreementEngine {
 
         // Lexical agreement deliberately ignores punctuation. Validate sentence boundaries
         // separately so punctuation churn cannot either be frozen or invalidate stable words.
-        guard sentenceBoundariesAgree(
-            current: Array(words.prefix(confirmUpTo)),
-            previous: Array(previousPassWords.prefix(confirmUpTo))
-        ) else {
+        guard
+            sentenceBoundariesAgree(
+                current: Array(words.prefix(confirmUpTo)),
+                previous: Array(previousPassWords.prefix(confirmUpTo))
+            )
+        else {
             return makeResult(hypothesisWords: words, newlyConfirmedWords: [])
         }
 
@@ -173,14 +177,16 @@ final class WordAgreementEngine {
 
             if token.hasPrefix("▁") || token.hasPrefix(" ") {
                 if !currentText.isEmpty {
-                    let avgConfidence = currentConfidences.isEmpty ? 1.0 :
-                        currentConfidences.reduce(0, +) / Float(currentConfidences.count)
-                    words.append(TimedWord(
-                        text: currentText,
-                        startTime: wordStart + timeOffset,
-                        endTime: wordEnd + timeOffset,
-                        confidence: avgConfidence
-                    ))
+                    let avgConfidence =
+                        currentConfidences.isEmpty
+                        ? 1.0 : currentConfidences.reduce(0, +) / Float(currentConfidences.count)
+                    words.append(
+                        TimedWord(
+                            text: currentText,
+                            startTime: wordStart + timeOffset,
+                            endTime: wordEnd + timeOffset,
+                            confidence: avgConfidence
+                        ))
                 }
                 let stripped = token.trimmingCharacters(in: .whitespaces)
                     .replacingOccurrences(of: "▁", with: "")
@@ -199,14 +205,15 @@ final class WordAgreementEngine {
         }
 
         if !currentText.isEmpty {
-            let avgConfidence = currentConfidences.isEmpty ? 1.0 :
-                currentConfidences.reduce(0, +) / Float(currentConfidences.count)
-            words.append(TimedWord(
-                text: currentText,
-                startTime: wordStart + timeOffset,
-                endTime: wordEnd + timeOffset,
-                confidence: avgConfidence
-            ))
+            let avgConfidence =
+                currentConfidences.isEmpty ? 1.0 : currentConfidences.reduce(0, +) / Float(currentConfidences.count)
+            words.append(
+                TimedWord(
+                    text: currentText,
+                    startTime: wordStart + timeOffset,
+                    endTime: wordEnd + timeOffset,
+                    confidence: avgConfidence
+                ))
         }
 
         return words

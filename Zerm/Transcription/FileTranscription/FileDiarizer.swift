@@ -1,5 +1,5 @@
-import Foundation
 import FluidAudio
+import Foundation
 
 /// How many voices the diarizer should look for.
 enum SpeakerCount: Hashable, Codable, Sendable {
@@ -40,9 +40,13 @@ enum FileDiarizer {
             let result = try await manager.process(url) { processed, total in
                 Task { await onProgress(Double(processed) / Double(max(1, total))) }
             }
-            return turns(from: result.segments.map {
-                (speakerID: $0.speakerId, start: TimeInterval($0.startTimeSeconds), end: TimeInterval($0.endTimeSeconds))
-            })
+            return turns(
+                from: result.segments.map {
+                    (
+                        speakerID: $0.speakerId, start: TimeInterval($0.startTimeSeconds),
+                        end: TimeInterval($0.endTimeSeconds)
+                    )
+                })
         } catch OfflineDiarizationError.noSpeechDetected {
             return []
         }
@@ -61,7 +65,8 @@ enum FileDiarizer {
     /// Maps FluidAudio's string speaker ids to indices in order of first appearance.
     static func turns(from segments: [(speakerID: String, start: TimeInterval, end: TimeInterval)]) -> [SpeakerTurn] {
         var indices: [String: Int] = [:]
-        return segments
+        return
+            segments
             .filter { $0.end > $0.start }
             .sorted { $0.start < $1.start }
             .map { segment in

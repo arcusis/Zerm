@@ -42,17 +42,22 @@ struct EnhancementSettingsView: View {
         Form {
             Section {
                 // One stored mode. Timing and optional refinement are independent decisions in the UI.
-                Picker(selection: Binding(
-                    get: { enhancementService.outputMode.pastesImmediately },
-                    set: { enhancementService.outputMode = $0 ? .instant : .enhanced }
-                )) {
+                Picker(
+                    selection: Binding(
+                        get: { enhancementService.outputMode.pastesImmediately },
+                        set: { enhancementService.outputMode = $0 ? .instant : .enhanced }
+                    )
+                ) {
                     Text("Instant").tag(true)
                     Text("Enhanced").tag(false)
                 } label: {
                     HStack(spacing: 4) {
                         Text("Output")
                         InfoTip(
-                            String(localized: "Instant pastes the raw transcript straight away and never uses AI. Instant + Refine pastes immediately, then improves the text in place only when the app allows a direct edit. Enhanced always waits for the AI and pastes once."),
+                            String(
+                                localized:
+                                    "Instant pastes the raw transcript straight away and never uses AI. Instant + Refine pastes immediately, then improves the text in place only when the app allows a direct edit. Enhanced always waits for the AI and pastes once."
+                            ),
                             learnMoreURL: Links.docString(.outputModes)
                         )
                     }
@@ -60,10 +65,12 @@ struct EnhancementSettingsView: View {
                 .pickerStyle(.menu)
 
                 if enhancementService.outputMode.pastesImmediately {
-                    Toggle("Refine after pasting", isOn: Binding(
-                        get: { enhancementService.outputMode == .instantRefine },
-                        set: { enhancementService.outputMode = $0 ? .instantRefine : .instant }
-                    ))
+                    Toggle(
+                        "Refine after pasting",
+                        isOn: Binding(
+                            get: { enhancementService.outputMode == .instantRefine },
+                            set: { enhancementService.outputMode = $0 ? .instantRefine : .instant }
+                        ))
                 }
                 Text(verbatim: enhancementService.outputMode.subtitle)
                     .font(.caption)
@@ -139,12 +146,14 @@ struct EnhancementSettingsView: View {
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .background(Color(NSColor.controlBackgroundColor))
-        .slidingPanel(isPresented: .init(
-            get: { isPanelOpen },
-            set: { newValue in
-                if !newValue { closePanel() }
-            }
-        ), width: panelWidth) {
+        .slidingPanel(
+            isPresented: .init(
+                get: { isPanelOpen },
+                set: { newValue in
+                    if !newValue { closePanel() }
+                }
+            ), width: panelWidth
+        ) {
             Group {
                 switch activePanel {
                 case .settings:
@@ -211,8 +220,8 @@ private struct ReorderablePromptGrid: View {
                             RoundedRectangle(cornerRadius: 14)
                                 .stroke(
                                     draggingItem != nil && draggingItem?.id != prompt.id
-                                    ? Color.accentColor.opacity(0.25)
-                                    : Color.clear,
+                                        ? Color.accentColor.opacity(0.25)
+                                        : Color.clear,
                                     lineWidth: 1
                                 )
                         )
@@ -236,12 +245,12 @@ private struct ReorderablePromptGrid: View {
 
                 HStack {
                     Image(systemName: "info.circle")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
 
                     Text("Double-click to edit • Right-click for more options")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
                 }
                 .padding(.top, 8)
                 .padding(.horizontal, 16)
@@ -259,7 +268,8 @@ private struct PromptDropDelegate: DropDelegate {
     func dropEntered(info: DropInfo) {
         guard let draggingItem = draggingItem, draggingItem != item else { return }
         guard let fromIndex = prompts.firstIndex(of: draggingItem),
-              let toIndex = prompts.firstIndex(of: item) else { return }
+            let toIndex = prompts.firstIndex(of: item)
+        else { return }
 
         if prompts[toIndex].id != draggingItem.id {
             withAnimation(.easeInOut(duration: 0.12)) {

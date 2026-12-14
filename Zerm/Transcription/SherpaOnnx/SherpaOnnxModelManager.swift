@@ -23,12 +23,16 @@ final class SherpaOnnxModelManager: ObservableObject {
         }
     }
 
-    nonisolated static func modelDirectory(for model: SherpaOnnxModel, under root: URL = AppStoragePaths.root.appendingPathComponent("SherpaOnnxModels", isDirectory: true)) -> URL {
+    nonisolated static func modelDirectory(
+        for model: SherpaOnnxModel,
+        under root: URL = AppStoragePaths.root.appendingPathComponent("SherpaOnnxModels", isDirectory: true)
+    ) -> URL {
         root.appendingPathComponent(model.name, isDirectory: true)
     }
 
     func isDownloaded(_ model: SherpaOnnxModel) -> Bool {
-        let directory = Self.modelDirectory(for: model, under: storageRoot.appendingPathComponent("SherpaOnnxModels", isDirectory: true))
+        let directory = Self.modelDirectory(
+            for: model, under: storageRoot.appendingPathComponent("SherpaOnnxModels", isDirectory: true))
         if let package = SpeechModelPackage.packages[model.name] { return package.installed(at: directory) }
         return Self.requiredFiles(for: model).allSatisfy {
             FileManager.default.fileExists(atPath: directory.appendingPathComponent($0).path)
@@ -122,7 +126,8 @@ final class SherpaOnnxModelManager: ObservableObject {
             }
             return
         }
-        let url = URL(string: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/\(model.archiveName)")!
+        let url = URL(
+            string: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/\(model.archiveName)")!
         let archiveURL = try await downloadArchive(from: url, assetID: model.name)
         defer { try? FileManager.default.removeItem(at: archiveURL) }
         guard ModelIntegrity.verify(fileURL: archiveURL, expectedSHA256: model.sha256) else {
@@ -137,7 +142,11 @@ final class SherpaOnnxModelManager: ObservableObject {
         try Self.extractSafely(archiveURL, to: temporaryDirectory)
 
         let extracted = temporaryDirectory.appendingPathComponent(Self.archiveDirectory(for: model), isDirectory: true)
-        guard Self.requiredFiles(for: model).allSatisfy({ FileManager.default.fileExists(atPath: extracted.appendingPathComponent($0).path) }) else {
+        guard
+            Self.requiredFiles(for: model).allSatisfy({
+                FileManager.default.fileExists(atPath: extracted.appendingPathComponent($0).path)
+            })
+        else {
             throw DownloadError.invalidArchive
         }
 
@@ -166,9 +175,10 @@ final class SherpaOnnxModelManager: ObservableObject {
 
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
-                let task = resumeData.map {
-                    URLSession.shared.downloadTask(withResumeData: $0, completionHandler: completion)
-                } ?? URLSession.shared.downloadTask(with: url, completionHandler: completion)
+                let task =
+                    resumeData.map {
+                        URLSession.shared.downloadTask(withResumeData: $0, completionHandler: completion)
+                    } ?? URLSession.shared.downloadTask(with: url, completionHandler: completion)
                 let observation = task.progress.observe(\.fractionCompleted) { [weak self] progress, _ in
                     Task { @MainActor in
                         guard let self else { return }
@@ -198,9 +208,13 @@ final class SherpaOnnxModelManager: ObservableObject {
                             }
                         }
                     }
-                    if let error { continuation.resume(throwing: error); return }
+                    if let error {
+                        continuation.resume(throwing: error)
+                        return
+                    }
                     guard let response = response as? HTTPURLResponse,
-                          (200...299).contains(response.statusCode), let temporaryURL else {
+                        (200...299).contains(response.statusCode), let temporaryURL
+                    else {
                         continuation.resume(throwing: URLError(.badServerResponse))
                         return
                     }
@@ -219,7 +233,8 @@ final class SherpaOnnxModelManager: ObservableObject {
     }
 
     func delete(_ model: SherpaOnnxModel) throws {
-        let directory = Self.modelDirectory(for: model, under: storageRoot.appendingPathComponent("SherpaOnnxModels", isDirectory: true))
+        let directory = Self.modelDirectory(
+            for: model, under: storageRoot.appendingPathComponent("SherpaOnnxModels", isDirectory: true))
         try FileManager.default.removeItem(at: directory)
         onModelDeleted?(model.name)
     }
@@ -248,7 +263,9 @@ final class SherpaOnnxModelManager: ObservableObject {
         let entries = verbose.split(separator: "\n")
         try assertSafeArchiveTypes(entries.compactMap(\.first))
 
-        _ = try runTar(arguments: ["-xjf", archive.path, "-C", destination.path, "--no-same-owner", "--no-same-permissions"])
+        _ = try runTar(arguments: [
+            "-xjf", archive.path, "-C", destination.path, "--no-same-owner", "--no-same-permissions",
+        ])
     }
 
     private static func runTar(arguments: [String]) throws -> String {
@@ -272,7 +289,10 @@ final class SherpaOnnxModelManager: ObservableObject {
         case .hebrewZipformer:
             SpeechModelPackage.packages[model.name]?.files.map(\.path) ?? []
         case .moonshine:
-            ["tokens.txt", "preprocess.onnx", "encode.int8.onnx", "uncached_decode.int8.onnx", "cached_decode.int8.onnx"]
+            [
+                "tokens.txt", "preprocess.onnx", "encode.int8.onnx", "uncached_decode.int8.onnx",
+                "cached_decode.int8.onnx",
+            ]
         case .transducer:
             ["tokens.txt", "bpe.model", "encoder.int8.onnx", "decoder.onnx", "joiner.int8.onnx"]
         }

@@ -17,15 +17,20 @@ struct FileTranscriptionOptionsView: View {
                 modelPicker
                 languageRow
 
-                Toggle("Identify speakers", isOn: Binding(
-                    get: { queue.options.identifySpeakers },
-                    set: { queue.options.identifySpeakers = $0 }
-                ))
+                Toggle(
+                    "Identify speakers",
+                    isOn: Binding(
+                        get: { queue.options.identifySpeakers },
+                        set: { queue.options.identifySpeakers = $0 }
+                    ))
 
-                Picker("Speakers", selection: Binding(
-                    get: { queue.options.speakerCount },
-                    set: { queue.options.speakerCount = $0 }
-                )) {
+                Picker(
+                    "Speakers",
+                    selection: Binding(
+                        get: { queue.options.speakerCount },
+                        set: { queue.options.speakerCount = $0 }
+                    )
+                ) {
                     Text("Detect automatically").tag(SpeakerCount.automatic)
                     ForEach(SpeakerCount.fixedRange, id: \.self) { count in
                         Text("file_transcription_speakers \(count)").tag(SpeakerCount.fixed(count))
@@ -49,10 +54,13 @@ struct FileTranscriptionOptionsView: View {
         let local = usableModels.filter { FileTranscriptionQueue.isOnDevice($0.provider) }
         let cloud = usableModels.filter { !FileTranscriptionQueue.isOnDevice($0.provider) }
 
-        Picker("Model", selection: Binding(
-            get: { selectedModel?.name ?? "" },
-            set: selectModel
-        )) {
+        Picker(
+            "Model",
+            selection: Binding(
+                get: { selectedModel?.name ?? "" },
+                set: selectModel
+            )
+        ) {
             if selectedModel == nil {
                 Text("Choose a model").tag("")
             }
@@ -104,10 +112,13 @@ struct FileTranscriptionOptionsView: View {
                     Text("English")
                 }
             } else {
-                Picker("Language", selection: Binding(
-                    get: { queue.options.languageCode },
-                    set: { queue.options.languageCode = $0 }
-                )) {
+                Picker(
+                    "Language",
+                    selection: Binding(
+                        get: { queue.options.languageCode },
+                        set: { queue.options.languageCode = $0 }
+                    )
+                ) {
                     ForEach(Self.sortedLanguageCodes(for: model), id: \.self) { code in
                         Text(verbatim: Self.languageName(code, for: model)).tag(code)
                     }
@@ -147,7 +158,8 @@ struct FileTranscriptionOptionsView: View {
         model.supportedLanguages.keys.sorted { lhs, rhs in
             if lhs == "auto" { return rhs != "auto" }
             if rhs == "auto" { return false }
-            return languageName(lhs, for: model).localizedStandardCompare(languageName(rhs, for: model)) == .orderedAscending
+            return languageName(lhs, for: model).localizedStandardCompare(languageName(rhs, for: model))
+                == .orderedAscending
         }
     }
 }

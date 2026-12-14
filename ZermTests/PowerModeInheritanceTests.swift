@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import Zerm
 
 /// Power Modes must inherit every setting they do not explicitly override (#315).
@@ -72,12 +73,13 @@ struct PowerModeInheritanceTests {
     }
 
     @Test func legacyDefaultsDecodeAsInherit() throws {
-        let config = try decode("""
-        {"id":"\(UUID().uuidString)","name":"General","emoji":"⚡",
-         "isAIEnhancementEnabled":false,"enhancementOverride":"inherit","useScreenCapture":false,
-         "isTextFormattingEnabled":false,"punctuationCleanupMode":"keep","removePunctuation":false,
-         "lowercaseTranscription":false}
-        """)
+        let config = try decode(
+            """
+            {"id":"\(UUID().uuidString)","name":"General","emoji":"⚡",
+             "isAIEnhancementEnabled":false,"enhancementOverride":"inherit","useScreenCapture":false,
+             "isTextFormattingEnabled":false,"punctuationCleanupMode":"keep","removePunctuation":false,
+             "lowercaseTranscription":false}
+            """)
         #expect(config.outputMode == nil)
         #expect(config.contextAwareness == nil)
         #expect(config.isTextFormattingEnabled == nil)
@@ -86,25 +88,28 @@ struct PowerModeInheritanceTests {
     }
 
     @Test func legacyAlwaysOffBecomesInstant() throws {
-        let config = try decode("""
-        {"id":"\(UUID().uuidString)","name":"Terminal","emoji":"⌨️",
-         "isAIEnhancementEnabled":false,"enhancementOverride":"off","useScreenCapture":true}
-        """)
+        let config = try decode(
+            """
+            {"id":"\(UUID().uuidString)","name":"Terminal","emoji":"⌨️",
+             "isAIEnhancementEnabled":false,"enhancementOverride":"off","useScreenCapture":true}
+            """)
         #expect(config.outputMode == .instant)
         #expect(config.contextAwareness == true)
     }
 
     /// An imported 2.8.5 file cannot say what "always on" meant; it must never turn AI on.
     @Test func legacyAlwaysOnDecodesAsInherit() throws {
-        let config = try decode("""
-        {"id":"\(UUID().uuidString)","name":"Mail","emoji":"✉️",
-         "isAIEnhancementEnabled":true,"enhancementOverride":"on","useScreenCapture":false}
-        """)
+        let config = try decode(
+            """
+            {"id":"\(UUID().uuidString)","name":"Mail","emoji":"✉️",
+             "isAIEnhancementEnabled":true,"enhancementOverride":"on","useScreenCapture":false}
+            """)
         #expect(config.outputMode == nil)
-        let boolOnly = try decode("""
-        {"id":"\(UUID().uuidString)","name":"Mail","emoji":"✉️",
-         "isAIEnhancementEnabled":true,"useScreenCapture":false}
-        """)
+        let boolOnly = try decode(
+            """
+            {"id":"\(UUID().uuidString)","name":"Mail","emoji":"✉️",
+             "isAIEnhancementEnabled":true,"useScreenCapture":false}
+            """)
         #expect(boolOnly.outputMode == nil)
     }
 
@@ -156,7 +161,7 @@ struct PowerModeInheritanceTests {
             "selectedLanguage": "en", "selectedTranscriptionModelName": "parakeet-tdt-0.6b-v3",
             "selectedAIProvider": "OpenAI", "useScreenCapture": false,
             "isTextFormattingEnabled": false, "punctuationCleanupMode": "keep",
-            "removePunctuation": false, "lowercaseTranscription": false, "isDefault": true
+            "removePunctuation": false, "lowercaseTranscription": false, "isDefault": true,
         ]
     }
 
@@ -206,7 +211,7 @@ struct PowerModeInheritanceTests {
             "selectedLanguage": "auto",
             "selectedPrompt": PredefinedPrompts.defaultPromptId.uuidString,
             "selectedAIProvider": "OpenAI", "selectedAIModel": "gpt-5.4",
-            "isTextFormattingEnabled": false, "punctuationCleanupMode": "keep", "lowercaseTranscription": false
+            "isTextFormattingEnabled": false, "punctuationCleanupMode": "keep", "lowercaseTranscription": false,
         ]
         let config = try #require(try migrateAndDecode([legacy], globals: globals()).first)
         #expect(config.selectedTranscriptionModelName == nil)
@@ -227,7 +232,7 @@ struct PowerModeInheritanceTests {
             "selectedLanguage": "he",
             "selectedPrompt": chatPrompt,
             "selectedAIProvider": "Anthropic", "selectedAIModel": "claude-haiku-4-5",
-            "lowercaseTranscription": true
+            "lowercaseTranscription": true,
         ]
         let config = try #require(try migrateAndDecode([legacy], globals: globals()).first)
         #expect(config.selectedTranscriptionModelName == "ggml-large-v3-turbo")
@@ -243,7 +248,7 @@ struct PowerModeInheritanceTests {
         let legacy: [String: Any] = [
             "id": UUID().uuidString, "name": "Notes", "emoji": "📝",
             "isAIEnhancementEnabled": false, "useScreenCapture": false,
-            "selectedAIProvider": "ElevenLabs", "selectedAIModel": "scribe_v1"
+            "selectedAIProvider": "ElevenLabs", "selectedAIModel": "scribe_v1",
         ]
         let config = try #require(try migrateAndDecode([legacy], globals: globals()).first)
         #expect(config.selectedAIProvider == nil)
@@ -255,7 +260,7 @@ struct PowerModeInheritanceTests {
         let legacy: [String: Any] = [
             "id": UUID().uuidString, "name": "Notes", "emoji": "📝",
             "isAIEnhancementEnabled": false, "useScreenCapture": false,
-            "selectedAIProvider": "On-Device", "selectedAIModel": "Gemma 3 1B"
+            "selectedAIProvider": "On-Device", "selectedAIModel": "Gemma 3 1B",
         ]
         let config = try #require(try migrateAndDecode([legacy], globals: globals()).first)
         #expect(config.selectedAIProvider == "On-Device")
@@ -269,7 +274,7 @@ struct PowerModeInheritanceTests {
         let alwaysOn: [String: Any] = [
             "id": UUID().uuidString, "name": "Mail", "emoji": "✉️",
             "isAIEnhancementEnabled": true, "enhancementOverride": "on", "useScreenCapture": false,
-            "selectedAIProvider": "Anthropic", "selectedPrompt": PredefinedPrompts.chatPromptId.uuidString
+            "selectedAIProvider": "Anthropic", "selectedPrompt": PredefinedPrompts.chatPromptId.uuidString,
         ]
         let toggleOff = try migrateAndDecode([alwaysOn], globals: globals(mode: .enhanced, enabled: false))
         #expect(toggleOff.first?.outputMode == .enhanced)
@@ -290,7 +295,9 @@ struct PowerModeInheritanceTests {
     }
 
     @Test func alreadyMigratedConfigsAreLeftAlone() throws {
-        let encoded = try JSONEncoder().encode([PowerModeConfig(name: "Mail", emoji: "✉️", selectedLanguage: "auto", outputMode: .enhanced)])
+        let encoded = try JSONEncoder().encode([
+            PowerModeConfig(name: "Mail", emoji: "✉️", selectedLanguage: "auto", outputMode: .enhanced)
+        ])
         let current = try #require(try JSONSerialization.jsonObject(with: encoded) as? [[String: Any]])
         let config = try #require(try migrateAndDecode(current, globals: globals()).first)
         #expect(config.outputMode == .enhanced)
@@ -345,7 +352,9 @@ struct PowerModeInheritanceTests {
         defaults.set(try JSONEncoder().encode([edited]), forKey: PowerModeManager.configKey)
         PowerModeMigration.run(defaults: defaults)
         let again = try #require(defaults.data(forKey: PowerModeManager.configKey))
-        #expect(try JSONDecoder().decode([PowerModeConfig].self, from: again).first?.selectedTranscriptionModelName == "parakeet-tdt-0.6b-v3")
+        #expect(
+            try JSONDecoder().decode([PowerModeConfig].self, from: again).first?.selectedTranscriptionModelName
+                == "parakeet-tdt-0.6b-v3")
     }
 
     @Test func abandonedSessionIsRestoredOnceAndRemoved() throws {
@@ -364,8 +373,8 @@ struct PowerModeInheritanceTests {
                 "transcriptionModelName": "parakeet-tdt-0.6b-v3",
                 "isTextFormattingEnabled": true,
                 "punctuationCleanupMode": "removeTrailingPeriod",
-                "lowercaseTranscription": false
-            ]
+                "lowercaseTranscription": false,
+            ],
         ]
         defaults.set(try JSONSerialization.data(withJSONObject: session), forKey: PowerModeMigration.legacySessionKey)
 
@@ -381,8 +390,8 @@ struct PowerModeInheritanceTests {
     }
 }
 
-private extension PowerModeConfig {
-    func configuredOrGlobal(_ global: DictationOutputMode) -> DictationOutputMode {
+extension PowerModeConfig {
+    fileprivate func configuredOrGlobal(_ global: DictationOutputMode) -> DictationOutputMode {
         outputMode ?? global
     }
 }

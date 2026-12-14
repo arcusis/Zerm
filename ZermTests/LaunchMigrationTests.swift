@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import Testing
+
 @testable import Zerm
 
 /// Launch migrations make destructive-sounding promises — rewriting History rows, deleting
@@ -55,7 +56,7 @@ struct LaunchMigrationTests {
         let context = try inMemoryContext()
 
         let blanked = Transcription(text: "ship the build on friday", duration: 3)
-        blanked.enhancedText = ""                       // exactly what 2.8.3 wrote
+        blanked.enhancedText = ""  // exactly what 2.8.3 wrote
         let whitespace = Transcription(text: "second transcript", duration: 3)
         whitespace.enhancedText = "\n  \n"
         let real = Transcription(text: "third transcript", duration: 3)
@@ -178,7 +179,9 @@ struct LaunchMigrationTests {
 
         RetiredCloudTranscriptionMigration.run(defaults: defaults)
 
-        #expect(defaults.string(forKey: "CurrentTranscriptionModel") == RetiredCloudTranscriptionMigration.replacements[retired])
+        #expect(
+            defaults.string(forKey: "CurrentTranscriptionModel")
+                == RetiredCloudTranscriptionMigration.replacements[retired])
         #expect(defaults.bool(forKey: RetiredCloudTranscriptionMigration.completionKey))
     }
 
@@ -216,20 +219,23 @@ struct LaunchMigrationTests {
             ["id": "B", "name": "Code", "selectedTranscriptionModelName": "parakeet-tdt-0.6b-v3"],
             ["id": "C", "name": "Notes"],
             ["id": "D", "name": "Docs", "selectedTranscriptionModelName": "gpt-4o-mini-transcribe"],
-            ["id": "E", "name": "Chat", "selectedTranscriptionModelName": "voxtral-mini-latest"]
+            ["id": "E", "name": "Chat", "selectedTranscriptionModelName": "voxtral-mini-latest"],
         ]
-        defaults.set(try JSONSerialization.data(withJSONObject: configs),
-                     forKey: RetiredCloudTranscriptionMigration.powerModeConfigurationsKey)
+        defaults.set(
+            try JSONSerialization.data(withJSONObject: configs),
+            forKey: RetiredCloudTranscriptionMigration.powerModeConfigurationsKey)
         let session: [String: Any] = [
             "id": "S",
-            "originalState": ["isEnhancementEnabled": true, "transcriptionModelName": "gpt-4o-transcribe"]
+            "originalState": ["isEnhancementEnabled": true, "transcriptionModelName": "gpt-4o-transcribe"],
         ]
-        defaults.set(try JSONSerialization.data(withJSONObject: session),
-                     forKey: RetiredCloudTranscriptionMigration.powerModeSessionKey)
+        defaults.set(
+            try JSONSerialization.data(withJSONObject: session),
+            forKey: RetiredCloudTranscriptionMigration.powerModeSessionKey)
 
         RetiredCloudTranscriptionMigration.run(defaults: defaults)
 
-        let migratedData = try #require(defaults.data(forKey: RetiredCloudTranscriptionMigration.powerModeConfigurationsKey))
+        let migratedData = try #require(
+            defaults.data(forKey: RetiredCloudTranscriptionMigration.powerModeConfigurationsKey))
         let migrated = try #require(try JSONSerialization.jsonObject(with: migratedData) as? [[String: Any]])
         #expect(migrated[0]["selectedTranscriptionModelName"] as? String == "gemini-3.5-transcribe")
         #expect(migrated[0]["name"] as? String == "Mail")

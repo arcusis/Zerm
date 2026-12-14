@@ -1,6 +1,6 @@
 import Foundation
-import SwiftUI
 import SwiftData
+import SwiftUI
 import os
 
 @MainActor
@@ -55,7 +55,9 @@ class TranscriptionServiceRegistry {
 
     func transcribe(audioURL: URL, model: any TranscriptionModel) async throws -> String {
         let service = service(for: model)
-        logger.debug("Transcribing with \(model.displayName, privacy: .public) using \(String(describing: type(of: service)), privacy: .public)")
+        logger.debug(
+            "Transcribing with \(model.displayName, privacy: .public) using \(String(describing: type(of: service)), privacy: .public)"
+        )
         return try await TranscriptionInferenceScheduler.shared.run(
             provider: model.provider,
             priority: .dictation
@@ -72,7 +74,9 @@ class TranscriptionServiceRegistry {
         languageCode: String
     ) async throws -> String {
         let service = service(for: model)
-        logger.debug("Transcribing with snapshotted model \(model.displayName, privacy: .public) and language \(languageCode, privacy: .public)")
+        logger.debug(
+            "Transcribing with snapshotted model \(model.displayName, privacy: .public) and language \(languageCode, privacy: .public)"
+        )
         return try await TranscriptionInferenceScheduler.shared.run(
             provider: model.provider,
             priority: .background

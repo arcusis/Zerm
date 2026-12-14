@@ -1,10 +1,10 @@
-import SwiftUI
 import AppKit
+import SwiftUI
 
 class MiniRecorderPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
-    
+
     init(contentRect: NSRect) {
         super.init(
             contentRect: contentRect,
@@ -14,7 +14,7 @@ class MiniRecorderPanel: NSPanel {
         )
         configurePanel()
     }
-    
+
     private func configurePanel() {
         isFloatingPanel = true
         level = .floating
@@ -29,7 +29,7 @@ class MiniRecorderPanel: NSPanel {
         titleVisibility = .hidden
         standardWindowButton(.closeButton)?.isHidden = true
     }
-    
+
     /// `nil` when there is no screen at all, so the panel is skipped rather than placed at the
     /// global origin.
     static func calculateWindowMetrics() -> NSRect? {
@@ -58,8 +58,8 @@ class MiniRecorderPanel: NSPanel {
         setFrame(metrics, display: true)
         orderFrontRegardless()
     }
-    
+
     func hide(completion: @escaping () -> Void) {
         completion()
     }
-} 
+}

@@ -49,7 +49,11 @@ struct EnhancementSettingsPanel: View {
                     Toggle(isOn: $enhancementService.useClipboardContext) {
                         HStack(spacing: 4) {
                             Text("Clipboard Context")
-                            InfoTip(String(localized: "Including clipboard text adds it to enhancement requests. Zerm does not save that captured text to disk, but the request can send it to your configured enhancement provider. Choose an on-device provider to keep it on your Mac."))
+                            InfoTip(
+                                String(
+                                    localized:
+                                        "Including clipboard text adds it to enhancement requests. Zerm does not save that captured text to disk, but the request can send it to your configured enhancement provider. Choose an on-device provider to keep it on your Mac."
+                                ))
                         }
                     }
                     .toggleStyle(.switch)
@@ -57,14 +61,22 @@ struct EnhancementSettingsPanel: View {
                     Toggle(isOn: $enhancementService.useScreenCaptureContext) {
                         HStack(spacing: 4) {
                             Text("Screen Context")
-                            InfoTip(String(localized: "Screen text can be sent to your AI provider. Needs Screen Recording permission. Enable background screen context separately for Instant + Refine."))
+                            InfoTip(
+                                String(
+                                    localized:
+                                        "Screen text can be sent to your AI provider. Needs Screen Recording permission. Enable background screen context separately for Instant + Refine."
+                                ))
                         }
                     }
                     .toggleStyle(.switch)
                     Toggle("Allow screen context in Instant + Refine", isOn: $refineScreenContext)
-                    Text("When screen context is on, background refinement can send visible text to your AI provider. Choose On-Device to keep it on your Mac.")
-                        .font(.caption).foregroundStyle(.secondary)
-                    if (enhancementService.useScreenCaptureContext || refineScreenContext) && !CGPreflightScreenCaptureAccess() {
+                    Text(
+                        "When screen context is on, background refinement can send visible text to your AI provider. Choose On-Device to keep it on your Mac."
+                    )
+                    .font(.caption).foregroundStyle(.secondary)
+                    if (enhancementService.useScreenCaptureContext || refineScreenContext)
+                        && !CGPreflightScreenCaptureAccess()
+                    {
                         Text("Screen Recording permission is missing. Dictation will continue without screen text.")
                             .foregroundStyle(.secondary)
                     }
@@ -75,28 +87,34 @@ struct EnhancementSettingsPanel: View {
                 Section {
                     VStack(alignment: .leading, spacing: 0) {
                         HStack {
-                            Toggle(isOn: Binding(
-                                get: { isSkipShortEnhancementEnabled },
-                                set: { newValue in
-                                    isHandlingToggleChange = true
-                                    isSkipShortEnhancementEnabled = newValue
-                                    if newValue {
-                                        withAnimation(.easeInOut(duration: 0.2)) {
-                                            isShortEnhancementExpanded = true
+                            Toggle(
+                                isOn: Binding(
+                                    get: { isSkipShortEnhancementEnabled },
+                                    set: { newValue in
+                                        isHandlingToggleChange = true
+                                        isSkipShortEnhancementEnabled = newValue
+                                        if newValue {
+                                            withAnimation(.easeInOut(duration: 0.2)) {
+                                                isShortEnhancementExpanded = true
+                                            }
+                                        } else {
+                                            withAnimation(.easeInOut(duration: 0.2)) {
+                                                isShortEnhancementExpanded = false
+                                            }
                                         }
-                                    } else {
-                                        withAnimation(.easeInOut(duration: 0.2)) {
-                                            isShortEnhancementExpanded = false
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                            isHandlingToggleChange = false
                                         }
                                     }
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                                        isHandlingToggleChange = false
-                                    }
-                                }
-                            )) {
+                                )
+                            ) {
                                 HStack(spacing: 4) {
                                     Text("Skip short transcriptions")
-                                    InfoTip(String(localized: "Automatically skip AI enhancement when the transcription has very few words. Short phrases like \"yes\", \"thank you\", or quick commands don't benefit from enhancement."))
+                                    InfoTip(
+                                        String(
+                                            localized:
+                                                "Automatically skip AI enhancement when the transcription has very few words. Short phrases like \"yes\", \"thank you\", or quick commands don't benefit from enhancement."
+                                        ))
                                 }
                             }
                             .toggleStyle(.switch)
@@ -107,8 +125,11 @@ struct EnhancementSettingsPanel: View {
                             Image(systemName: "chevron.forward")
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundColor(.secondary)
-                                .rotationEffect(.degrees(isSkipShortEnhancementEnabled && isShortEnhancementExpanded
-                                                         ? (layoutDirection == .rightToLeft ? -90 : 90) : 0))
+                                .rotationEffect(
+                                    .degrees(
+                                        isSkipShortEnhancementEnabled && isShortEnhancementExpanded
+                                            ? (layoutDirection == .rightToLeft ? -90 : 90) : 0)
+                                )
                                 .opacity(isSkipShortEnhancementEnabled ? 1 : 0.4)
                         }
                         .contentShape(Rectangle())
@@ -129,7 +150,11 @@ struct EnhancementSettingsPanel: View {
                             } label: {
                                 HStack(spacing: 4) {
                                     Text("Minimum words")
-                                    InfoTip(String(localized: "Transcripts shorter than this are pasted as-is, with no AI call — so they appear instantly and cost nothing. Raise it if short replies keep getting reworded; lower it if you want even brief phrases enhanced."))
+                                    InfoTip(
+                                        String(
+                                            localized:
+                                                "Transcripts shorter than this are pasted as-is, with no AI call — so they appear instantly and cost nothing. Raise it if short replies keep getting reworded; lower it if you want even brief phrases enhanced."
+                                        ))
                                 }
                             }
                             .padding(.top, 12)
@@ -148,7 +173,11 @@ struct EnhancementSettingsPanel: View {
                     } label: {
                         HStack(spacing: 4) {
                             Text("Timeout duration")
-                            InfoTip(String(localized: "How long to wait for the AI provider before giving up. Keep it short for quick back-and-forth typing, where waiting is worse than a plain transcript. Allow longer for slow local models or long dictations that take a while to process."))
+                            InfoTip(
+                                String(
+                                    localized:
+                                        "How long to wait for the AI provider before giving up. Keep it short for quick back-and-forth typing, where waiting is worse than a plain transcript. Allow longer for slow local models or long dictations that take a while to process."
+                                ))
                         }
                     }
                     .pickerStyle(.menu)
@@ -159,14 +188,22 @@ struct EnhancementSettingsPanel: View {
                     } label: {
                         HStack(spacing: 4) {
                             Text("On timeout")
-                            InfoTip(String(localized: "What happens once the wait runs out. Fail immediately pastes the unenhanced transcript, so you always get your words. Retry tries again, up to three attempts — better on a flaky connection, but you wait longer before anything appears."))
+                            InfoTip(
+                                String(
+                                    localized:
+                                        "What happens once the wait runs out. Fail immediately pastes the unenhanced transcript, so you always get your words. Retry tries again, up to three attempts — better on a flaky connection, but you wait longer before anything appears."
+                                ))
                         }
                     }
                     .pickerStyle(.menu)
                 } header: {
                     HStack(spacing: 4) {
                         Text("Request Timeout")
-                        InfoTip(String(localized: "How long Enhanced output waits for the AI provider. If no response arrives in time, Zerm either pastes your original transcription or retries, up to 3 attempts. Instant + Refine uses its own short limit, because the text is already pasted."))
+                        InfoTip(
+                            String(
+                                localized:
+                                    "How long Enhanced output waits for the AI provider. If no response arrives in time, Zerm either pastes your original transcription or retries, up to 3 attempts. Instant + Refine uses its own short limit, because the text is already pasted."
+                            ))
                     }
                 }
 

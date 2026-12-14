@@ -54,13 +54,15 @@ struct PerformanceAnalyzer {
         )
     }
 
-    static func processStats(for transcriptions: [Transcription],
-                             modelNameKeyPath: KeyPath<Transcription, String?>,
-                             durationKeyPath: KeyPath<Transcription, TimeInterval?>,
-                             // Speed factor is audio-seconds per processing-second, which is
-                             // only meaningful for transcription. Enhancement time has no
-                             // audio duration to divide by, so its stats leave this off.
-                             includesSpeedFactor: Bool = false) -> [ModelStat] {
+    static func processStats(
+        for transcriptions: [Transcription],
+        modelNameKeyPath: KeyPath<Transcription, String?>,
+        durationKeyPath: KeyPath<Transcription, TimeInterval?>,
+        // Speed factor is audio-seconds per processing-second, which is
+        // only meaningful for transcription. Enhancement time has no
+        // audio duration to divide by, so its stats leave this off.
+        includesSpeedFactor: Bool = false
+    ) -> [ModelStat] {
 
         let relevantTranscriptions = transcriptions.filter {
             $0[keyPath: modelNameKeyPath] != nil && $0[keyPath: durationKeyPath] != nil

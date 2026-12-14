@@ -22,7 +22,7 @@ struct GeminiTTSProvider: TTSProvider {
         TTSVoice(id: "Orus", displayName: "Orus (firm)", provider: .gemini),
         TTSVoice(id: "Zephyr", displayName: "Zephyr (bright)", provider: .gemini),
         TTSVoice(id: "Callirrhoe", displayName: "Callirrhoe (easy-going)", provider: .gemini),
-        TTSVoice(id: "Enceladus", displayName: "Enceladus (breathy)", provider: .gemini)
+        TTSVoice(id: "Enceladus", displayName: "Enceladus (breathy)", provider: .gemini),
     ]
 
     // MARK: - Request / response shapes

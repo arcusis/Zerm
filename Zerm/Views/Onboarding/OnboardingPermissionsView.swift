@@ -1,7 +1,7 @@
-import SwiftUI
 import AVFoundation
 import AppKit
 import KeyboardShortcuts
+import SwiftUI
 
 struct OnboardingPermission: Identifiable {
     let id = UUID()
@@ -9,14 +9,14 @@ struct OnboardingPermission: Identifiable {
     let description: LocalizedStringKey
     let icon: String
     let type: PermissionType
-    
+
     enum PermissionType {
         case microphone
         case audioDeviceSelection
         case accessibility
         case screenRecording
         case keyboardShortcut
-        
+
         var systemName: String {
             switch self {
             case .microphone: return "mic"
@@ -39,7 +39,7 @@ struct OnboardingPermissionsView: View {
     @State private var scale: CGFloat = 0.8
     @State private var opacity: CGFloat = 0
     @State private var showModelDownload = false
-    
+
     private let permissions: [OnboardingPermission] = [
         OnboardingPermission(
             title: "Microphone Access",
@@ -70,29 +70,32 @@ struct OnboardingPermissionsView: View {
             description: "Set up a keyboard shortcut to quickly access Zerm from anywhere.",
             icon: "keyboard",
             type: .keyboardShortcut
-        )
+        ),
     ]
-    
+
     var body: some View {
         ZStack {
             GeometryReader { geometry in
                 ZStack {
                     // Reusable background
                     OnboardingBackgroundView()
-                    
+
                     VStack(spacing: 40) {
                         // Progress indicator
                         HStack(spacing: 8) {
                             ForEach(0..<permissions.count, id: \.self) { index in
                                 Circle()
-                                    .fill(index <= currentPermissionIndex ? Color.accentColor : Color.white.opacity(0.1))
+                                    .fill(
+                                        index <= currentPermissionIndex ? Color.accentColor : Color.white.opacity(0.1)
+                                    )
                                     .frame(width: 8, height: 8)
                                     .scaleEffect(index == currentPermissionIndex ? 1.2 : 1.0)
-                                    .animation(.spring(response: 0.3, dampingFraction: 0.7), value: currentPermissionIndex)
+                                    .animation(
+                                        .spring(response: 0.3, dampingFraction: 0.7), value: currentPermissionIndex)
                             }
                         }
                         .padding(.top, 40)
-                        
+
                         // Current permission card
                         VStack(spacing: 30) {
                             // Permission icon
@@ -100,7 +103,7 @@ struct OnboardingPermissionsView: View {
                                 Circle()
                                     .fill(Color.accentColor.opacity(0.1))
                                     .frame(width: 100, height: 100)
-                                
+
                                 if permissionStates[currentPermissionIndex] {
                                     Image(systemName: "checkmark.seal.fill")
                                         .font(.system(size: 50))
@@ -114,7 +117,7 @@ struct OnboardingPermissionsView: View {
                             }
                             .scaleEffect(scale)
                             .opacity(opacity)
-                            
+
                             // Permission text
                             VStack(spacing: 12) {
                                 HStack(spacing: 8) {
@@ -122,15 +125,18 @@ struct OnboardingPermissionsView: View {
                                         .font(.title2)
                                         .fontWeight(.bold)
                                         .foregroundColor(.white)
-                                    
+
                                     if permissions[currentPermissionIndex].type == .screenRecording {
                                         InfoTip(
-                                            String(localized: "Screen Context reads on-screen text for enhancement. Zerm does not save that captured text to disk, but enhancement requests can send it to your configured enhancement provider. Choose an on-device provider to keep it on your Mac."),
+                                            String(
+                                                localized:
+                                                    "Screen Context reads on-screen text for enhancement. Zerm does not save that captured text to disk, but enhancement requests can send it to your configured enhancement provider. Choose an on-device provider to keep it on your Mac."
+                                            ),
                                             learnMoreURL: Links.docString(.contextualAwareness)
                                         )
                                     }
                                 }
-                                
+
                                 Text(permissions[currentPermissionIndex].description)
                                     .font(.body)
                                     .foregroundColor(.white.opacity(0.7))
@@ -139,7 +145,7 @@ struct OnboardingPermissionsView: View {
                             }
                             .scaleEffect(scale)
                             .opacity(opacity)
-                            
+
                             // Audio device selection (only shown for audio device selection step)
                             if permissions[currentPermissionIndex].type == .audioDeviceSelection {
                                 VStack(spacing: 20) {
@@ -149,7 +155,7 @@ struct OnboardingPermissionsView: View {
                                                 .font(.system(size: 36))
                                                 .symbolRenderingMode(.hierarchical)
                                                 .foregroundStyle(.secondary)
-                                            
+
                                             Text("No microphones found")
                                                 .font(.subheadline)
                                                 .foregroundStyle(.secondary)
@@ -159,10 +165,13 @@ struct OnboardingPermissionsView: View {
                                         styledPicker(
                                             label: "Microphone:",
                                             selectedValue: audioDeviceManager.selectedDeviceID ?? 0,
-                                            displayValue: audioDeviceManager.availableDevices.first { $0.id == audioDeviceManager.selectedDeviceID }?.name ?? String(localized: "Select Device"),
+                                            displayValue: audioDeviceManager.availableDevices.first {
+                                                $0.id == audioDeviceManager.selectedDeviceID
+                                            }?.name ?? String(localized: "Select Device"),
                                             options: audioDeviceManager.availableDevices.map { $0.id },
                                             optionDisplayName: { deviceId in
-                                                audioDeviceManager.availableDevices.first { $0.id == deviceId }?.name ?? String(localized: "Unknown Device")
+                                                audioDeviceManager.availableDevices.first { $0.id == deviceId }?.name
+                                                    ?? String(localized: "Unknown Device")
                                             },
                                             onSelection: { deviceId in
                                                 audioDeviceManager.selectDevice(id: deviceId)
@@ -186,7 +195,7 @@ struct OnboardingPermissionsView: View {
                                             }
                                         }
                                     }
-                                    
+
                                     Text("For best results, using your Mac's built-in microphone is recommended.")
                                         .font(.caption)
                                         .foregroundColor(.white.opacity(0.7))
@@ -196,7 +205,7 @@ struct OnboardingPermissionsView: View {
                                 .scaleEffect(scale)
                                 .opacity(opacity)
                             }
-                            
+
                             // Keyboard shortcut recorder (only shown for keyboard shortcut step)
                             if permissions[currentPermissionIndex].type == .keyboardShortcut {
                                 hotkeyView(
@@ -214,7 +223,7 @@ struct OnboardingPermissionsView: View {
                         }
                         .frame(maxWidth: 400)
                         .padding(.vertical, 40)
-                        
+
                         // Action buttons
                         VStack(spacing: 16) {
                             Button(action: requestPermission) {
@@ -223,10 +232,11 @@ struct OnboardingPermissionsView: View {
                                     .frame(width: 200, height: 50)
                             }
                             .buttonStyle(ZermCapsuleButtonStyle())
-                            
-                            if !permissionStates[currentPermissionIndex] && 
-                               permissions[currentPermissionIndex].type != .keyboardShortcut &&
-                               permissions[currentPermissionIndex].type != .audioDeviceSelection {
+
+                            if !permissionStates[currentPermissionIndex]
+                                && permissions[currentPermissionIndex].type != .keyboardShortcut
+                                && permissions[currentPermissionIndex].type != .audioDeviceSelection
+                            {
                                 SkipButton(text: "Skip for now") {
                                     moveToNext()
                                 }
@@ -237,7 +247,7 @@ struct OnboardingPermissionsView: View {
                     .padding()
                 }
             }
-            
+
             if showModelDownload {
                 OnboardingModelDownloadView(hasCompletedOnboarding: $hasCompletedOnboarding)
                     .transition(.move(edge: .trailing).combined(with: .opacity))
@@ -250,43 +260,43 @@ struct OnboardingPermissionsView: View {
             audioDeviceManager.loadAvailableDevices()
         }
     }
-    
+
     private func animateIn() {
         withAnimation(.spring(response: 0.6, dampingFraction: 0.7)) {
             scale = 1
             opacity = 1
         }
     }
-    
+
     private func resetAnimation() {
         scale = 0.8
         opacity = 0
         animateIn()
     }
-    
+
     private func checkExistingPermissions() {
         // Check microphone permission
         permissionStates[0] = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
-        
+
         // Check if device is selected
         permissionStates[1] = audioDeviceManager.selectedDeviceID != nil
-        
+
         // Check accessibility permission
         permissionStates[2] = AXIsProcessTrusted()
-        
+
         // Check screen recording permission
         permissionStates[3] = CGPreflightScreenCaptureAccess()
-        
+
         // Check keyboard shortcut
         permissionStates[4] = hotkeyManager.isShortcutConfigured
     }
-    
+
     private func requestPermission() {
         if permissionStates[currentPermissionIndex] {
             moveToNext()
             return
         }
-        
+
         switch permissions[currentPermissionIndex].type {
         case .microphone:
             AVCaptureDevice.requestAccess(for: .audio) { granted in
@@ -300,7 +310,7 @@ struct OnboardingPermissionsView: View {
                     }
                 }
             }
-            
+
         case .audioDeviceSelection:
             audioDeviceManager.loadAvailableDevices()
 
@@ -323,11 +333,11 @@ struct OnboardingPermissionsView: View {
                 }
             }
             moveToNext()
-            
+
         case .accessibility:
             let options: NSDictionary = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
             AXIsProcessTrustedWithOptions(options)
-            
+
             // Start checking for permission status
             Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { timer in
                 if AXIsProcessTrusted() {
@@ -338,16 +348,18 @@ struct OnboardingPermissionsView: View {
                     }
                 }
             }
-            
+
         case .screenRecording:
             // First try to request permission programmatically
             CGRequestScreenCaptureAccess()
-            
+
             // Also open system preferences as fallback
-            if let prefpaneURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+            if let prefpaneURL = URL(
+                string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
+            {
                 NSWorkspace.shared.open(prefpaneURL)
             }
-            
+
             // Start checking for permission status
             Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { timer in
                 if CGPreflightScreenCaptureAccess() {
@@ -358,13 +370,13 @@ struct OnboardingPermissionsView: View {
                     }
                 }
             }
-            
+
         case .keyboardShortcut:
             // The keyboard shortcut is handled by the KeyboardShortcuts.Recorder
             break
         }
     }
-    
+
     private func moveToNext() {
         if currentPermissionIndex < permissions.count - 1 {
             withAnimation {
@@ -377,7 +389,7 @@ struct OnboardingPermissionsView: View {
             }
         }
     }
-    
+
     private func getButtonTitle() -> LocalizedStringKey {
         switch permissions[currentPermissionIndex].type {
         case .keyboardShortcut:
@@ -401,11 +413,11 @@ struct OnboardingPermissionsView: View {
         VStack(spacing: 16) {
             HStack(spacing: 12) {
                 Spacer()
-                
+
                 Text(label)
                     .font(.system(size: 16, weight: .medium))
                     .foregroundColor(.white.opacity(0.8))
-                
+
                 Menu {
                     ForEach(options, id: \.self) { option in
                         Button(action: {
@@ -439,7 +451,7 @@ struct OnboardingPermissionsView: View {
                     )
                 }
                 .menuStyle(.borderlessButton)
-                
+
                 Spacer()
             }
         }

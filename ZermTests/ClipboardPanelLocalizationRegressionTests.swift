@@ -13,7 +13,7 @@ struct ClipboardPanelLocalizationRegressionTests {
             (key: "Sort clipboard history", english: "Sort clipboard history", hebrew: "מיון היסטוריית הלוח"),
             (key: "Type to search…", english: "Type to search…", hebrew: "הקלידו לחיפוש…"),
             (key: "Move Window", english: "Move Window", hebrew: "הזזת החלון"),
-            (key: "Paste on Click", english: "Paste on Click", hebrew: "הדבקה בלחיצה")
+            (key: "Paste on Click", english: "Paste on Click", hebrew: "הדבקה בלחיצה"),
         ]
 
         for label in labels {

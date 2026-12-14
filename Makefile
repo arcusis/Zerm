@@ -242,6 +242,12 @@ clean:
 			"$$root/SDKStatCaches.noindex" "$$root/CompilationCache.noindex"; \
 	done
 
+# Keep the upstream sherpa-onnx binding byte-for-byte compatible with its pinned source.
+.PHONY: format-swift lint-swift
+format-swift lint-swift:
+	@find Zerm ZermTests ZermUITests -type f -name '*.swift' ! -path 'Zerm/TextToSpeech/Kokoro/SherpaOnnx.swift' \
+		-print0 | xargs -0 xcrun swift-format $(if $(filter format-swift,$@),format -i,lint --strict) --parallel
+
 test-tools:
 	node --test scripts/*.test.mjs
 
@@ -295,6 +301,8 @@ help:
 	@echo "  all                Run full build process (default)"
 	@echo "  clean              Remove local build products and caches"
 	@echo "  test-tools         Test site and repository tooling with Node.js"
+	@echo "  lint-swift         Check Swift formatting without editing files"
+	@echo "  format-swift       Format app and test Swift sources in place"
 	@echo "  help               Show this help message"
 # Regenerate the derived site pages: changelog, notice, license, building,
 # verification, and the docs/ section from site-content/docs/*.md.

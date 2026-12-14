@@ -1,5 +1,5 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 struct MetricsContent: View {
     @AppStorage("dashboardUsageRange") private var range: UsageRange = .month

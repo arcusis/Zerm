@@ -1,6 +1,6 @@
-import Foundation
-import Combine
 import AppKit
+import Combine
+import Foundation
 import Sparkle
 import os
 
@@ -107,7 +107,9 @@ final class UpdaterViewModel: NSObject, ObservableObject, SPUUpdaterDelegate, SP
             }
             .store(in: &cancellables)
 
-        logger.notice("Sparkle updater started feed=\(updater.feedURL?.absoluteString ?? "nil", privacy: .public) running=\(self.currentVersion, privacy: .public)(\(self.currentBuild, privacy: .public))")
+        logger.notice(
+            "Sparkle updater started feed=\(updater.feedURL?.absoluteString ?? "nil", privacy: .public) running=\(self.currentVersion, privacy: .public)(\(self.currentBuild, privacy: .public))"
+        )
     }
 
     func toggleAutoUpdates(_ value: Bool) {
@@ -175,7 +177,9 @@ final class UpdaterViewModel: NSObject, ObservableObject, SPUUpdaterDelegate, SP
     nonisolated func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
         Task { @MainActor in
             self.applyFoundUpdate(item)
-            self.logger.notice("Valid update found: \(item.displayVersionString, privacy: .public) (\(item.versionString, privacy: .public)) current=\(self.currentBuild, privacy: .public)")
+            self.logger.notice(
+                "Valid update found: \(item.displayVersionString, privacy: .public) (\(item.versionString, privacy: .public)) current=\(self.currentBuild, privacy: .public)"
+            )
         }
     }
 
@@ -186,7 +190,9 @@ final class UpdaterViewModel: NSObject, ObservableObject, SPUUpdaterDelegate, SP
             self.clearAvailableUpdate(status: String(localized: "You're up to date"))
             let ns = error as NSError
             let reason = ns.userInfo[SPUNoUpdateFoundReasonKey] as? Int
-            self.logger.notice("No update found reason=\(reason.map(String.init) ?? "?", privacy: .public) err=\(error.localizedDescription, privacy: .public)")
+            self.logger.notice(
+                "No update found reason=\(reason.map(String.init) ?? "?", privacy: .public) err=\(error.localizedDescription, privacy: .public)"
+            )
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 4_000_000_000)
                 if self.statusText == String(localized: "You're up to date") {
@@ -249,13 +255,16 @@ final class UpdaterViewModel: NSObject, ObservableObject, SPUUpdaterDelegate, SP
             // Ignore callbacks for items that are not actually newer (post-install stale UI).
             guard self.isStrictlyNewer(build: update.versionString) else {
                 self.clearAvailableUpdate(status: String(localized: "You're up to date"))
-                self.logger.notice("Ignoring non-newer update UI for \(update.versionString, privacy: .public) (running \(self.currentBuild, privacy: .public))")
+                self.logger.notice(
+                    "Ignoring non-newer update UI for \(update.versionString, privacy: .public) (running \(self.currentBuild, privacy: .public))"
+                )
                 return
             }
             self.applyFoundUpdate(update)
             if !handleShowingUpdate {
                 self.statusText = String(localized: "Update available")
-                self.logger.notice("Gentle reminder: update \(update.displayVersionString, privacy: .public) shown in sidebar")
+                self.logger.notice(
+                    "Gentle reminder: update \(update.displayVersionString, privacy: .public) shown in sidebar")
             }
         }
     }
@@ -270,7 +279,10 @@ final class UpdaterViewModel: NSObject, ObservableObject, SPUUpdaterDelegate, SP
             self.lastCheckedAt = Date()
             // Critical: after install, dismiss, or "already current", drop stale banners.
             self.clearIfNotActuallyNewer()
-            if !self.updateAvailable, self.statusText == String(localized: "Opening installer…") || self.statusText == String(localized: "Checking for updates…") {
+            if !self.updateAvailable,
+                self.statusText == String(localized: "Opening installer…")
+                    || self.statusText == String(localized: "Checking for updates…")
+            {
                 self.statusText = nil
             }
         }
@@ -281,7 +293,9 @@ final class UpdaterViewModel: NSObject, ObservableObject, SPUUpdaterDelegate, SP
     private func applyFoundUpdate(_ item: SUAppcastItem) {
         guard isStrictlyNewer(build: item.versionString) else {
             clearAvailableUpdate(status: String(localized: "You're up to date"))
-            logger.notice("Rejected update \(item.versionString, privacy: .public) — not newer than \(self.currentBuild, privacy: .public)")
+            logger.notice(
+                "Rejected update \(item.versionString, privacy: .public) — not newer than \(self.currentBuild, privacy: .public)"
+            )
             return
         }
         availableVersion = item.displayVersionString

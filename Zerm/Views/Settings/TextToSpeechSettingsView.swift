@@ -1,5 +1,5 @@
-import SwiftUI
 import KeyboardShortcuts
+import SwiftUI
 
 /// Settings for the Read Aloud (text-to-speech) feature — the mirror of the dictation settings.
 struct TextToSpeechSettingsView: View {
@@ -26,7 +26,8 @@ struct TextToSpeechSettingsView: View {
     @EnvironmentObject private var hotkeyManager: HotkeyManager
 
     private enum VerifyState: Equatable {
-        case idle, verifying, valid, invalid(String)
+        case idle, verifying, valid
+        case invalid(String)
     }
 
     private var providerKind: TTSProviderKind {
@@ -52,7 +53,10 @@ struct TextToSpeechSettingsView: View {
                             HStack(spacing: 4) {
                                 Text("Enable Read Aloud")
                                 InfoTip(
-                                    String(localized: "Turns on the shortcut that speaks whatever text you have selected, in any app. Useful for proofreading your own writing or getting through a long article without staring at it. Off means the shortcut does nothing."),
+                                    String(
+                                        localized:
+                                            "Turns on the shortcut that speaks whatever text you have selected, in any app. Useful for proofreading your own writing or getting through a long article without staring at it. Off means the shortcut does nothing."
+                                    ),
                                     doc: .readAloud
                                 )
                             }
@@ -94,7 +98,9 @@ struct TextToSpeechSettingsView: View {
         }
         .sheet(isPresented: $isShowingKokoroNotice) {
             let package = KokoroModelManager.package
-            ModelDownloadNoticeView(assetID: package.name, modelName: package.displayName, provenance: package.provenance) {
+            ModelDownloadNoticeView(
+                assetID: package.name, modelName: package.displayName, provenance: package.provenance
+            ) {
                 Task { await kokoro.download() }
             }
         }
@@ -127,7 +133,10 @@ struct TextToSpeechSettingsView: View {
             HStack {
                 Label("Trigger key", systemImage: "command")
                 InfoTip(
-                    String(localized: "Press this key with text selected and Zerm reads it out; press it again to stop. Pick a key you do not use for dictation — if the two clash, one press would try to do both."),
+                    String(
+                        localized:
+                            "Press this key with text selected and Zerm reads it out; press it again to stop. Pick a key you do not use for dictation — if the two clash, one press would try to do both."
+                    ),
                     doc: .readAloud
                 )
                 Spacer()
@@ -145,17 +154,23 @@ struct TextToSpeechSettingsView: View {
             if hotkeyManager.readAloudHotkey == .custom {
                 HStack {
                     Text("Custom shortcut").foregroundStyle(.secondary)
-                    InfoTip(String(localized: "Click the field and press the key combination you want. Include a modifier such as Control or Option so it does not fire while you are typing."))
+                    InfoTip(
+                        String(
+                            localized:
+                                "Click the field and press the key combination you want. Include a modifier such as Control or Option so it does not fire while you are typing."
+                        ))
                     Spacer()
                     KeyboardShortcuts.Recorder(for: .readSelectedTextAloud)
                 }
             }
 
             if readAloudHotkeyConflictsWithDictation {
-                Label("This key is also your dictation hotkey — pick a different one to avoid both firing.",
-                      systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption)
-                    .foregroundStyle(.orange)
+                Label(
+                    "This key is also your dictation hotkey — pick a different one to avoid both firing.",
+                    systemImage: "exclamationmark.triangle.fill"
+                )
+                .font(.caption)
+                .foregroundStyle(.orange)
             }
         }
     }
@@ -170,7 +185,10 @@ struct TextToSpeechSettingsView: View {
         HStack {
             Label("Voice provider", systemImage: "waveform")
             InfoTip(
-                String(localized: "Who synthesises the speech. Kokoro runs entirely on your Mac — nothing leaves the machine and it works offline, after a one-off model download. The cloud providers sound more natural but send the selected text to their servers and need an API key."),
+                String(
+                    localized:
+                        "Who synthesises the speech. Kokoro runs entirely on your Mac — nothing leaves the machine and it works offline, after a one-off model download. The cloud providers sound more natural but send the selected text to their servers and need an API key."
+                ),
                 doc: .readAloud
             )
             Spacer()
@@ -189,7 +207,11 @@ struct TextToSpeechSettingsView: View {
     private var voiceRow: some View {
         HStack {
             Label("Voice", systemImage: "person.wave.2")
-            InfoTip(String(localized: "The voice used by the provider above. Each provider has its own set, so this list changes when you switch provider. Use Preview voice at the bottom to hear one before settling on it."))
+            InfoTip(
+                String(
+                    localized:
+                        "The voice used by the provider above. Each provider has its own set, so this list changes when you switch provider. Use Preview voice at the bottom to hear one before settling on it."
+                ))
             Spacer()
             Picker("Read Aloud voice", selection: $voiceID) {
                 ForEach(provider.voices) { voice in
@@ -210,7 +232,11 @@ struct TextToSpeechSettingsView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Label("Speed", systemImage: "speedometer")
-                InfoTip(String(localized: "Playback rate, from half speed to double. Around 1.3× is a common choice for skimming long text; drop below 1× for dense material or an unfamiliar language."))
+                InfoTip(
+                    String(
+                        localized:
+                            "Playback rate, from half speed to double. Around 1.3× is a common choice for skimming long text; drop below 1× for dense material or an unfamiliar language."
+                    ))
                 Spacer()
                 Text(verbatim: formattedSpeed)
                     .monospacedDigit()
@@ -234,13 +260,18 @@ struct TextToSpeechSettingsView: View {
                         HStack(spacing: 4) {
                             Text("Smart text cleanup")
                             InfoTip(
-                                String(localized: "Rewrites the awkward parts before speaking: \"https://example.com/a\" becomes a spoken address rather than a string of slashes, \"~/Library\" is read as a path, and acronyms are spelled out. Turn it off if you want the text read literally, character for character."),
+                                String(
+                                    localized:
+                                        "Rewrites the awkward parts before speaking: \"https://example.com/a\" becomes a spoken address rather than a string of slashes, \"~/Library\" is read as a path, and acronyms are spelled out. Turn it off if you want the text read literally, character for character."
+                                ),
                                 doc: .readAloud
                             )
                         }
                     }
-                    Text("Instantly reads acronyms, URLs, file paths, code, and symbols the way a person would — offline, no delay.")
-                        .font(.caption).foregroundStyle(.secondary)
+                    Text(
+                        "Instantly reads acronyms, URLs, file paths, code, and symbols the way a person would — offline, no delay."
+                    )
+                    .font(.caption).foregroundStyle(.secondary)
                 }
 
                 Divider()
@@ -249,7 +280,10 @@ struct TextToSpeechSettingsView: View {
                     HStack(spacing: 4) {
                         Text("Reading mode")
                         InfoTip(
-                            String(localized: "Retell, Summarize, Explain, and Simplify analyze the complete selection with your currently selected on-device language model before speech begins. Read exactly bypasses the language model."),
+                            String(
+                                localized:
+                                    "Retell, Summarize, Explain, and Simplify analyze the complete selection with your currently selected on-device language model before speech begins. Read exactly bypasses the language model."
+                            ),
                             doc: .readAloud
                         )
                         Spacer()
@@ -293,7 +327,10 @@ struct TextToSpeechSettingsView: View {
                     Text(verbatim: apiKeyHeading)
                         .font(.headline)
                     InfoTip(
-                        String(localized: "Required for this provider — Read Aloud will not speak without it. Save & Verify checks the key against the provider before storing it in your macOS Keychain. Switch to Kokoro if you would rather not use an account at all."),
+                        String(
+                            localized:
+                                "Required for this provider — Read Aloud will not speak without it. Save & Verify checks the key against the provider before storing it in your macOS Keychain. Switch to Kokoro if you would rather not use an account at all."
+                        ),
                         doc: .readAloud
                     )
                 }
@@ -315,7 +352,10 @@ struct TextToSpeechSettingsView: View {
         case .idle:
             EmptyView()
         case .verifying:
-            HStack(spacing: 6) { ProgressView().controlSize(.small); Text("Verifying…").foregroundStyle(.secondary) }
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Verifying…").foregroundStyle(.secondary)
+            }
         case .valid:
             Label("Key verified", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
         case .invalid(let msg):
@@ -333,8 +373,14 @@ struct TextToSpeechSettingsView: View {
                     systemImage: "play.circle.fill"
                 )
             }
-            .disabled(isPreviewing || (providerKind == .kokoro && !kokoro.isInstalled) || (providerKind == .blue && !blue.isInstalled))
-            InfoTip(String(localized: "Speaks a sample sentence with the current provider, voice and speed, using the same recorder widget a real trigger uses. A quick way to check your key and settings work before relying on them."))
+            .disabled(
+                isPreviewing || (providerKind == .kokoro && !kokoro.isInstalled)
+                    || (providerKind == .blue && !blue.isInstalled))
+            InfoTip(
+                String(
+                    localized:
+                        "Speaks a sample sentence with the current provider, voice and speed, using the same recorder widget a real trigger uses. A quick way to check your key and settings work before relying on them."
+                ))
             Spacer()
         }
     }
@@ -348,7 +394,10 @@ struct TextToSpeechSettingsView: View {
                     Image(systemName: "cpu")
                     Text(verbatim: KokoroModelManager.package.displayName).font(.headline)
                     InfoTip(
-                        String(localized: "The offline voice model. Download it once and Read Aloud works with no account, no API key and no text ever leaving your Mac — including on a plane. Deleting it frees the disk space; you can download it again later."),
+                        String(
+                            localized:
+                                "The offline voice model. Download it once and Read Aloud works with no account, no API key and no text ever leaving your Mac — including on a plane. Deleting it frees the disk space; you can download it again later."
+                        ),
                         doc: .readAloud
                     )
                     Spacer()
@@ -361,7 +410,9 @@ struct TextToSpeechSettingsView: View {
                         Label("Downloaded — runs fully offline", systemImage: "checkmark.circle.fill")
                             .foregroundStyle(.green)
                         Spacer()
-                        Button(role: .destructive) { kokoro.delete() } label: {
+                        Button(role: .destructive) {
+                            kokoro.delete()
+                        } label: {
                             Label("Delete", systemImage: "trash")
                         }
                     }
@@ -373,8 +424,12 @@ struct TextToSpeechSettingsView: View {
                             Spacer()
                             if let bytes = kokoro.downloadedBytes {
                                 let formatter = ByteCountFormatter()
-                                Text(kokoro.totalDownloadBytes.map { "\(formatter.string(fromByteCount: bytes)) / \(formatter.string(fromByteCount: $0))" } ?? formatter.string(fromByteCount: bytes))
-                                    .font(.caption.monospacedDigit())
+                                Text(
+                                    kokoro.totalDownloadBytes.map {
+                                        "\(formatter.string(fromByteCount: bytes)) / \(formatter.string(fromByteCount: $0))"
+                                    } ?? formatter.string(fromByteCount: bytes)
+                                )
+                                .font(.caption.monospacedDigit())
                             }
                             Button("Resume") { kokoro.resumeDownload() }
                             Button("Cancel") { kokoro.cancelDownload() }
@@ -393,8 +448,12 @@ struct TextToSpeechSettingsView: View {
                             }
                             if let bytes = kokoro.downloadedBytes {
                                 let formatter = ByteCountFormatter()
-                                Text(kokoro.totalDownloadBytes.map { "\(formatter.string(fromByteCount: bytes)) / \(formatter.string(fromByteCount: $0))" } ?? formatter.string(fromByteCount: bytes))
-                                    .font(.caption.monospacedDigit())
+                                Text(
+                                    kokoro.totalDownloadBytes.map {
+                                        "\(formatter.string(fromByteCount: bytes)) / \(formatter.string(fromByteCount: $0))"
+                                    } ?? formatter.string(fromByteCount: bytes)
+                                )
+                                .font(.caption.monospacedDigit())
                             }
                             Button("Pause") { kokoro.pauseDownload() }
                             Button("Cancel") { kokoro.cancelDownload() }
@@ -406,7 +465,9 @@ struct TextToSpeechSettingsView: View {
                             .font(.caption).foregroundStyle(.secondary)
                         Spacer()
                         Button(action: requestKokoroDownload) {
-                            Label(kokoro.statusText == nil ? "Download model" : "Retry Download", systemImage: "arrow.down.circle")
+                            Label(
+                                kokoro.statusText == nil ? "Download model" : "Retry Download",
+                                systemImage: "arrow.down.circle")
                         }
                     }
                     if let status = kokoro.statusText {
@@ -439,9 +500,14 @@ struct TextToSpeechSettingsView: View {
                 }
                 if blue.isInstalled {
                     HStack {
-                        Label("Downloaded — runs fully offline", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                        Label("Downloaded — runs fully offline", systemImage: "checkmark.circle.fill").foregroundStyle(
+                            .green)
                         Spacer()
-                        Button(role: .destructive) { blue.delete() } label: { Label("Delete", systemImage: "trash") }
+                        Button(role: .destructive) {
+                            blue.delete()
+                        } label: {
+                            Label("Delete", systemImage: "trash")
+                        }
                     }
                 } else if blue.isPaused {
                     HStack {
@@ -460,10 +526,13 @@ struct TextToSpeechSettingsView: View {
                     }
                 } else {
                     HStack {
-                        Text("Download once for offline Hebrew and English speech.").font(.caption).foregroundStyle(.secondary)
+                        Text("Download once for offline Hebrew and English speech.").font(.caption).foregroundStyle(
+                            .secondary)
                         Spacer()
                         Button(action: requestBlueDownload) {
-                            Label(blue.statusText == nil ? "Download model" : "Retry Download", systemImage: "arrow.down.circle")
+                            Label(
+                                blue.statusText == nil ? "Download model" : "Retry Download",
+                                systemImage: "arrow.down.circle")
                         }
                     }
                     if let status = blue.statusText { Text(verbatim: status).font(.caption).foregroundStyle(.red) }
@@ -474,7 +543,9 @@ struct TextToSpeechSettingsView: View {
     }
 
     private func requestBlueDownload() {
-        if ModelDownloadNoticePolicy.requiresNotice(assetID: BlueModelManager.packageName, provenance: BlueModelCatalog.provenance) {
+        if ModelDownloadNoticePolicy.requiresNotice(
+            assetID: BlueModelManager.packageName, provenance: BlueModelCatalog.provenance)
+        {
             isShowingBlueNotice = true
         } else {
             Task { await blue.download() }
@@ -529,7 +600,8 @@ struct TextToSpeechSettingsView: View {
         APIKeyManager.shared.saveAPIKey(apiKey, forProvider: providerID)
         verifyState = .verifying
         let result = await provider.verifyAPIKey(apiKey)
-        verifyState = result.isValid
+        verifyState =
+            result.isValid
             ? .valid
             : .invalid(result.errorMessage ?? String(localized: "Invalid key"))
     }
@@ -553,16 +625,21 @@ struct AnalogHeadphoneConfirmationControl: View {
         if routeMonitor.isAmbiguousAnalogOutput {
             GroupBox("Analog Headphone Safety") {
                 VStack(alignment: .leading, spacing: 8) {
-                    Toggle("I Am Using Wired Headphones", isOn: Binding(
-                        get: { routeMonitor.confirmsAmbiguousAnalogHeadphones },
-                        set: { routeMonitor.setConfirmsAmbiguousAnalogHeadphones($0) }
-                    ))
+                    Toggle(
+                        "I Am Using Wired Headphones",
+                        isOn: Binding(
+                            get: { routeMonitor.confirmsAmbiguousAnalogHeadphones },
+                            set: { routeMonitor.setConfirmsAmbiguousAnalogHeadphones($0) }
+                        )
+                    )
                     .accessibilityIdentifier("confirm-analog-wired-headphones")
 
-                    Text("The analog jack is treated as speakers until you confirm wired headphones for this attempt. Zerm asks again for every Read Aloud attempt, and whenever the output changes.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Text(
+                        "The analog jack is treated as speakers until you confirm wired headphones for this attempt. Zerm asks again for every Read Aloud attempt, and whenever the output changes."
+                    )
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 4)

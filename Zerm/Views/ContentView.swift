@@ -155,7 +155,8 @@ struct ContentView: View {
         }
 
         guard let destination = notification.userInfo?["destination"] as? String,
-              let route = AppRoute(legacyDestination: destination) else {
+            let route = AppRoute(legacyDestination: destination)
+        else {
             return
         }
 

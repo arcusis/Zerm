@@ -13,8 +13,7 @@ enum PromptTemplates {
     static var all: [TemplatePrompt] {
         createTemplatePrompts()
     }
-    
-    
+
     static func createTemplatePrompts() -> [TemplatePrompt] {
         [
             TemplatePrompt(
@@ -82,7 +81,7 @@ enum PromptTemplates {
                 icon: "curlybraces",
                 description: "Cleans dictated code and technical talk"
             ),
-            
+
             TemplatePrompt(
                 id: UUID(),
                 title: "Email",
@@ -97,8 +96,8 @@ enum PromptTemplates {
                     """,
                 icon: "envelope.fill",
                 description: "Professional email formatting"
-                // Keeps the script guard: an email of the dictation stays in its language, and
-                // a greeting and sign-off stay well inside the guard's length allowance (#370).
+                    // Keeps the script guard: an email of the dictation stays in its language, and
+                    // a greeting and sign-off stay well inside the guard's length allowance (#370).
             ),
             TemplatePrompt(
                 id: UUID(),
@@ -118,7 +117,7 @@ enum PromptTemplates {
                     """,
                 icon: "pencil.circle.fill",
                 description: "Rewrites with better clarity."
-            )
+            ),
         ]
     }
 }

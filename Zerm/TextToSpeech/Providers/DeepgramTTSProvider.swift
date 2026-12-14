@@ -17,7 +17,7 @@ struct DeepgramTTSProvider: TTSProvider {
         TTSVoice(id: "aura-2-arcas-en", displayName: "Arcas (natural, smooth)", provider: .deepgram),
         TTSVoice(id: "aura-2-aries-en", displayName: "Aries (warm, energetic)", provider: .deepgram),
         TTSVoice(id: "aura-2-orion-en", displayName: "Orion (approachable, calm)", provider: .deepgram),
-        TTSVoice(id: "aura-2-luna-en", displayName: "Luna (friendly, natural)", provider: .deepgram)
+        TTSVoice(id: "aura-2-luna-en", displayName: "Luna (friendly, natural)", provider: .deepgram),
     ]
 
     func synthesize(text: String, voice: TTSVoice, speed: Double, apiKey: String) async throws -> TTSAudio {
@@ -28,7 +28,7 @@ struct DeepgramTTSProvider: TTSProvider {
             URLQueryItem(name: "model", value: voice.id),
             URLQueryItem(name: "encoding", value: "linear16"),
             URLQueryItem(name: "sample_rate", value: "24000"),
-            URLQueryItem(name: "container", value: "none")
+            URLQueryItem(name: "container", value: "none"),
         ]
 
         var request = URLRequest(url: components.url!)

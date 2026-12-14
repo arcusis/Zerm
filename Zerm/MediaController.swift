@@ -1,5 +1,5 @@
-import Foundation
 import CoreAudio
+import Foundation
 import os
 
 final class MediaController: ObservableObject, @unchecked Sendable {

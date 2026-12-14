@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import Testing
+
 @testable import Zerm
 
 struct BlueTTSFrontendTests {
@@ -11,7 +12,7 @@ struct BlueTTSFrontendTests {
             "o": 27, "p": 28, "s": 31, "t": 32, "v": 34, "w": 35, "æ": 39,
             "ð": 41, "ŋ": 44, "ɐ": 50, "ɔ": 54, "ə": 59, "ɚ": 60, "ɜ": 62,
             "ɪ": 74, "ɹ": 88, "ʁ": 94, "ʃ": 96, "ʊ": 100, "ʌ": 102,
-            "ʔ": 109, "ˈ": 120, "ˌ": 121, "ː": 122, "χ": 127, "ᵻ": 128
+            "ʔ": 109, "ˈ": 120, "ˌ": 121, "ː": 122, "χ": 127, "ᵻ": 128,
         ]
         let references: [(String, String, String)] = [
             (
@@ -23,7 +24,7 @@ struct BlueTTSFrontendTests {
                 "en",
                 "<en>ðə mˈɔːɹnɪŋ tɹˈeɪn ɚɹˈaɪvd ˈɜːli, sˌoʊ mˈaɪə ɹˈiːd ɐnˈʌðɚ tʃˈæptɚ bᵻfˌɔːɹ wˈɜːk.</en>",
                 "84d05db5a1e264ef0cbba891f2ed5aec3eed7d9461e5f6556196cdae0a8c9187"
-            )
+            ),
         ]
 
         for (_, phonemes, expectedHash) in references {
@@ -60,10 +61,12 @@ struct BlueTTSFrontendTests {
     @MainActor @Test func espeakDataLookupReusesKokoroPackageData() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }
-        let kokoroData = root
+        let kokoroData =
+            root
             .appendingPathComponent(KokoroModelManager.package.name, isDirectory: true)
             .appendingPathComponent(KokoroModelManager.package.dataDirName, isDirectory: true)
-        let blueData = root
+        let blueData =
+            root
             .appendingPathComponent(BlueModelManager.packageName, isDirectory: true)
             .appendingPathComponent(EspeakDataSupport.directoryName, isDirectory: true)
         try FileManager.default.createDirectory(at: kokoroData, withIntermediateDirectories: true)
@@ -77,7 +80,8 @@ struct BlueTTSFrontendTests {
     @MainActor @Test func espeakDataLookupFindsBluePackageWhenKokoroDataMissing() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }
-        let blueData = root
+        let blueData =
+            root
             .appendingPathComponent(BlueModelManager.packageName, isDirectory: true)
             .appendingPathComponent(EspeakDataSupport.directoryName, isDirectory: true)
         try FileManager.default.createDirectory(at: blueData, withIntermediateDirectories: true)
@@ -103,7 +107,8 @@ struct BlueTTSFrontendTests {
         let destination = package.appendingPathComponent(EspeakDataSupport.directoryName, isDirectory: true)
         try EspeakDataSupport.extractTarBz2(at: archive, into: models, destination: destination)
 
-        #expect(try String(contentsOf: destination.appendingPathComponent("phontab"), encoding: .utf8) == "phoneme data")
+        #expect(
+            try String(contentsOf: destination.appendingPathComponent("phontab"), encoding: .utf8) == "phoneme data")
     }
 
     @MainActor @Test func espeakArchiveRejectsSymbolicLinks() throws {
@@ -159,20 +164,23 @@ struct BlueTTSFrontendTests {
         #expect(normalized.range(of: #"\d"#, options: .regularExpression) == nil)
     }
 
-    @MainActor @Test func BlueRoutesHebrewAndEnglishAndKeepsRussianOnApple() throws {
+    @MainActor @Test func blueRoutesHebrewAndEnglishAndKeepsRussianOnApple() throws {
         let provider = BlueTTSProvider()
         let voice = try #require(provider.voices.first)
         let hebrew = try TTSLanguageRouter.resolve(
-            provider: provider, voice: voice, text: "צוות המוצר השלים את השינוי החשוב היום", appleVoices: [], blueIsInstalled: true
+            provider: provider, voice: voice, text: "צוות המוצר השלים את השינוי החשוב היום", appleVoices: [],
+            blueIsInstalled: true
         )
         #expect(hebrew.provider.kind == .blue)
         let english = try TTSLanguageRouter.resolve(
-            provider: provider, voice: voice, text: "The product team shipped the important change today.", appleVoices: [], blueIsInstalled: true
+            provider: provider, voice: voice, text: "The product team shipped the important change today.",
+            appleVoices: [], blueIsInstalled: true
         )
         #expect(english.provider.kind == .blue)
         let russianVoice = TTSVoice(id: "ru", displayName: "Milena", provider: .appleSystem, language: "ru-RU")
         let russian = try TTSLanguageRouter.resolve(
-            provider: provider, voice: voice, text: "Команда завершила важное изменение сегодня утром", appleVoices: [russianVoice]
+            provider: provider, voice: voice, text: "Команда завершила важное изменение сегодня утром",
+            appleVoices: [russianVoice]
         )
         #expect(russian.provider.kind == .appleSystem)
         #expect(russian.voice == russianVoice)
@@ -215,7 +223,7 @@ struct BlueTTSFrontendTests {
             ("he-short-niqqud", "he", "he_short_niqqud.txt"),
             ("he-long", "he", "he_long.txt"),
             ("en-short", "en", "en_short.txt"),
-            ("en-long", "en", "en_long.txt")
+            ("en-long", "en", "en_long.txt"),
         ]
         for (name, language, filename) in fixedTexts {
             let textFile = URL(fileURLWithPath: "/tmp/tts-research/bench/texts/\(filename)")
@@ -237,12 +245,17 @@ struct BlueTTSFrontendTests {
         data.append(contentsOf: "RIFF".utf8)
         append(UInt32(36 + audio.pcm.count))
         data.append(contentsOf: "WAVEfmt ".utf8)
-        append(UInt32(16)); append(UInt16(1)); append(UInt16(audio.channels))
+        append(UInt32(16))
+        append(UInt16(1))
+        append(UInt16(audio.channels))
         let sampleRate = UInt32(audio.sampleRate)
-        append(sampleRate); append(sampleRate * UInt32(audio.channels) * 2)
-        append(UInt16(audio.channels * 2)); append(UInt16(16))
+        append(sampleRate)
+        append(sampleRate * UInt32(audio.channels) * 2)
+        append(UInt16(audio.channels * 2))
+        append(UInt16(16))
         data.append(contentsOf: "data".utf8)
-        append(UInt32(audio.pcm.count)); data.append(audio.pcm)
+        append(UInt32(audio.pcm.count))
+        data.append(audio.pcm)
         try data.write(to: url, options: .atomic)
     }
 }

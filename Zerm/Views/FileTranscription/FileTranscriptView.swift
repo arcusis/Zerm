@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 /// A finished file transcript: speaker-coloured paragraphs with timestamps that play the audio
 /// from that point, inline speaker renaming, copy and export. Opened from Transcribe File and
@@ -68,10 +68,13 @@ struct FileTranscriptView: View {
             player.loadAudio(from: url)
         }
         .onDisappear { player.cleanup() }
-        .alert("Export Failed", isPresented: Binding(
-            get: { exportError != nil },
-            set: { if !$0 { exportError = nil } }
-        )) {
+        .alert(
+            "Export Failed",
+            isPresented: Binding(
+                get: { exportError != nil },
+                set: { if !$0 { exportError = nil } }
+            )
+        ) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(verbatim: exportError ?? "")
@@ -255,7 +258,8 @@ struct FileTranscriptView: View {
     private func export(_ format: FileTranscriptExporter.Format) {
         let panel = NSSavePanel()
         let baseName = (transcript.sourceFileName as NSString).deletingPathExtension
-        panel.nameFieldStringValue = "\(baseName.isEmpty ? String(localized: "Transcription") : baseName).\(format.fileExtension)"
+        panel.nameFieldStringValue =
+            "\(baseName.isEmpty ? String(localized: "Transcription") : baseName).\(format.fileExtension)"
         panel.allowedContentTypes = [format.contentType]
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return }

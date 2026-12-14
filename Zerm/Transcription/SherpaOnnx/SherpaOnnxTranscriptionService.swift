@@ -76,7 +76,9 @@ final class SherpaOnnxTranscriptionService: TranscriptionService {
         SherpaOnnxOnlineStreamAcceptWaveform(stream, 16000, [Float](repeating: 0, count: 24000), 24000)
         SherpaOnnxOnlineStreamInputFinished(stream)
         try drain()
-        guard let result = SherpaOnnxGetOnlineStreamResult(engine, stream) else { throw ZermEngineError.transcriptionFailed }
+        guard let result = SherpaOnnxGetOnlineStreamResult(engine, stream) else {
+            throw ZermEngineError.transcriptionFailed
+        }
         return SherpaOnnxOnlineRecognitionResult(result: result).text
     }
 }

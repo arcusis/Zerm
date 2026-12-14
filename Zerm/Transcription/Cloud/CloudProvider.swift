@@ -24,12 +24,14 @@ extension CloudProvider {
     func makeStreamingProvider(modelContext: ModelContext) -> (any StreamingTranscriptionProvider)? { nil }
 
     /// Verifies a key with a cheap authenticated GET.
-    func verifyAPIKey(_ key: String, url: URL, headers: (String) -> [String: String]) async -> (isValid: Bool, errorMessage: String?) {
+    func verifyAPIKey(_ key: String, url: URL, headers: (String) -> [String: String]) async -> (
+        isValid: Bool, errorMessage: String?
+    ) {
         let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return (false, String(localized: "API key is missing or empty.")) }
 
         var request = URLRequest(url: url)
-        headers(trimmed).forEach { request.setValue($1, forHTTPHeaderField: $0) }
+        for (name, value) in headers(trimmed) { request.setValue(value, forHTTPHeaderField: name) }
         do {
             _ = try await CloudHTTP.send(request, timeout: 15, maxRetries: 0)
             return (true, nil)
@@ -51,7 +53,7 @@ enum CloudProviderRegistry {
         MistralProvider(),
         SpeechmaticsProvider(),
         GladiaProvider(),
-        XAIProvider()
+        XAIProvider(),
     ]
 
     static func provider(for modelProvider: ModelProvider) -> (any CloudProvider)? {

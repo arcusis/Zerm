@@ -6,11 +6,11 @@ enum ClipboardRetentionPeriod: Codable, Equatable, Sendable {
     case days(Int)
 
     static let choices: [ClipboardRetentionPeriod] = [
-        .never, .days(1), .days(7), .days(30), .days(90), .days(180), .days(365), .unlimited
+        .never, .days(1), .days(7), .days(30), .days(90), .days(180), .days(365), .unlimited,
     ]
 
     var dayCount: Int? {
-        if case let .days(days) = self { return min(365, max(1, days)) }
+        if case .days(let days) = self { return min(365, max(1, days)) }
         return nil
     }
 
@@ -18,7 +18,7 @@ enum ClipboardRetentionPeriod: Codable, Equatable, Sendable {
         switch self {
         case .never: "never"
         case .unlimited: "unlimited"
-        case let .days(days): "days:\(min(365, max(1, days)))"
+        case .days(let days): "days:\(min(365, max(1, days)))"
         }
     }
 
@@ -38,7 +38,8 @@ enum ClipboardRetentionPeriod: Codable, Equatable, Sendable {
         case "1 year": self = .days(365)
         default:
             guard storageValue.hasPrefix("days:"),
-                  let days = Int(storageValue.dropFirst(5)), (1...365).contains(days) else { return nil }
+                let days = Int(storageValue.dropFirst(5)), (1...365).contains(days)
+            else { return nil }
             self = .days(days)
         }
     }
@@ -65,14 +66,20 @@ enum ClipboardHistorySort: String, CaseIterable, Sendable {
 }
 
 enum ClipboardHistoryEngineSettings {
-    static func retentionPeriod(for kind: ClipboardItemKind, defaults: UserDefaults = .standard) -> ClipboardRetentionPeriod {
-        let values = defaults.dictionary(forKey: ClipboardHistorySettings.Keys.retentionByKind) as? [String: String] ?? [:]
-        guard let value = values[kind.rawValue], let period = ClipboardRetentionPeriod(storageValue: value) else { return .days(90) }
-        return period
+    static func retentionPeriod(for kind: ClipboardItemKind, defaults: UserDefaults = .standard)
+        -> ClipboardRetentionPeriod
+    {
+        let stored = ClipboardHistorySettings.retentionByKind(in: defaults)[kind.rawValue]
+        return stored.flatMap(ClipboardRetentionPeriod.init(storageValue:)) ?? defaultRetentionPeriod
     }
 
-    static func setRetentionPeriod(_ period: ClipboardRetentionPeriod, for kind: ClipboardItemKind, defaults: UserDefaults = .standard) {
-        var values = defaults.dictionary(forKey: ClipboardHistorySettings.Keys.retentionByKind) as? [String: String] ?? [:]
+    static let defaultRetentionPeriod = ClipboardRetentionPeriod.days(90)
+
+    static func setRetentionPeriod(
+        _ period: ClipboardRetentionPeriod, for kind: ClipboardItemKind, defaults: UserDefaults = .standard
+    ) {
+        var values =
+            defaults.dictionary(forKey: ClipboardHistorySettings.Keys.retentionByKind) as? [String: String] ?? [:]
         values[kind.rawValue] = period.storageValue
         defaults.set(values, forKey: ClipboardHistorySettings.Keys.retentionByKind)
     }
@@ -90,7 +97,9 @@ enum ClipboardHistoryEngineSettings {
 
     static var sort: ClipboardHistorySort {
         get {
-            let rawValue = UserDefaults.standard.string(forKey: ClipboardHistorySettings.Keys.sort) ?? ClipboardHistorySort.lastCopy.rawValue
+            let rawValue =
+                UserDefaults.standard.string(forKey: ClipboardHistorySettings.Keys.sort)
+                ?? ClipboardHistorySort.lastCopy.rawValue
             return ClipboardHistorySort(rawValue: rawValue) ?? .lastCopy
         }
         set { UserDefaults.standard.set(newValue.rawValue, forKey: ClipboardHistorySettings.Keys.sort) }
@@ -102,8 +111,13 @@ enum ClipboardHistoryEngineSettings {
     }
 
     static var copyMergeSeparator: String {
-        get { UserDefaults.standard.string(forKey: ClipboardHistorySettings.Keys.copyMergeSeparator) == " " ? " " : "\n" }
-        set { UserDefaults.standard.set(newValue == " " ? " " : "\n", forKey: ClipboardHistorySettings.Keys.copyMergeSeparator) }
+        get {
+            UserDefaults.standard.string(forKey: ClipboardHistorySettings.Keys.copyMergeSeparator) == " " ? " " : "\n"
+        }
+        set {
+            UserDefaults.standard.set(
+                newValue == " " ? " " : "\n", forKey: ClipboardHistorySettings.Keys.copyMergeSeparator)
+        }
     }
 
     static var copyMergeUpdatesClipboard: Bool {

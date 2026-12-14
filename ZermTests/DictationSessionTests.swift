@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import Zerm
 
 /// The per-recording configuration: resolved once, never written to global settings (#315).
@@ -64,7 +65,9 @@ struct DictationSessionTests {
         #expect(session.transcriptionModel.name == other.name)
         #expect(session.languageCode == "en")
         #expect(session.configuredOutputMode(global: .enhanced) == .instant)
-        #expect(session.enhancementOverrides == EnhancementOverrides(promptID: promptID, provider: .anthropic, model: "claude-haiku-4-5"))
+        #expect(
+            session.enhancementOverrides
+                == EnhancementOverrides(promptID: promptID, provider: .anthropic, model: "claude-haiku-4-5"))
         #expect(!session.usesScreenContext(global: true))
         #expect(session.textCleanup == TextCleanupPreferences(formatsText: true, punctuation: .keep, lowercases: true))
         // Resolution reads globals; it never writes them.
@@ -86,7 +89,9 @@ struct DictationSessionTests {
     @Test func transcriptionOnlyProviderOverridesAreIgnored() throws {
         let global = try #require(models.first)
         let session = DictationSessionConfiguration.resolve(
-            powerMode: PowerModeConfig(name: "Notes", emoji: "📝", selectedAIProvider: AIProvider.deepgram.rawValue, selectedAIModel: "whisper-1"),
+            powerMode: PowerModeConfig(
+                name: "Notes", emoji: "📝", selectedAIProvider: AIProvider.deepgram.rawValue,
+                selectedAIModel: "whisper-1"),
             globalModel: global,
             usableModels: models,
             globalLanguage: "auto",
@@ -108,13 +113,15 @@ struct DictationSessionTests {
             globalLanguage: "he",
             globalTextCleanup: globalCleanup
         )
-        let picked = session.applying(RecorderChoices(powerMode: PowerModeConfig(
-            name: "Mail",
-            emoji: "✉️",
-            selectedTranscriptionModelName: other.name,
-            selectedLanguage: "en",
-            outputMode: .enhanced
-        )))
+        let picked = session.applying(
+            RecorderChoices(
+                powerMode: PowerModeConfig(
+                    name: "Mail",
+                    emoji: "✉️",
+                    selectedTranscriptionModelName: other.name,
+                    selectedLanguage: "en",
+                    outputMode: .enhanced
+                )))
         #expect(picked.transcriptionModel.name == global.name)
         #expect(picked.languageCode == "he")
         #expect(picked.configuredOutputMode(global: .instant) == .enhanced)
@@ -132,10 +139,12 @@ struct DictationSessionTests {
         let generation = tracker.begin(powerModeId: nil)
         let config = PowerModeConfig(name: "GitHub", emoji: "🐙")
 
-        async let resolution = tracker.resolvePowerMode(for: generation, isLive: { true }) {
-            try? await Task.sleep(nanoseconds: 100_000_000)
-            return config
-        }
+        async let resolution = tracker.resolvePowerMode(
+            for: generation, isLive: { true },
+            using: {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+                return config
+            })
         tracker.stop()
         guard case .stale = await resolution else {
             Issue.record("a stopped recording must not be configured")
@@ -147,10 +156,12 @@ struct DictationSessionTests {
         let tracker = DictationSessionTracker()
         let first = tracker.begin(powerModeId: nil)
 
-        async let resolution = tracker.resolvePowerMode(for: first, isLive: { true }) {
-            try? await Task.sleep(nanoseconds: 100_000_000)
-            return nil
-        }
+        async let resolution = tracker.resolvePowerMode(
+            for: first, isLive: { true },
+            using: {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+                return nil
+            })
         let second = tracker.begin(powerModeId: nil)
         guard case .stale = await resolution else {
             Issue.record("the old recording must not configure the new one")
@@ -163,14 +174,14 @@ struct DictationSessionTests {
         let tracker = DictationSessionTracker()
         let generation = tracker.begin(powerModeId: nil)
         let config = PowerModeConfig(name: "Mail", emoji: "✉️")
-        let resolution = await tracker.resolvePowerMode(for: generation, isLive: { true }) { config }
+        let resolution = await tracker.resolvePowerMode(for: generation, isLive: { true }, using: { config })
         guard case .resolved(let resolved) = resolution else {
             Issue.record("expected a resolution")
             return
         }
         #expect(resolved?.id == config.id)
 
-        let notLive = await tracker.resolvePowerMode(for: generation, isLive: { false }) { config }
+        let notLive = await tracker.resolvePowerMode(for: generation, isLive: { false }, using: { config })
         guard case .stale = notLive else {
             Issue.record("a recording that is no longer recording is stale")
             return
@@ -285,7 +296,8 @@ struct DictationSessionTests {
 
     // MARK: - Browser URL matching
 
-    private let appConfig = PowerModeConfig(name: "Browser", emoji: "🌐", appConfigs: [AppConfig(bundleIdentifier: "com.google.Chrome", appName: "Chrome")])
+    private let appConfig = PowerModeConfig(
+        name: "Browser", emoji: "🌐", appConfigs: [AppConfig(bundleIdentifier: "com.google.Chrome", appName: "Chrome")])
     private let githubConfig = PowerModeConfig(name: "GitHub", emoji: "🐙", urlConfigs: [URLConfig(url: "github.com")])
 
     @Test func aURLMatchInTimeConfiguresTheRecording() async {
@@ -371,16 +383,25 @@ struct DictationSessionTests {
 
     @Test func enhancementFallsBackToAnInstalledModelThatCanEnhance() throws {
         let gemma = LocalLLMModelManager.enhancementDefaultPackage
-        let qwen = try #require(LocalLLMModelManager.packages(for: .enhancement).first { $0.fileName != gemma.fileName })
+        let qwen = try #require(
+            LocalLLMModelManager.packages(for: .enhancement).first { $0.fileName != gemma.fileName })
         let readingOnly = try #require(LocalLLMModelManager.packages.first { !$0.jobs.contains(.enhancement) })
 
         // A saved pick that is no longer on disk falls back to what is installed.
-        #expect(LocalLLMModelManager.enhancementPackage(saved: qwen.fileName, reading: gemma, isDownloaded: { $0 == gemma }) == gemma)
-        #expect(LocalLLMModelManager.enhancementPackage(saved: qwen.fileName, reading: gemma, isDownloaded: { $0 == qwen }) == qwen)
+        #expect(
+            LocalLLMModelManager.enhancementPackage(saved: qwen.fileName, reading: gemma, isDownloaded: { $0 == gemma })
+                == gemma)
+        #expect(
+            LocalLLMModelManager.enhancementPackage(saved: qwen.fileName, reading: gemma, isDownloaded: { $0 == qwen })
+                == qwen)
         // A Read Aloud model that cannot enhance is never borrowed.
-        #expect(LocalLLMModelManager.enhancementPackage(saved: nil, reading: readingOnly, isDownloaded: { $0 == readingOnly }) == gemma)
+        #expect(
+            LocalLLMModelManager.enhancementPackage(
+                saved: nil, reading: readingOnly, isDownloaded: { $0 == readingOnly }) == gemma)
         // Nothing installed: the pick, so settings can offer its download.
-        #expect(LocalLLMModelManager.enhancementPackage(saved: qwen.fileName, reading: readingOnly, isDownloaded: { _ in false }) == qwen)
+        #expect(
+            LocalLLMModelManager.enhancementPackage(
+                saved: qwen.fileName, reading: readingOnly, isDownloaded: { _ in false }) == qwen)
     }
 
     /// 2.8.5 Power Modes saved the Read Aloud model's name as the On-Device model.

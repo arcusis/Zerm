@@ -25,8 +25,9 @@ struct ClipboardHistorySearchIndex: Codable {
 
     func matchingIDs(query: String, kind: ClipboardItemKind?) -> Set<UUID> {
         let terms = query.localizedLowercase.split(whereSeparator: \.isWhitespace).map(String.init)
-        return Set(documents.compactMap { id, document in
-            document.matches(terms, kind: kind) ? id : nil
-        })
+        return Set(
+            documents.compactMap { id, document in
+                document.matches(terms, kind: kind) ? id : nil
+            })
     }
 }

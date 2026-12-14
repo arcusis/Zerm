@@ -1,6 +1,6 @@
-import Foundation
-import Accelerate
 import AVFoundation
+import Accelerate
+import Foundation
 import SwiftData
 import os
 
@@ -44,7 +44,9 @@ class WhisperTranscriptionService: TranscriptionService {
             do {
                 whisperContext = try await WhisperContext.createContext(path: modelURL.path)
             } catch {
-                logger.error("❌ Failed to load model: \(model.name, privacy: .public) - \(error.localizedDescription, privacy: .public)")
+                logger.error(
+                    "❌ Failed to load model: \(model.name, privacy: .public) - \(error.localizedDescription, privacy: .public)"
+                )
                 throw ZermEngineError.modelLoadFailed
             }
             ownsContext = true
@@ -60,17 +62,22 @@ class WhisperTranscriptionService: TranscriptionService {
         var selectedLanguage = LanguagePreference.selectedCode()
         let myLanguages = DictationLanguages.codes()
         if selectedLanguage == LanguagePreference.autoCode, !myLanguages.isEmpty, !data.isEmpty,
-           let probabilities = await whisperContext.languageProbabilities(samples: data) {
+            let probabilities = await whisperContext.languageProbabilities(samples: data)
+        {
             let keyboardLanguage = await MainActor.run { LanguagePreference.currentInputSourceLanguageCode() }
-            if let chosen = DictationLanguages.choose(probabilities: probabilities, allowed: myLanguages, keyboardLanguage: keyboardLanguage) {
+            if let chosen = DictationLanguages.choose(
+                probabilities: probabilities, allowed: myLanguages, keyboardLanguage: keyboardLanguage)
+            {
                 // Transcribe with the chosen language forced; detection over every language is what
                 // let a neighbouring one, such as Arabic, win on short phrases.
                 let detected = probabilities.max(by: { $0.value < $1.value })?.key ?? "?"
-                DebugLogger.shared.log("Whisper", "auto among \(myLanguages): chose \(chosen), unrestricted pick \(detected)")
+                DebugLogger.shared.log(
+                    "Whisper", "auto among \(myLanguages): chose \(chosen), unrestricted pick \(detected)")
                 selectedLanguage = chosen
             }
         }
-        let shouldConsiderHebrew = selectedLanguage == LanguagePreference.autoCode
+        let shouldConsiderHebrew =
+            selectedLanguage == LanguagePreference.autoCode
             ? await MainActor.run { LanguagePreference.prefersHebrewForAutomaticDetection() }
             : false
         DebugLogger.shared.log(
@@ -112,10 +119,13 @@ class WhisperTranscriptionService: TranscriptionService {
         // without VAD when the first pass is empty but the file is long enough to matter.
         let vadOn = UserDefaults.standard.bool(forKey: "IsVADEnabled")
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-           vadOn,
-           durationSeconds >= 0.6,
-           peak > 0.01 {
-            logger.notice("Empty result with VAD — retrying without VAD (dur=\(durationSeconds, privacy: .public)s peak=\(peak, privacy: .public))")
+            vadOn,
+            durationSeconds >= 0.6,
+            peak > 0.01
+        {
+            logger.notice(
+                "Empty result with VAD — retrying without VAD (dur=\(durationSeconds, privacy: .public)s peak=\(peak, privacy: .public))"
+            )
             DebugLogger.shared.log("Whisper", "empty with VAD — retry without VAD")
             success = await whisperContext.fullTranscribe(
                 samples: data,
@@ -159,7 +169,9 @@ class WhisperTranscriptionService: TranscriptionService {
         }
 
         logger.notice("Whisper transcription completed: \(text.count, privacy: .public) characters")
-        DebugLogger.shared.log("Whisper", "result chars=\(text.count) empty=\(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)")
+        DebugLogger.shared.log(
+            "Whisper",
+            "result chars=\(text.count) empty=\(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)")
 
         if ownsContext {
             await whisperContext.releaseResources()

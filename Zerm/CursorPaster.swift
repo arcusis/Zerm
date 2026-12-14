@@ -1,6 +1,6 @@
-import Foundation
 import AppKit
 import Carbon
+import Foundation
 import os
 
 private let logger = Logger(subsystem: "com.arcusis.zerm", category: "CursorPaster")
@@ -150,7 +150,8 @@ class CursorPaster {
 
         // Every accessibility read is a synchronous round-trip into the target process, so
         // it runs detached rather than on the main actor even with a messaging timeout set.
-        let anchorTask: Task<AXTextAnchorCapture.PrePasteSnapshot?, Never>? = captureAnchor
+        let anchorTask: Task<AXTextAnchorCapture.PrePasteSnapshot?, Never>? =
+            captureAnchor
             ? Task.detached(priority: .userInitiated) { AXTextAnchorCapture.capture() }
             : nil
 
@@ -171,16 +172,19 @@ class CursorPaster {
         }
 
         guard let target, target == NSWorkspace.shared.frontmostApplication?.processIdentifier,
-              !Task.isCancelled, !IsSecureEventInputEnabled() else {
+            !Task.isCancelled, !IsSecureEventInputEnabled()
+        else {
             anchorTask?.cancel()
             return (.interrupted, nil)
         }
-        guard ClipboardManager.setClipboard(
-            text,
-            transient: shouldRestoreClipboard,
-            sessionID: shouldRestoreClipboard ? sessionID : nil,
-            on: pasteboard
-        ) else {
+        guard
+            ClipboardManager.setClipboard(
+                text,
+                transient: shouldRestoreClipboard,
+                sessionID: shouldRestoreClipboard ? sessionID : nil,
+                on: pasteboard
+            )
+        else {
             logger.error("Failed to prepare clipboard for paste")
             anchorTask?.cancel()
             return (.commandNotPosted, nil)
@@ -248,7 +252,8 @@ class CursorPaster {
 
         Task { @MainActor in
             await wait(delay)
-            guard pasteboardStillOwnedByPasteSession(pasteboard, expectedText: expectedText, sessionID: sessionID) else {
+            guard pasteboardStillOwnedByPasteSession(pasteboard, expectedText: expectedText, sessionID: sessionID)
+            else {
                 return
             }
             pasteboard.clearContents()
@@ -284,8 +289,8 @@ class CursorPaster {
         expectedText: String,
         sessionID: String
     ) -> Bool {
-        pasteboard.string(forType: .string) == expectedText &&
-            pasteboard.string(forType: ClipboardManager.pasteSessionType) == sessionID
+        pasteboard.string(forType: .string) == expectedText
+            && pasteboard.string(forType: ClipboardManager.pasteSessionType) == sessionID
     }
 
     private static func pasteboardItems(from snapshot: ClipboardSnapshot) -> [NSPasteboardItem] {
@@ -309,8 +314,10 @@ class CursorPaster {
         return script
     }
 
-    private static let pasteScriptKeystroke = makeScript("tell application \"System Events\" to keystroke \"v\" using command down")
-    private static let pasteScriptKeyCode   = makeScript("tell application \"System Events\" to key code 9 using command down")
+    private static let pasteScriptKeystroke = makeScript(
+        "tell application \"System Events\" to keystroke \"v\" using command down")
+    private static let pasteScriptKeyCode = makeScript(
+        "tell application \"System Events\" to key code 9 using command down")
 
     @MainActor
     private static var layoutSwitchesToQWERTYOnCommand: Bool {
@@ -359,16 +366,17 @@ class CursorPaster {
         let source = CGEventSource(stateID: .privateState)
 
         guard let cmdDown = CGEvent(keyboardEventSource: source, virtualKey: 0x37, keyDown: true),
-              let vDown   = CGEvent(keyboardEventSource: source, virtualKey: 0x09, keyDown: true),
-              let vUp     = CGEvent(keyboardEventSource: source, virtualKey: 0x09, keyDown: false),
-              let cmdUp   = CGEvent(keyboardEventSource: source, virtualKey: 0x37, keyDown: false) else {
+            let vDown = CGEvent(keyboardEventSource: source, virtualKey: 0x09, keyDown: true),
+            let vUp = CGEvent(keyboardEventSource: source, virtualKey: 0x09, keyDown: false),
+            let cmdUp = CGEvent(keyboardEventSource: source, virtualKey: 0x37, keyDown: false)
+        else {
             logger.error("Failed to create Cmd+V keyboard events")
             return .commandNotPosted
         }
 
         cmdDown.flags = .maskCommand
-        vDown.flags   = .maskCommand
-        vUp.flags     = .maskCommand
+        vDown.flags = .maskCommand
+        vUp.flags = .maskCommand
 
         cmdDown.post(tap: .cghidEventTap)
         await wait(pasteShortcutEventDelay)
@@ -393,7 +401,8 @@ class CursorPaster {
             return .commandNotPosted
         }
 
-        let normalized = text
+        let normalized =
+            text
             .replacingOccurrences(of: "\r\n", with: "\n")
             .replacingOccurrences(of: "\r", with: "\n")
         let lines = normalized.split(separator: "\n", omittingEmptySubsequences: false)
@@ -425,7 +434,8 @@ class CursorPaster {
     private static func postUnicodeChunk(_ chunk: String) -> Bool {
         let source = CGEventSource(stateID: .privateState)
         guard let down = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: true),
-              let up = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: false) else {
+            let up = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: false)
+        else {
             logger.error("Failed to create Unicode keyboard events")
             return false
         }
@@ -449,7 +459,8 @@ class CursorPaster {
     private static func postLineBreak() -> Bool {
         let source = CGEventSource(stateID: .privateState)
         guard let down = CGEvent(keyboardEventSource: source, virtualKey: 0x24, keyDown: true),
-              let up = CGEvent(keyboardEventSource: source, virtualKey: 0x24, keyDown: false) else {
+            let up = CGEvent(keyboardEventSource: source, virtualKey: 0x24, keyDown: false)
+        else {
             logger.error("Failed to create line-break keyboard events")
             return false
         }
@@ -472,7 +483,8 @@ class CursorPaster {
         await wait(minimumPrePasteDelay)
         let deadline = ProcessInfo.processInfo.systemUptime + prePasteDelay - minimumPrePasteDelay
         while hasModifierHeld(CGEventSource.flagsState(.combinedSessionState)),
-              ProcessInfo.processInfo.systemUptime < deadline {
+            ProcessInfo.processInfo.systemUptime < deadline
+        {
             await wait(0.005)
         }
     }
@@ -505,10 +517,13 @@ class CursorPaster {
         do { try await Task.sleep(nanoseconds: 500_000_000) } catch { return }
         guard currentRun(), !Task.isCancelled else { return }
         let confirmed = await AXTextAnchorCapture.confirmFocusedInsertion(snapshot, text: text)
-        guard canAutoSend(result: result, currentRun: currentRun(), confirmed: confirmed,
-                          sameField: NSWorkspace.shared.frontmostApplication?.processIdentifier == snapshot.pid),
-              !Task.isCancelled, !IsSecureEventInputEnabled(),
-              !hasModifierHeld(CGEventSource.flagsState(.combinedSessionState)) else {
+        guard
+            canAutoSend(
+                result: result, currentRun: currentRun(), confirmed: confirmed,
+                sameField: NSWorkspace.shared.frontmostApplication?.processIdentifier == snapshot.pid),
+            !Task.isCancelled, !IsSecureEventInputEnabled(),
+            !hasModifierHeld(CGEventSource.flagsState(.combinedSessionState))
+        else {
             skipped()
             return
         }
@@ -521,17 +536,17 @@ class CursorPaster {
 
         let source = CGEventSource(stateID: .privateState)
         let enterDown = CGEvent(keyboardEventSource: source, virtualKey: 0x24, keyDown: true)
-        let enterUp   = CGEvent(keyboardEventSource: source, virtualKey: 0x24, keyDown: false)
+        let enterUp = CGEvent(keyboardEventSource: source, virtualKey: 0x24, keyDown: false)
 
         switch key {
         case .none: return
         case .enter: break
         case .shiftEnter:
             enterDown?.flags = .maskShift
-            enterUp?.flags   = .maskShift
+            enterUp?.flags = .maskShift
         case .commandEnter:
             enterDown?.flags = .maskCommand
-            enterUp?.flags   = .maskCommand
+            enterUp?.flags = .maskCommand
         }
 
         enterDown?.post(tap: .cghidEventTap)

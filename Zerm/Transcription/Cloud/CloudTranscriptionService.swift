@@ -1,7 +1,7 @@
-import Foundation
 import AVFoundation
-import SwiftData
+import Foundation
 import LLMkit
+import SwiftData
 
 enum CloudTranscriptionError: Error, LocalizedError {
     case unsupportedProvider
@@ -34,7 +34,10 @@ enum CloudTranscriptionError: Error, LocalizedError {
         case .dataEncodingError:
             return String(localized: "Failed to encode the request body.")
         case .timedOut(let seconds):
-            return String(localized: "The transcription service did not answer within \(seconds) seconds. You can raise the cloud timeout in Model Settings.")
+            return String(
+                localized:
+                    "The transcription service did not answer within \(seconds) seconds. You can raise the cloud timeout in Model Settings."
+            )
         }
     }
 }
@@ -50,7 +53,8 @@ class CloudTranscriptionService: TranscriptionService {
     func transcribe(audioURL: URL, model: any TranscriptionModel) async throws -> String {
         let audioData = try loadAudioData(from: audioURL)
         let vocabulary = VocabularyTerms.transcriptionTerms(from: modelContext)
-        let timeout = CloudTranscriptionSettings.timeout(forAudioDuration: Self.audioDuration(of: audioURL, byteCount: audioData.count))
+        let timeout = CloudTranscriptionSettings.timeout(
+            forAudioDuration: Self.audioDuration(of: audioURL, byteCount: audioData.count))
 
         do {
             let text: String
@@ -113,7 +117,8 @@ class CloudTranscriptionService: TranscriptionService {
         let selected = LanguagePreference.apiLanguage(defaults: defaults)
         let language = model.requestLanguage(for: selected)
         if let selected, language == nil {
-            DebugLogger.shared.log("Transcription", "\(model.displayName) does not support \(selected); letting it detect the language")
+            DebugLogger.shared.log(
+                "Transcription", "\(model.displayName) does not support \(selected); letting it detect the language")
         }
         return CloudTranscriptionRequest(
             audioData: audioData,
@@ -121,7 +126,8 @@ class CloudTranscriptionService: TranscriptionService {
             apiKey: apiKey,
             model: model.name,
             language: capabilities.contains(.languageHint) ? language : nil,
-            prompt: capabilities.contains(.prompt) ? WhisperPrompt.resolvedPrompt(for: language ?? LanguagePreference.autoCode, defaults: defaults) : nil,
+            prompt: capabilities.contains(.prompt)
+                ? WhisperPrompt.resolvedPrompt(for: language ?? LanguagePreference.autoCode, defaults: defaults) : nil,
             vocabulary: capabilities.contains(.vocabulary) ? vocabulary : [],
             timeout: timeout
         )

@@ -1,6 +1,6 @@
-import Foundation
-import AppKit
 import AVFoundation
+import AppKit
+import Foundation
 
 @MainActor
 class SystemInfoService {
@@ -10,61 +10,61 @@ class SystemInfoService {
 
     func getSystemInfoString() -> String {
         let info = """
-        === VOICEINK SYSTEM INFORMATION ===
-        Generated: \(Date().formatted(date: .long, time: .standard))
+            === VOICEINK SYSTEM INFORMATION ===
+            Generated: \(Date().formatted(date: .long, time: .standard))
 
-        APP INFORMATION:
-        App Version: \(getAppVersion())
-        Build Version: \(getBuildVersion())
-        License Status: \(getLicenseStatus())
+            APP INFORMATION:
+            App Version: \(getAppVersion())
+            Build Version: \(getBuildVersion())
+            License Status: \(getLicenseStatus())
 
-        OPERATING SYSTEM:
-        macOS Version: \(ProcessInfo.processInfo.operatingSystemVersionString)
+            OPERATING SYSTEM:
+            macOS Version: \(ProcessInfo.processInfo.operatingSystemVersionString)
 
-        HARDWARE INFORMATION:
-        Device Model: \(getMacModel())
-        CPU: \(getCPUInfo())
-        Memory: \(getMemoryInfo())
-        Architecture: \(getArchitecture())
+            HARDWARE INFORMATION:
+            Device Model: \(getMacModel())
+            CPU: \(getCPUInfo())
+            Memory: \(getMemoryInfo())
+            Architecture: \(getArchitecture())
 
-        AUDIO SETTINGS:
-        Input Mode: \(getAudioInputMode())
-        Current Audio Device: \(getCurrentAudioDevice())
-        Available Audio Devices: \(getAvailableAudioDevices())
+            AUDIO SETTINGS:
+            Input Mode: \(getAudioInputMode())
+            Current Audio Device: \(getCurrentAudioDevice())
+            Available Audio Devices: \(getAvailableAudioDevices())
 
-        HOTKEY SETTINGS:
-        Primary Hotkey: \(getPrimaryHotkey())
-        Secondary Hotkey: \(getSecondaryHotkey())
+            HOTKEY SETTINGS:
+            Primary Hotkey: \(getPrimaryHotkey())
+            Secondary Hotkey: \(getSecondaryHotkey())
 
-        TRANSCRIPTION SETTINGS:
-        Selected Model: \(getCurrentTranscriptionModel())
-        Selected Language: \(getCurrentLanguage())
-        AI Enhancement: \(getAIEnhancementStatus())
-        AI Provider: \(getAIProvider())
-        AI Model: \(getAIModel())
+            TRANSCRIPTION SETTINGS:
+            Selected Model: \(getCurrentTranscriptionModel())
+            Selected Language: \(getCurrentLanguage())
+            AI Enhancement: \(getAIEnhancementStatus())
+            AI Provider: \(getAIProvider())
+            AI Model: \(getAIModel())
 
-        UI SETTINGS:
-        Menu Bar Only: \(UserDefaults.standard.bool(forKey: "IsMenuBarOnly"))
+            UI SETTINGS:
+            Menu Bar Only: \(UserDefaults.standard.bool(forKey: "IsMenuBarOnly"))
 
-        CLIPBOARD & PASTE SETTINGS:
-        Restore Clipboard After Paste: \(UserDefaults.standard.bool(forKey: "restoreClipboardAfterPaste"))
-        Clipboard Restore Delay: \(UserDefaults.standard.double(forKey: "clipboardRestoreDelay"))s
-        Use AppleScript Paste: \(UserDefaults.standard.bool(forKey: "useAppleScriptPaste"))
+            CLIPBOARD & PASTE SETTINGS:
+            Restore Clipboard After Paste: \(UserDefaults.standard.bool(forKey: "restoreClipboardAfterPaste"))
+            Clipboard Restore Delay: \(UserDefaults.standard.double(forKey: "clipboardRestoreDelay"))s
+            Use AppleScript Paste: \(UserDefaults.standard.bool(forKey: "useAppleScriptPaste"))
 
-        POWER MODE:
-        Power Mode Enabled: \(UserDefaults.standard.bool(forKey: "powerModeUIFlag"))
+            POWER MODE:
+            Power Mode Enabled: \(UserDefaults.standard.bool(forKey: "powerModeUIFlag"))
 
-        DATA CLEANUP SETTINGS:
-        Auto-Delete Transcriptions: \(UserDefaults.standard.bool(forKey: "IsTranscriptionCleanupEnabled"))
-        Transcription Retention: \(UserDefaults.standard.integer(forKey: "TranscriptionRetentionMinutes")) minutes
-        Auto-Delete Audio Files: \(UserDefaults.standard.bool(forKey: "IsAudioCleanupEnabled"))
-        Audio Retention Period: \(UserDefaults.standard.integer(forKey: "AudioRetentionPeriod")) days
+            DATA CLEANUP SETTINGS:
+            Auto-Delete Transcriptions: \(UserDefaults.standard.bool(forKey: "IsTranscriptionCleanupEnabled"))
+            Transcription Retention: \(UserDefaults.standard.integer(forKey: "TranscriptionRetentionMinutes")) minutes
+            Auto-Delete Audio Files: \(UserDefaults.standard.bool(forKey: "IsAudioCleanupEnabled"))
+            Audio Retention Period: \(UserDefaults.standard.integer(forKey: "AudioRetentionPeriod")) days
 
-        PERMISSIONS:
-        Accessibility: \(getAccessibilityStatus())
-        Screen Recording: \(getScreenRecordingStatus())
-        Microphone: \(getMicrophoneStatus())
-        """
+            PERMISSIONS:
+            Accessibility: \(getAccessibilityStatus())
+            Screen Recording: \(getScreenRecordingStatus())
+            Microphone: \(getMicrophoneStatus())
+            """
 
         return DiagnosticRedactor.redact(info)
     }
@@ -111,7 +111,8 @@ class SystemInfoService {
 
     private func getAudioInputMode() -> String {
         if let mode = UserDefaults.standard.audioInputModeRawValue,
-           let audioMode = AudioInputMode(rawValue: mode) {
+            let audioMode = AudioInputMode(rawValue: mode)
+        {
             return audioMode.rawValue
         }
         return "System Default"
@@ -134,7 +135,8 @@ class SystemInfoService {
 
     private func getPrimaryHotkey() -> String {
         if let hotkeyRaw = UserDefaults.standard.string(forKey: "selectedHotkey1"),
-           let hotkey = HotkeyManager.HotkeyOption(rawValue: hotkeyRaw) {
+            let hotkey = HotkeyManager.HotkeyOption(rawValue: hotkeyRaw)
+        {
             return hotkey.displayName
         }
         return "Right Command"
@@ -142,7 +144,8 @@ class SystemInfoService {
 
     private func getSecondaryHotkey() -> String {
         if let hotkeyRaw = UserDefaults.standard.string(forKey: "selectedHotkey2"),
-           let hotkey = HotkeyManager.HotkeyOption(rawValue: hotkeyRaw) {
+            let hotkey = HotkeyManager.HotkeyOption(rawValue: hotkeyRaw)
+        {
             return hotkey.displayName
         }
         return "None"
@@ -207,7 +210,9 @@ class SystemInfoService {
 
         // Check for existing license key and activation
         if licenseManager.licenseKey != nil {
-            if licenseManager.activationId != nil || !UserDefaults.standard.bool(forKey: "ZermLicenseRequiresActivation") {
+            if licenseManager.activationId != nil
+                || !UserDefaults.standard.bool(forKey: "ZermLicenseRequiresActivation")
+            {
                 return "Licensed (Pro)"
             }
         }

@@ -1,17 +1,16 @@
-
-import Foundation
 import AppKit
+import Foundation
 import SwiftData
 
 class ZermCSVExportService {
-    
+
     func exportTranscriptionsToCSV(transcriptions: [Transcription]) {
         let csvString = generateCSV(for: transcriptions)
-        
+
         let savePanel = NSSavePanel()
         savePanel.allowedContentTypes = [.commaSeparatedText]
         savePanel.nameFieldStringValue = "Zerm-transcription.csv"
-        
+
         savePanel.begin { result in
             if result == .OK, let url = savePanel.url {
                 do {
@@ -22,9 +21,10 @@ class ZermCSVExportService {
             }
         }
     }
-    
+
     private func generateCSV(for transcriptions: [Transcription]) -> String {
-        var csvString = "Original Transcript,Enhanced Transcript,Enhancement Model,Prompt Name,Transcription Model,Power Mode,Enhancement Time,Transcription Time,Timestamp,Duration\n"
+        var csvString =
+            "Original Transcript,Enhanced Transcript,Enhancement Model,Prompt Name,Transcription Model,Power Mode,Enhancement Time,Transcription Time,Timestamp,Duration\n"
 
         for transcription in transcriptions {
             let originalText = escapeCSVString(transcription.text)
@@ -32,13 +32,15 @@ class ZermCSVExportService {
             let enhancementModel = escapeCSVString(transcription.aiEnhancementModelName ?? "")
             let promptName = escapeCSVString(transcription.promptName ?? "")
             let transcriptionModel = escapeCSVString(transcription.transcriptionModelName ?? "")
-            let powerMode = escapeCSVString(powerModeDisplay(name: transcription.powerModeName, emoji: transcription.powerModeEmoji))
+            let powerMode = escapeCSVString(
+                powerModeDisplay(name: transcription.powerModeName, emoji: transcription.powerModeEmoji))
             let enhancementTime = transcription.enhancementDuration ?? 0
             let transcriptionTime = transcription.transcriptionDuration ?? 0
             let timestamp = transcription.timestamp.ISO8601Format()
             let duration = transcription.duration
 
-            let row = "\(originalText),\(enhancedText),\(enhancementModel),\(promptName),\(transcriptionModel),\(powerMode),\(enhancementTime),\(transcriptionTime),\(timestamp),\(duration)\n"
+            let row =
+                "\(originalText),\(enhancedText),\(enhancementModel),\(promptName),\(transcriptionModel),\(powerMode),\(enhancementTime),\(transcriptionTime),\(timestamp),\(duration)\n"
             csvString.append(row)
         }
 
@@ -54,12 +56,15 @@ class ZermCSVExportService {
     }
 
     private func powerModeDisplay(name: String?, emoji: String?) -> String {
-        switch (emoji?.trimmingCharacters(in: .whitespacesAndNewlines), name?.trimmingCharacters(in: .whitespacesAndNewlines)) {
-        case let (.some(emojiValue), .some(nameValue)) where !emojiValue.isEmpty && !nameValue.isEmpty:
+        switch (
+            emoji?.trimmingCharacters(in: .whitespacesAndNewlines),
+            name?.trimmingCharacters(in: .whitespacesAndNewlines)
+        ) {
+        case (.some(let emojiValue), .some(let nameValue)) where !emojiValue.isEmpty && !nameValue.isEmpty:
             return "\(emojiValue) \(nameValue)"
-        case let (.some(emojiValue), _) where !emojiValue.isEmpty:
+        case (.some(let emojiValue), _) where !emojiValue.isEmpty:
             return emojiValue
-        case let (_, .some(nameValue)) where !nameValue.isEmpty:
+        case (_, .some(let nameValue)) where !nameValue.isEmpty:
             return nameValue
         default:
             return ""

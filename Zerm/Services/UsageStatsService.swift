@@ -1,6 +1,6 @@
 import Foundation
-import SwiftData
 import OSLog
+import SwiftData
 
 extension Notification.Name {
     static let usageStatsUpdated = Notification.Name("usageStatsUpdated")
@@ -35,13 +35,14 @@ final class UsageStatsService {
         enhanceSeconds: Double,
         wasEnhanced: Bool
     ) {
-        apply(.session(
-            words: words,
-            recordedSeconds: recordedSeconds,
-            transcribeSeconds: transcribeSeconds,
-            enhanceSeconds: enhanceSeconds,
-            wasEnhanced: wasEnhanced
-        ))
+        apply(
+            .session(
+                words: words,
+                recordedSeconds: recordedSeconds,
+                transcribeSeconds: transcribeSeconds,
+                enhanceSeconds: enhanceSeconds,
+                wasEnhanced: wasEnhanced
+            ))
     }
 
     /// Convenience for the dictation pipeline, which already holds the finished record.
@@ -174,7 +175,7 @@ final class UsageStatsService {
                     predicate: #Predicate<Transcription> { $0.transcriptionStatus == "completed" }
                 )
                 descriptor.propertiesToFetch = [
-                    \.text, \.timestamp, \.duration, \.transcriptionDuration, \.enhancementDuration
+                    \.text, \.timestamp, \.duration, \.transcriptionDuration, \.enhancementDuration,
                 ]
 
                 var buckets: [Date: UsageTotals] = [:]
@@ -243,7 +244,8 @@ final class UsageStatsService {
         if activeDays.contains(todayStart) {
             cursor = todayStart
         } else if let yesterday = calendar.date(byAdding: .day, value: -1, to: todayStart),
-                  activeDays.contains(yesterday) {
+            activeDays.contains(yesterday)
+        {
             cursor = yesterday
         } else {
             return 0
@@ -266,8 +268,9 @@ final class UsageStatsService {
 
         for day in sorted {
             if let previous,
-               let next = calendar.date(byAdding: .day, value: 1, to: previous),
-               calendar.isDate(next, inSameDayAs: day) {
+                let next = calendar.date(byAdding: .day, value: 1, to: previous),
+                calendar.isDate(next, inSameDayAs: day)
+            {
                 run += 1
             } else {
                 run = 1

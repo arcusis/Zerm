@@ -4,7 +4,7 @@ struct ZermButton: View {
     let title: LocalizedStringKey
     let action: () -> Void
     var isDisabled: Bool = false
-    
+
     var body: some View {
         Button(action: action) {
             Text(title)
@@ -25,21 +25,21 @@ struct ZermButton: View {
 struct PowerModeEmptyStateView: View {
     let templates: [PowerModeTemplate]
     let onSelectTemplate: (PowerModeTemplate) -> Void
-    
+
     var body: some View {
         VStack(spacing: 16) {
             Image(systemName: "bolt.circle.fill")
                 .font(.system(size: 48))
                 .foregroundColor(.secondary)
-            
+
             Text("No Power Modes")
                 .font(.title2)
                 .fontWeight(.semibold)
-            
+
             Text("Add customized power modes for different contexts")
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
-            
+
             Menu("Start from Template") {
                 ForEach(templates) { template in
                     Button {
@@ -59,7 +59,7 @@ struct PowerModeConfigurationsGrid: View {
     @ObservedObject var powerModeManager: PowerModeManager
     let onEditConfig: (PowerModeConfig) -> Void
     @EnvironmentObject var enhancementService: AIEnhancementService
-    
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -73,11 +73,13 @@ struct PowerModeConfigurationsGrid: View {
                 )
                 .dropDestination(for: String.self) { ids, _ in
                     guard ids.count == 1, let value = ids.first, let id = UUID(uuidString: value),
-                          let source = powerModeManager.configurations.firstIndex(where: { $0.id == id }),
-                          let target = powerModeManager.configurations.firstIndex(where: { $0.id == config.id }),
-                          source != target else { return false }
+                        let source = powerModeManager.configurations.firstIndex(where: { $0.id == id }),
+                        let target = powerModeManager.configurations.firstIndex(where: { $0.id == config.id }),
+                        source != target
+                    else { return false }
                     withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
-                        powerModeManager.moveConfigurations(fromOffsets: [source], toOffset: target > source ? target + 1 : target)
+                        powerModeManager.moveConfigurations(
+                            fromOffsets: [source], toOffset: target > source ? target + 1 : target)
                     }
                     return true
                 }
@@ -114,21 +116,23 @@ struct ConfigurationRow: View {
     @EnvironmentObject var enhancementService: AIEnhancementService
     @EnvironmentObject var transcriptionModelManager: TranscriptionModelManager
     private let maxAppIconsToShow = 5
-    
+
     private var selectedPrompt: CustomPrompt? {
         guard let promptId = config.selectedPrompt,
-              let uuid = UUID(uuidString: promptId) else { return nil }
+            let uuid = UUID(uuidString: promptId)
+        else { return nil }
         return enhancementService.allPrompts.first { $0.id == uuid }
     }
-    
+
     private var selectedModel: String? {
         if let modelName = config.selectedTranscriptionModelName,
-           let model = transcriptionModelManager.allAvailableModels.first(where: { $0.name == modelName }) {
+            let model = transcriptionModelManager.allAvailableModels.first(where: { $0.name == modelName })
+        {
             return model.displayName
         }
         return nil
     }
-    
+
     private var selectedLanguage: String? {
         if let langCode = config.selectedLanguage {
             if langCode == "auto" { return String(localized: "Auto-detect") }
@@ -137,15 +141,16 @@ struct ConfigurationRow: View {
                 return name
             }
             if let modelName = config.selectedTranscriptionModelName,
-               let model = transcriptionModelManager.allAvailableModels.first(where: { $0.name == modelName }),
-               let langName = model.supportedLanguages[langCode] {
+                let model = transcriptionModelManager.allAvailableModels.first(where: { $0.name == modelName }),
+                let langName = model.supportedLanguages[langCode]
+            {
                 return langName
             }
             return langCode.uppercased()
         }
         return nil
     }
-    
+
     private var hasOverrideBadges: Bool {
         config.tokenEfficiency || config.selectedTranscriptionModelName != nil || config.selectedLanguage != nil
             || config.outputMode != nil || config.selectedAIProvider != nil
@@ -154,7 +159,7 @@ struct ConfigurationRow: View {
 
     private var appCount: Int { return config.appConfigs?.count ?? 0 }
     private var websiteCount: Int { return config.urlConfigs?.count ?? 0 }
-    
+
     private var websiteText: LocalizedStringKey {
         "power_mode_websites \(websiteCount)"
     }
@@ -162,15 +167,15 @@ struct ConfigurationRow: View {
     private var appText: LocalizedStringKey {
         "power_mode_apps \(appCount)"
     }
-    
+
     private var extraAppsCount: Int {
         return max(0, appCount - maxAppIconsToShow)
     }
-    
+
     private var visibleAppConfigs: [AppConfig] {
         return Array(config.appConfigs?.prefix(maxAppIconsToShow) ?? [])
     }
-    
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
@@ -178,22 +183,24 @@ struct ConfigurationRow: View {
                     .foregroundStyle(.secondary)
                     .frame(width: 24, height: 32)
                     .contentShape(Rectangle())
-                    .draggable(config.id.uuidString) { Text(verbatim: config.name).padding(10).background(.regularMaterial) }
+                    .draggable(config.id.uuidString) {
+                        Text(verbatim: config.name).padding(10).background(.regularMaterial)
+                    }
                     .help("Drag to reorder").accessibilityLabel("Drag to reorder")
                 ZStack {
                     Circle()
                         .fill(Color(NSColor.controlBackgroundColor))
                         .frame(width: 40, height: 40)
-                    
+
                     Text(verbatim: config.emoji)
                         .font(.system(size: 20))
                 }
-                
+
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Text(verbatim: config.name)
                             .font(.system(size: 15, weight: .semibold))
-                        
+
                         if config.isDefault {
                             Text("Default")
                                 .font(.system(size: 11, weight: .medium))
@@ -203,7 +210,7 @@ struct ConfigurationRow: View {
                                 .foregroundColor(.white)
                         }
                     }
-                    
+
                     HStack(spacing: 12) {
                         if appCount > 0 {
                             HStack(spacing: 4) {
@@ -226,10 +233,12 @@ struct ConfigurationRow: View {
                     .padding(.top, 2)
                     .foregroundColor(.secondary)
                 }
-                
+
                 Spacer()
-                
-                Button { onEditConfig(config) } label: {
+
+                Button {
+                    onEditConfig(config)
+                } label: {
                     Image(systemName: "pencil").frame(width: 28, height: 28)
                 }
                 .buttonStyle(.borderless).help("Edit Power Mode").accessibilityLabel("Edit Power Mode")
@@ -244,10 +253,10 @@ struct ConfigurationRow: View {
             }
             .padding(.vertical, 12)
             .padding(.horizontal, 14)
-            
+
             if hasOverrideBadges {
                 Divider()
-                
+
                 FlowLayout(spacing: 6) {
                     if config.tokenEfficiency {
                         Label("Token efficiency", systemImage: "text.badge.minus")
@@ -262,14 +271,16 @@ struct ConfigurationRow: View {
                         }
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Capsule()
-                            .fill(Color(NSColor.controlBackgroundColor)))
+                        .background(
+                            Capsule()
+                                .fill(Color(NSColor.controlBackgroundColor))
+                        )
                         .overlay(
                             Capsule()
                                 .stroke(Color(NSColor.separatorColor), lineWidth: 0.5)
                         )
                     }
-                    
+
                     if let language = selectedLanguage {
                         HStack(spacing: 4) {
                             Image(systemName: "globe")
@@ -279,14 +290,16 @@ struct ConfigurationRow: View {
                         }
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Capsule()
-                            .fill(Color(NSColor.controlBackgroundColor)))
+                        .background(
+                            Capsule()
+                                .fill(Color(NSColor.controlBackgroundColor))
+                        )
                         .overlay(
                             Capsule()
                                 .stroke(Color(NSColor.separatorColor), lineWidth: 0.5)
                         )
                     }
-                    
+
                     if let outputMode = config.outputMode {
                         HStack(spacing: 4) {
                             Image(systemName: outputMode.usesEnhancement ? "wand.and.stars" : "bolt")
@@ -296,8 +309,10 @@ struct ConfigurationRow: View {
                         }
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Capsule()
-                            .fill(Color(NSColor.controlBackgroundColor)))
+                        .background(
+                            Capsule()
+                                .fill(Color(NSColor.controlBackgroundColor))
+                        )
                         .overlay(
                             Capsule()
                                 .stroke(Color(NSColor.separatorColor), lineWidth: 0.5)
@@ -313,14 +328,16 @@ struct ConfigurationRow: View {
                         }
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Capsule()
-                            .fill(Color(NSColor.controlBackgroundColor)))
+                        .background(
+                            Capsule()
+                                .fill(Color(NSColor.controlBackgroundColor))
+                        )
                         .overlay(
                             Capsule()
                                 .stroke(Color(NSColor.separatorColor), lineWidth: 0.5)
                         )
                     }
-                    
+
                     if config.autoSendKey.isEnabled {
                         HStack(spacing: 4) {
                             Image(systemName: "keyboard")
@@ -330,8 +347,10 @@ struct ConfigurationRow: View {
                         }
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Capsule()
-                            .fill(Color(NSColor.controlBackgroundColor)))
+                        .background(
+                            Capsule()
+                                .fill(Color(NSColor.controlBackgroundColor))
+                        )
                         .overlay(
                             Capsule()
                                 .stroke(Color(NSColor.separatorColor), lineWidth: 0.5)
@@ -346,8 +365,10 @@ struct ConfigurationRow: View {
                         }
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Capsule()
-                            .fill(Color(NSColor.controlBackgroundColor)))
+                        .background(
+                            Capsule()
+                                .fill(Color(NSColor.controlBackgroundColor))
+                        )
                         .overlay(
                             Capsule()
                                 .stroke(Color(NSColor.separatorColor), lineWidth: 0.5)
@@ -363,56 +384,64 @@ struct ConfigurationRow: View {
                         }
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Capsule()
-                            .fill(Color.accentColor.opacity(0.1)))
+                        .background(
+                            Capsule()
+                                .fill(Color.accentColor.opacity(0.1))
+                        )
                         .foregroundColor(.accentColor)
                     }
 
                 }
-                
+
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 8)
                 .padding(.horizontal, 16)
                 .background(Color.secondary.opacity(0.1))
             }
-    }
-    .clipShape(RoundedRectangle(cornerRadius: 16))
-    .background(CardBackground(isSelected: isEditing))
-    .opacity(config.isEnabled ? 1.0 : 0.78)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .background(CardBackground(isSelected: isEditing))
+        .opacity(config.isEnabled ? 1.0 : 0.78)
 
-    .onTapGesture(count: 2) {
-        onEditConfig(config)
-    }
-    .contextMenu {
-        Button(action: {
+        .onTapGesture(count: 2) {
             onEditConfig(config)
-        }) {
-            Label("Edit", systemImage: "pencil")
         }
-        if let index = powerModeManager.configurations.firstIndex(where: { $0.id == config.id }) {
-            Button("Move Up") { powerModeManager.moveConfigurations(fromOffsets: [index], toOffset: index - 1) }
-                .disabled(index == 0)
-            Button("Move Down") { powerModeManager.moveConfigurations(fromOffsets: [index], toOffset: index + 2) }
-                .disabled(index + 1 >= powerModeManager.configurations.count)
-        }
-        Button(role: .destructive, action: {
-            let alert = NSAlert()
-            alert.messageText = String(localized: "Delete Power Mode?")
-            alert.informativeText = String(localized: "Are you sure you want to delete the '\(config.name)' power mode? This action cannot be undone.")
-            alert.alertStyle = .warning
-            alert.addButton(withTitle: String(localized: "Delete"))
-            alert.addButton(withTitle: String(localized: "Cancel"))
-            alert.buttons[0].hasDestructiveAction = true
-            
-            if alert.runModal() == .alertFirstButtonReturn {
-                powerModeManager.removeConfiguration(with: config.id)
+        .contextMenu {
+            Button(action: {
+                onEditConfig(config)
+            }) {
+                Label("Edit", systemImage: "pencil")
             }
-        }) {
-            Label("Delete", systemImage: "trash")
+            if let index = powerModeManager.configurations.firstIndex(where: { $0.id == config.id }) {
+                Button("Move Up") { powerModeManager.moveConfigurations(fromOffsets: [index], toOffset: index - 1) }
+                    .disabled(index == 0)
+                Button("Move Down") { powerModeManager.moveConfigurations(fromOffsets: [index], toOffset: index + 2) }
+                    .disabled(index + 1 >= powerModeManager.configurations.count)
+            }
+            Button(
+                role: .destructive,
+                action: {
+                    let alert = NSAlert()
+                    alert.messageText = String(localized: "Delete Power Mode?")
+                    alert.informativeText = String(
+                        localized:
+                            "Are you sure you want to delete the '\(config.name)' power mode? This action cannot be undone."
+                    )
+                    alert.alertStyle = .warning
+                    alert.addButton(withTitle: String(localized: "Delete"))
+                    alert.addButton(withTitle: String(localized: "Cancel"))
+                    alert.buttons[0].hasDestructiveAction = true
+
+                    if alert.runModal() == .alertFirstButtonReturn {
+                        powerModeManager.removeConfiguration(with: config.id)
+                    }
+                }
+            ) {
+                Label("Delete", systemImage: "trash")
+            }
         }
     }
-    }
-    
+
     private var isSelected: Bool {
         return isEditing
     }
@@ -420,7 +449,7 @@ struct ConfigurationRow: View {
 
 struct PowerModeAppIcon: View {
     let bundleId: String
-    
+
     var body: some View {
         if let appUrl = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleId) {
             Image(nsImage: NSWorkspace.shared.icon(forFile: appUrl.path))
@@ -440,7 +469,7 @@ struct AppGridItem: View {
     let app: (url: URL, name: String, bundleId: String, icon: NSImage)
     let isSelected: Bool
     let action: () -> Void
-    
+
     var body: some View {
         Button(action: action) {
             VStack(spacing: 8) {

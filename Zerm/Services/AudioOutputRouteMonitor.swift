@@ -27,14 +27,16 @@ final class AudioOutputRouteMonitor: ObservableObject {
         let device = Self.defaultOutputDevice()
         monitoredDevice = device
         let ambiguous = device.map { AudioOutputRoute.isAmbiguousAnalogOutput($0) } ?? false
-        let confirmation = device.map {
-            AudioOutputRoute.hasSessionHeadphoneConfirmation(for: $0)
-        } ?? false
+        let confirmation =
+            device.map {
+                AudioOutputRoute.hasSessionHeadphoneConfirmation(for: $0)
+            } ?? false
         isAmbiguousAnalogOutput = ambiguous
         confirmsAmbiguousAnalogHeadphones = ambiguous && confirmation
-        route = device.map {
-            AudioOutputRoute.currentConsideringUserConfirmation(for: $0)
-        } ?? .speakers
+        route =
+            device.map {
+                AudioOutputRoute.currentConsideringUserConfirmation(for: $0)
+            } ?? .speakers
         installSystemListener()
         installDeviceListListener()
         installDeviceListener(for: device)
@@ -130,14 +132,16 @@ final class AudioOutputRouteMonitor: ObservableObject {
             // Unplugging the jack or changing its data source invalidates the physical claim.
             AudioOutputRoute.setSessionHeadphoneConfirmation(false, for: monitoredDevice)
         }
-        let confirmation = monitoredDevice.map {
-            AudioOutputRoute.hasSessionHeadphoneConfirmation(for: $0)
-        } ?? false
+        let confirmation =
+            monitoredDevice.map {
+                AudioOutputRoute.hasSessionHeadphoneConfirmation(for: $0)
+            } ?? false
         isAmbiguousAnalogOutput = ambiguous
         confirmsAmbiguousAnalogHeadphones = ambiguous && confirmation
-        let updated = monitoredDevice.map {
-            AudioOutputRoute.currentConsideringUserConfirmation(for: $0)
-        } ?? .speakers
+        let updated =
+            monitoredDevice.map {
+                AudioOutputRoute.currentConsideringUserConfirmation(for: $0)
+            } ?? .speakers
         if route != updated {
             route = updated
         }

@@ -3,6 +3,7 @@ import Foundation
 import KeyboardShortcuts
 import Testing
 import zlib
+
 @testable import Zerm
 
 /// Behaviour that a dependency upgrade can change without breaking the build.
@@ -16,8 +17,9 @@ struct DependencyCompatibilityTests {
     }
 
     @Test func readAloudKeepsItsInitialShortcut() {
-        #expect(KeyboardShortcuts.Name.readSelectedTextAloud.initialShortcut
-            == KeyboardShortcuts.Shortcut(.r, modifiers: [.control, .option]))
+        #expect(
+            KeyboardShortcuts.Name.readSelectedTextAloud.initialShortcut
+                == KeyboardShortcuts.Shortcut(.r, modifiers: [.control, .option]))
     }
 
     /// FluidAudio 0.18 keeps overlapping speech by default; a transcript line has one speaker.
@@ -63,7 +65,8 @@ struct CoreMLEncoderArchiveTests {
         let installed = try await install(Self.encoder() + [.file("__MACOSX/\(Self.root)/._model.mil", "finder")])
 
         #expect(installed.lastPathComponent == Self.root)
-        #expect(try String(contentsOf: installed.appendingPathComponent("weights/weight.bin"), encoding: .utf8) == "new")
+        #expect(
+            try String(contentsOf: installed.appendingPathComponent("weights/weight.bin"), encoding: .utf8) == "new")
         #expect(try contents() == [Self.root])
     }
 
@@ -158,7 +161,9 @@ struct StoredZip {
         var central = Data()
         for entry in entries {
             let name = Data(entry.name.utf8)
-            let crc = entry.body.withUnsafeBytes { UInt32(crc32(0, $0.bindMemory(to: Bytef.self).baseAddress, uInt($0.count))) }
+            let crc = entry.body.withUnsafeBytes {
+                UInt32(crc32(0, $0.bindMemory(to: Bytef.self).baseAddress, uInt($0.count)))
+            }
             let offset = local.count
             // Version needed, flags, method, time, date, CRC, sizes, name and extra lengths.
             var header = Data()
@@ -170,7 +175,7 @@ struct StoredZip {
             local += header + name + entry.body
 
             central.append(longs: 0x0201_4b50)
-            central.append(words: 0x0314) // Made on Unix, so the mode below applies.
+            central.append(words: 0x0314)  // Made on Unix, so the mode below applies.
             central += header
             central.append(words: 0, 0, 0)
             central.append(longs: entry.mode << 16, UInt32(offset))
@@ -185,12 +190,12 @@ struct StoredZip {
     }
 }
 
-private extension Data {
-    mutating func append(words: UInt16...) {
+extension Data {
+    fileprivate mutating func append(words: UInt16...) {
         for word in words { Swift.withUnsafeBytes(of: word.littleEndian) { append(contentsOf: $0) } }
     }
 
-    mutating func append(longs: UInt32...) {
+    fileprivate mutating func append(longs: UInt32...) {
         for long in longs { Swift.withUnsafeBytes(of: long.littleEndian) { append(contentsOf: $0) } }
     }
 }

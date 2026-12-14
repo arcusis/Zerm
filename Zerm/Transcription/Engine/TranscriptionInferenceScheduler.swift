@@ -6,7 +6,10 @@ import Foundation
 actor TranscriptionInferenceScheduler {
     static let shared = TranscriptionInferenceScheduler()
 
-    enum Priority: Int { case background = 0, dictation = 1 }
+    enum Priority: Int {
+        case background = 0
+        case dictation = 1
+    }
 
     private struct Waiter {
         let id: UUID
@@ -54,12 +57,13 @@ actor TranscriptionInferenceScheduler {
                     continuation.resume(returning: false)
                     return
                 }
-                waiters[provider, default: []].append(.init(
-                    id: id,
-                    priority: priority,
-                    order: order,
-                    continuation: continuation
-                ))
+                waiters[provider, default: []].append(
+                    .init(
+                        id: id,
+                        priority: priority,
+                        order: order,
+                        continuation: continuation
+                    ))
             }
         } onCancel: {
             Task { await self.cancelWaiter(id: id, provider: provider) }
@@ -84,7 +88,8 @@ actor TranscriptionInferenceScheduler {
 
     private func cancelWaiter(id: UUID, provider: ModelProvider) {
         guard var queue = waiters[provider],
-              let index = queue.firstIndex(where: { $0.id == id }) else {
+            let index = queue.firstIndex(where: { $0.id == id })
+        else {
             if pendingRegistrationIDs.contains(id) { cancelledWaiters.insert(id) }
             return
         }

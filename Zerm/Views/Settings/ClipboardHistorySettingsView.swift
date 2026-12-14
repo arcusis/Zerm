@@ -48,13 +48,13 @@ struct ClipboardHistorySettingsView: View {
 
     private enum ArchiveAction { case export, `import` }
     private let retentionChoices: [ClipboardRetentionPeriod] = [
-        .days(1), .days(3), .days(7), .days(14), .days(30), .days(90), .days(180), .days(365), .unlimited, .never
+        .days(1), .days(3), .days(7), .days(14), .days(30), .days(90), .days(180), .days(365), .unlimited, .never,
     ]
     private let soundActions: [(id: String, title: LocalizedStringKey, key: String, fallback: String)] = [
         ("copy", "Copy", ClipboardHistorySettings.Keys.copySound, "Pop"),
         ("paste", "Paste", ClipboardHistorySettings.Keys.pasteSound, "Purr"),
         ("delete", "Delete", ClipboardHistorySettings.Keys.deleteSound, "Basso"),
-        ("selection", "Selection", ClipboardHistorySettings.Keys.selectionSound, "Tink")
+        ("selection", "Selection", ClipboardHistorySettings.Keys.selectionSound, "Tink"),
     ]
     private let suggestedBundleIDs = ClipboardHistorySettings.defaultExcludedApps
 
@@ -65,7 +65,11 @@ struct ClipboardHistorySettingsView: View {
                 Toggle(isOn: $enabled) {
                     HStack(spacing: 4) {
                         Text("Enable Clipboard History")
-                        InfoTip(String(localized: "Keeps an encrypted history of what you copy, stored only on this Mac. Press ⇧⌘V to search and paste from it."), doc: .clipboardHistory)
+                        InfoTip(
+                            String(
+                                localized:
+                                    "Keeps an encrypted history of what you copy, stored only on this Mac. Press ⇧⌘V to search and paste from it."
+                            ), doc: .clipboardHistory)
                     }
                 }
                 Picker("Panel window position", selection: $windowPosition) {
@@ -102,7 +106,9 @@ struct ClipboardHistorySettingsView: View {
                 LabeledContent("Open history") { KeyboardShortcuts.Recorder(for: .openClipboardHistory) }
                 LabeledContent("Pause / Resume") { KeyboardShortcuts.Recorder(for: .pauseClipboardHistory) }
                 LabeledContent("Paste next") { KeyboardShortcuts.Recorder(for: .pasteNextClipboardItem) }
-                LabeledContent("Paste next as formatted") { KeyboardShortcuts.Recorder(for: .pasteNextClipboardItemFormatted) }
+                LabeledContent("Paste next as formatted") {
+                    KeyboardShortcuts.Recorder(for: .pasteNextClipboardItemFormatted)
+                }
             }
 
             Section(header: Text("Privacy")) {
@@ -128,9 +134,14 @@ struct ClipboardHistorySettingsView: View {
                     Text("Running apps")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), alignment: .leading)], alignment: .leading, spacing: 6) {
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 150), alignment: .leading)], alignment: .leading,
+                        spacing: 6
+                    ) {
                         ForEach(runningApps, id: \.bundleId) { app in
-                            Button { addApp(app) } label: {
+                            Button {
+                                addApp(app)
+                            } label: {
                                 Label {
                                     Text(verbatim: app.name).lineLimit(1)
                                 } icon: {
@@ -191,11 +202,12 @@ struct ClipboardHistorySettingsView: View {
                         .disabled(isArchiveBusy)
                     Button("Import History…", action: importArchive)
                         .disabled(isArchiveBusy)
-                    if isArchiveBusy { ProgressView().controlSize(.small).accessibilityLabel("Loading clipboard history") }
+                    if isArchiveBusy {
+                        ProgressView().controlSize(.small).accessibilityLabel("Loading clipboard history")
+                    }
                     Spacer()
                     Button("Clear history…", role: .destructive) {
-                        if warnBeforeClear { showingClearConfirmation = true }
-                        else { clearHistory() }
+                        if warnBeforeClear { showingClearConfirmation = true } else { clearHistory() }
                     }
                 }
             }
@@ -235,7 +247,9 @@ struct ClipboardHistorySettingsView: View {
         }
         .alert("Clipboard History Error", isPresented: $showingArchiveError) {
             Button("OK", role: .cancel) {}
-        } message: { Text(verbatim: archiveError) }
+        } message: {
+            Text(verbatim: archiveError)
+        }
         .sheet(isPresented: $showingArchivePassword) {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Archive Password").font(.headline)
@@ -260,7 +274,9 @@ struct ClipboardHistorySettingsView: View {
                     }
                     Text(verbatim: app.appName).lineLimit(1)
                     Spacer(minLength: 0)
-                    Button { removeApp(app) } label: {
+                    Button {
+                        removeApp(app)
+                    } label: {
                         Image(systemName: "xmark.circle.fill")
                     }
                     .buttonStyle(.plain)
@@ -274,7 +290,8 @@ struct ClipboardHistorySettingsView: View {
         }
     }
 
-    private func soundRow(_ action: (id: String, title: LocalizedStringKey, key: String, fallback: String)) -> some View {
+    private func soundRow(_ action: (id: String, title: LocalizedStringKey, key: String, fallback: String)) -> some View
+    {
         HStack(spacing: 10) {
             Text(action.title).frame(width: 75, alignment: .leading)
             Picker(action.title, selection: soundBinding(for: action)) {
@@ -287,7 +304,10 @@ struct ClipboardHistorySettingsView: View {
             .labelsHidden()
             .frame(width: 175)
             Button("Choose File…") { chooseSoundFile(for: action) }
-            Button { SoundManager.shared.previewClipboardSound(key: action.key, fallback: action.fallback, volume: soundVolumes[action.id] ?? 0.22) } label: {
+            Button {
+                SoundManager.shared.previewClipboardSound(
+                    key: action.key, fallback: action.fallback, volume: soundVolumes[action.id] ?? 0.22)
+            } label: {
                 Image(systemName: "play.fill")
             }
             .buttonStyle(.borderless)
@@ -304,7 +324,7 @@ struct ClipboardHistorySettingsView: View {
 
     private var systemSounds: [String] {
         (try? FileManager.default.contentsOfDirectory(atPath: "/System/Library/Sounds"))?
-            .filter { ["aiff", "wav", "m4a"] .contains(URL(fileURLWithPath: $0).pathExtension.lowercased()) }
+            .filter { ["aiff", "wav", "m4a"].contains(URL(fileURLWithPath: $0).pathExtension.lowercased()) }
             .map { URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent }
             .sorted() ?? []
     }
@@ -313,10 +333,14 @@ struct ClipboardHistorySettingsView: View {
         var seen = Set<String>()
         return NSWorkspace.shared.runningApplications.compactMap { app in
             guard let id = app.bundleIdentifier,
-                  let url = app.bundleURL,
-                  seen.insert(id).inserted,
-                  !selectedApps.contains(where: { $0.bundleIdentifier == id }) else { return nil }
-            return (url, app.localizedName ?? url.deletingPathExtension().lastPathComponent, id, app.icon ?? NSWorkspace.shared.icon(forFile: url.path))
+                let url = app.bundleURL,
+                seen.insert(id).inserted,
+                !selectedApps.contains(where: { $0.bundleIdentifier == id })
+            else { return nil }
+            return (
+                url, app.localizedName ?? url.deletingPathExtension().lastPathComponent, id,
+                app.icon ?? NSWorkspace.shared.icon(forFile: url.path)
+            )
         }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
@@ -353,7 +377,9 @@ struct ClipboardHistorySettingsView: View {
         return Text("\(size / 1_048_576) MB")
     }
 
-    private func soundBinding(for action: (id: String, title: LocalizedStringKey, key: String, fallback: String)) -> Binding<String> {
+    private func soundBinding(for action: (id: String, title: LocalizedStringKey, key: String, fallback: String))
+        -> Binding<String>
+    {
         Binding(
             get: { soundChoices[action.key] ?? "none" },
             set: { value in
@@ -363,7 +389,9 @@ struct ClipboardHistorySettingsView: View {
         )
     }
 
-    private func volumeBinding(for action: (id: String, title: LocalizedStringKey, key: String, fallback: String)) -> Binding<Double> {
+    private func volumeBinding(for action: (id: String, title: LocalizedStringKey, key: String, fallback: String))
+        -> Binding<Double>
+    {
         Binding(
             get: { soundVolumes[action.id] ?? 0.22 },
             set: { value in
@@ -392,7 +420,13 @@ struct ClipboardHistorySettingsView: View {
         guard panel.runModal() == .OK else { return }
         for url in panel.urls {
             guard let bundle = Bundle(url: url), let bundleID = bundle.bundleIdentifier else { continue }
-            addApp((url, bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? url.deletingPathExtension().lastPathComponent, bundleID, NSWorkspace.shared.icon(forFile: url.path)))
+            addApp(
+                (
+                    url,
+                    bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
+                        ?? url.deletingPathExtension().lastPathComponent, bundleID,
+                    NSWorkspace.shared.icon(forFile: url.path)
+                ))
         }
     }
 
@@ -413,11 +447,14 @@ struct ClipboardHistorySettingsView: View {
     }
 
     private func loadSettings() {
-        let appDirectories = FileManager.default.urls(for: .applicationDirectory, in: .userDomainMask)
+        let appDirectories =
+            FileManager.default.urls(for: .applicationDirectory, in: .userDomainMask)
             + FileManager.default.urls(for: .applicationDirectory, in: .localDomainMask)
             + FileManager.default.urls(for: .applicationDirectory, in: .systemDomainMask)
         let appURLs = appDirectories.flatMap { directory -> [URL] in
-            guard let enumerator = FileManager.default.enumerator(at: directory, includingPropertiesForKeys: nil) else { return [] }
+            guard let enumerator = FileManager.default.enumerator(at: directory, includingPropertiesForKeys: nil) else {
+                return []
+            }
             return enumerator.compactMap { item in
                 guard let url = item as? URL, url.pathExtension == "app" else { return nil }
                 enumerator.skipDescendants()
@@ -426,7 +463,8 @@ struct ClipboardHistorySettingsView: View {
         }
         installedApps = appURLs.compactMap { url in
             guard let bundle = Bundle(url: url), let id = bundle.bundleIdentifier else { return nil }
-            let name = bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
+            let name =
+                bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
                 ?? bundle.object(forInfoDictionaryKey: "CFBundleName") as? String
                 ?? url.deletingPathExtension().lastPathComponent
             return (url, name, id, NSWorkspace.shared.icon(forFile: url.path))
@@ -435,19 +473,26 @@ struct ClipboardHistorySettingsView: View {
             AppConfig(bundleIdentifier: id, appName: installedApps.first(where: { $0.bundleId == id })?.name ?? id)
         }
         runningApps = runningAppSuggestions
-        soundChoices = Dictionary(uniqueKeysWithValues: soundActions.map { action in
-            (action.key, ClipboardHistorySettings.soundChoice(for: action.key, fallback: action.fallback).storageValue)
-        })
-        soundVolumes = Dictionary(uniqueKeysWithValues: soundActions.map { action in
-            (action.id, UserDefaults.standard.object(forKey: action.key + "Volume") as? Double ?? 0.22)
-        })
+        soundChoices = Dictionary(
+            uniqueKeysWithValues: soundActions.map { action in
+                (
+                    action.key,
+                    ClipboardHistorySettings.soundChoice(for: action.key, fallback: action.fallback).storageValue
+                )
+            })
+        soundVolumes = Dictionary(
+            uniqueKeysWithValues: soundActions.map { action in
+                (action.id, UserDefaults.standard.object(forKey: action.key + "Volume") as? Double ?? 0.22)
+            })
         Task { await refreshStorageSize() }
     }
 
     private func appIcon(for bundleID: String) -> NSImage? {
         installedApps.first(where: { $0.bundleId == bundleID })?.icon
             ?? runningApps.first(where: { $0.bundleId == bundleID })?.icon
-            ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID).map { NSWorkspace.shared.icon(forFile: $0.path) }
+            ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID).map {
+                NSWorkspace.shared.icon(forFile: $0.path)
+            }
     }
 
     private func removeApp(_ app: AppConfig) {
@@ -509,10 +554,15 @@ struct ClipboardHistorySettingsView: View {
     private func clearHistory() {
         Task {
             do {
-                guard let store = ClipboardHistoryRuntime.shared.store else { throw ClipboardHistoryError.missingPayload }
+                guard let store = ClipboardHistoryRuntime.shared.store else {
+                    throw ClipboardHistoryError.missingPayload
+                }
                 try await store.clear(includingPinned: false, keepingFavorites: keepFavorites, keepingTagged: nil)
                 await refreshStorageSize()
-            } catch { archiveError = error.localizedDescription; showingArchiveError = true }
+            } catch {
+                archiveError = error.localizedDescription
+                showingArchiveError = true
+            }
         }
     }
 
@@ -544,8 +594,13 @@ struct ClipboardHistorySettingsView: View {
         isArchiveBusy = true
         Task {
             defer { isArchiveBusy = false }
-            do { try await ClipboardHistoryRuntime.shared.exportArchive(to: url, password: password.isEmpty ? nil : password) }
-            catch { archiveError = error.localizedDescription; showingArchiveError = true }
+            do {
+                try await ClipboardHistoryRuntime.shared.exportArchive(
+                    to: url, password: password.isEmpty ? nil : password)
+            } catch {
+                archiveError = error.localizedDescription
+                showingArchiveError = true
+            }
         }
     }
 
@@ -558,7 +613,8 @@ struct ClipboardHistorySettingsView: View {
         Task {
             defer { isArchiveBusy = false }
             do {
-                try await ClipboardHistoryRuntime.shared.importArchive(from: url, password: password.isEmpty ? nil : password)
+                try await ClipboardHistoryRuntime.shared.importArchive(
+                    from: url, password: password.isEmpty ? nil : password)
                 await refreshStorageSize()
             } catch {
                 archiveError = error.localizedDescription

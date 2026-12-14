@@ -1,5 +1,6 @@
-import SwiftUI
 import AppKit
+import SwiftUI
+
 // MARK: - Local Model Card View
 struct WhisperModelCardView: View {
     let model: WhisperModel
@@ -11,7 +12,7 @@ struct WhisperModelCardView: View {
     let isWarming: Bool
     let downloadError: String?
     let isPaused: Bool
-    
+
     // Actions
     var deleteAction: () -> Void
     var setDefaultAction: () -> Void
@@ -21,8 +22,7 @@ struct WhisperModelCardView: View {
     var resumeDownloadAction: (() -> Void)?
     @State private var isShowingDownloadNotice = false
     private var isDownloading: Bool {
-        downloadProgress.keys.contains(model.name + "_main") || 
-        downloadProgress.keys.contains(model.name + "_coreml")
+        downloadProgress.keys.contains(model.name + "_main") || downloadProgress.keys.contains(model.name + "_coreml")
     }
 
     private var downloadButtonTitle: LocalizedStringKey {
@@ -30,7 +30,7 @@ struct WhisperModelCardView: View {
         if downloadError != nil { return "Retry Download" }
         return "Download"
     }
-    
+
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
             // Main Content
@@ -51,7 +51,7 @@ struct WhisperModelCardView: View {
                 progressSection
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            
+
             // Action Controls
             actionSection
         }
@@ -65,17 +65,17 @@ struct WhisperModelCardView: View {
             }
         }
     }
-    
+
     private var headerSection: some View {
         HStack(alignment: .firstTextBaseline) {
             Text(verbatim: model.displayName)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundColor(Color(.labelColor))
-            
+
             Spacer()
         }
     }
-    
+
     private var metadataSection: some View {
         HStack(spacing: 12) {
             // Language
@@ -83,13 +83,13 @@ struct WhisperModelCardView: View {
                 .font(.system(size: 11))
                 .foregroundColor(Color(.secondaryLabelColor))
                 .lineLimit(1)
-            
+
             // Size
             Label(model.size, systemImage: "internaldrive")
                 .font(.system(size: 11))
                 .foregroundColor(Color(.secondaryLabelColor))
                 .lineLimit(1)
-            
+
             // Speed
             HStack(spacing: 3) {
                 Text("Speed")
@@ -99,7 +99,7 @@ struct WhisperModelCardView: View {
             }
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
-            
+
             // Accuracy
             HStack(spacing: 3) {
                 Text("Accuracy")
@@ -112,7 +112,7 @@ struct WhisperModelCardView: View {
         }
         .lineLimit(1)
     }
-    
+
     private var descriptionSection: some View {
         Text(verbatim: model.description)
             .font(.system(size: 11))
@@ -121,7 +121,7 @@ struct WhisperModelCardView: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, 4)
     }
-    
+
     private var progressSection: some View {
         Group {
             if isDownloading || isPaused {
@@ -135,7 +135,7 @@ struct WhisperModelCardView: View {
             }
         }
     }
-    
+
     private var actionSection: some View {
         HStack(spacing: 8) {
             if isCurrent {
@@ -200,13 +200,13 @@ struct WhisperModelCardView: View {
                 .buttonStyle(.plain)
                 .disabled(isDownloading)
             }
-            
+
             if isDownloaded {
                 Menu {
                     Button(action: deleteAction) {
                         Label("Delete Model", systemImage: "trash")
                     }
-                    
+
                     Button {
                         if let modelURL = modelURL {
                             NSWorkspace.shared.selectFile(modelURL.path, inFileViewerRootedAtPath: "")
@@ -344,7 +344,6 @@ struct ImportedWhisperModelCardView: View {
         .background(CardBackground(isSelected: isCurrent, useAccentGradientWhenSelected: isCurrent))
     }
 }
-
 
 // MARK: - Helper Views and Functions
 

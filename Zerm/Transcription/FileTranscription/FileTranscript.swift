@@ -111,8 +111,9 @@ struct FileTranscript: Codable, Equatable, Sendable {
             let text = segment.text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else { continue }
             if let last = result.last,
-               last.speakerIndex == segment.speakerIndex,
-               segment.end - last.start <= Self.maximumParagraphDuration {
+                last.speakerIndex == segment.speakerIndex,
+                segment.end - last.start <= Self.maximumParagraphDuration
+            {
                 result[result.count - 1] = Paragraph(
                     id: last.id,
                     start: last.start,
@@ -121,13 +122,14 @@ struct FileTranscript: Codable, Equatable, Sendable {
                     text: last.text + " " + text
                 )
             } else {
-                result.append(Paragraph(
-                    id: result.count,
-                    start: segment.start,
-                    end: segment.end,
-                    speakerIndex: segment.speakerIndex,
-                    text: text
-                ))
+                result.append(
+                    Paragraph(
+                        id: result.count,
+                        start: segment.start,
+                        end: segment.end,
+                        speakerIndex: segment.speakerIndex,
+                        text: text
+                    ))
             }
         }
         return result
@@ -178,8 +180,9 @@ enum BidiText {
     /// `label: text`, isolating `text` when its direction differs from the label's.
     static func labelled(_ label: String, _ text: String) -> String {
         guard let labelDirection = isRightToLeft(label),
-              let textDirection = isRightToLeft(text),
-              labelDirection != textDirection else {
+            let textDirection = isRightToLeft(text),
+            labelDirection != textDirection
+        else {
             return "\(label): \(text)"
         }
         return "\(label): \(firstStrongIsolate)\(text)\(popDirectionalIsolate)"

@@ -12,7 +12,7 @@ struct ClipboardPanelStateRegressionTests {
             var completedItem: ClipboardItem?
             let observer = Task { @MainActor in
                 for await change in stream {
-                    if case let .updated(storeID, item) = change, storeID == store.feedStoreID {
+                    if case .updated(let storeID, let item) = change, storeID == store.feedStoreID {
                         completedItem = item
                         return
                     }
@@ -41,7 +41,9 @@ struct ClipboardPanelStateRegressionTests {
             let item = ClipboardItem(
                 contentHash: "state-detail",
                 kind: .plainText,
-                representations: [ClipboardRepresentation(type: "public.utf8-plain-text", data: Data("detail body".utf8))],
+                representations: [
+                    ClipboardRepresentation(type: "public.utf8-plain-text", data: Data("detail body".utf8))
+                ],
                 preview: "detail body",
                 sourceApp: ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Editor")
             )
@@ -90,7 +92,9 @@ struct ClipboardPanelStateRegressionTests {
                 ClipboardItem(
                     contentHash: "overlap-\(index)",
                     kind: .plainText,
-                    representations: [ClipboardRepresentation(type: "public.utf8-plain-text", data: Data("row \(index)".utf8))],
+                    representations: [
+                        ClipboardRepresentation(type: "public.utf8-plain-text", data: Data("row \(index)".utf8))
+                    ],
                     preview: "row \(index)",
                     sourceApp: ClipboardSourceApp(bundleIdentifier: nil, name: nil)
                 )
@@ -122,7 +126,9 @@ struct ClipboardPanelStateRegressionTests {
                 ClipboardItem(
                     contentHash: "off-page-\(index)",
                     kind: .plainText,
-                    representations: [ClipboardRepresentation(type: "public.utf8-plain-text", data: Data("row \(index)".utf8))],
+                    representations: [
+                        ClipboardRepresentation(type: "public.utf8-plain-text", data: Data("row \(index)".utf8))
+                    ],
                     preview: "row \(index)",
                     sourceApp: ClipboardSourceApp(bundleIdentifier: nil, name: nil)
                 )
@@ -187,14 +193,17 @@ struct ClipboardPanelStateRegressionTests {
                 ClipboardItem(
                     contentHash: "feed-page-\(index)",
                     kind: .plainText,
-                    representations: [ClipboardRepresentation(type: "public.utf8-plain-text", data: Data("feed row \(index)".utf8))],
+                    representations: [
+                        ClipboardRepresentation(type: "public.utf8-plain-text", data: Data("feed row \(index)".utf8))
+                    ],
                     preview: "feed row \(index)",
                     sourceApp: ClipboardSourceApp(bundleIdentifier: nil, name: nil)
                 )
             }
             _ = try await store.captureBatch(rows)
             await model.loadItems()
-            let favoriteID = try #require(rows.first(where: { item in !model.items.contains(where: { $0.id == item.id }) })?.id)
+            let favoriteID = try #require(
+                rows.first(where: { item in !model.items.contains(where: { $0.id == item.id }) })?.id)
 
             let paging = Task { await model.loadMore() }
             try await store.favorite(favoriteID)
@@ -272,7 +281,10 @@ struct ClipboardPanelStateRegressionTests {
             ClipboardItem(
                 contentHash: "cache-\(index)",
                 kind: .other,
-                representations: [ClipboardRepresentation(type: "application/octet-stream", data: Data(repeating: UInt8(index), count: 4 * 1_024 * 1_024))],
+                representations: [
+                    ClipboardRepresentation(
+                        type: "application/octet-stream", data: Data(repeating: UInt8(index), count: 4 * 1_024 * 1_024))
+                ],
                 preview: "cache row \(index)",
                 sourceApp: ClipboardSourceApp(bundleIdentifier: nil, name: nil)
             )
@@ -280,7 +292,10 @@ struct ClipboardPanelStateRegressionTests {
         let huge = ClipboardItem(
             contentHash: "cache-huge",
             kind: .other,
-            representations: [ClipboardRepresentation(type: "application/octet-stream", data: Data(repeating: 99, count: 17 * 1_024 * 1_024))],
+            representations: [
+                ClipboardRepresentation(
+                    type: "application/octet-stream", data: Data(repeating: 99, count: 17 * 1_024 * 1_024))
+            ],
             preview: "huge selected row",
             sourceApp: ClipboardSourceApp(bundleIdentifier: nil, name: nil)
         )
@@ -298,7 +313,10 @@ struct ClipboardPanelStateRegressionTests {
             var performed: [String] = []
             model.registry.register(.init(id: "alpha", title: "Alpha Action") { _ in performed.append("alpha") })
             model.registry.register(.init(id: "beta", title: "Beta Action") { _ in performed.append("beta") })
-            model.registry.register(.init(id: "disabled", title: "Disabled Action", isEnabled: { _ in false }) { _ in performed.append("disabled") })
+            model.registry.register(
+                .init(id: "disabled", title: "Disabled Action", isEnabled: { _ in false }) { _ in
+                    performed.append("disabled")
+                })
             model.commandQuery = "action"
             model.isCommandPaletteVisible = true
 

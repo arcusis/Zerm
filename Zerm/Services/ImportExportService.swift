@@ -1,9 +1,9 @@
-import Foundation
 import AppKit
-import UniformTypeIdentifiers
+import Foundation
 import KeyboardShortcuts
 import LaunchAtLogin
 import SwiftData
+import UniformTypeIdentifiers
 
 struct GeneralSettings: Codable {
     let toggleMiniRecorderShortcut: KeyboardShortcuts.Shortcut?
@@ -53,7 +53,6 @@ class ImportExportService {
     private let dictionaryItemsKey = "CustomVocabularyItems"
     private let wordReplacementsKey = "wordReplacements"
 
-
     private let keyIsMenuBarOnly = "IsMenuBarOnly"
     private let keyRecorderType = "RecorderType"
     private let keyIsAudioCleanupEnabled = "IsAudioCleanupEnabled"
@@ -74,7 +73,11 @@ class ImportExportService {
     }
 
     @MainActor
-    func exportSettings(enhancementService: AIEnhancementService, whisperPrompt: WhisperPrompt, hotkeyManager: HotkeyManager, menuBarManager: MenuBarManager, mediaController: MediaController, playbackController: PlaybackController, soundManager: SoundManager, recorderUIManager: RecorderUIManager, modelContext: ModelContext) {
+    func exportSettings(
+        enhancementService: AIEnhancementService, whisperPrompt: WhisperPrompt, hotkeyManager: HotkeyManager,
+        menuBarManager: MenuBarManager, mediaController: MediaController, playbackController: PlaybackController,
+        soundManager: SoundManager, recorderUIManager: RecorderUIManager, modelContext: ModelContext
+    ) {
         let powerModeManager = PowerModeManager.shared
         let emojiManager = EmojiManager.shared
 
@@ -96,7 +99,8 @@ class ImportExportService {
         var exportedWordReplacements: [String: String]? = nil
         let replacementsDescriptor = FetchDescriptor<WordReplacement>()
         if let replacements = try? modelContext.fetch(replacementsDescriptor), !replacements.isEmpty {
-            exportedWordReplacements = Dictionary(replacements.map { ($0.originalText, $0.replacementText) }, uniquingKeysWith: { _, last in last })
+            exportedWordReplacements = Dictionary(
+                replacements.map { ($0.originalText, $0.replacementText) }, uniquingKeysWith: { _, last in last })
         }
 
         let generalSettingsToExport = GeneralSettings(
@@ -153,34 +157,55 @@ class ImportExportService {
                     if let url = savePanel.url {
                         do {
                             try jsonData.write(to: url)
-                            self.showAlert(title: String(localized: "Export Successful"), message: String(localized: "Your settings have been successfully exported to \(url.lastPathComponent)."))
+                            self.showAlert(
+                                title: String(localized: "Export Successful"),
+                                message: String(
+                                    localized:
+                                        "Your settings have been successfully exported to \(url.lastPathComponent)."))
                         } catch {
-                            self.showAlert(title: String(localized: "Export Error"), message: String(localized: "Could not save settings to file: \(error.localizedDescription)"))
+                            self.showAlert(
+                                title: String(localized: "Export Error"),
+                                message: String(
+                                    localized: "Could not save settings to file: \(error.localizedDescription)"))
                         }
                     }
                 } else {
-                    self.showAlert(title: String(localized: "Export Canceled"), message: String(localized: "The settings export operation was canceled."))
+                    self.showAlert(
+                        title: String(localized: "Export Canceled"),
+                        message: String(localized: "The settings export operation was canceled."))
                 }
             }
         } catch {
-            self.showAlert(title: String(localized: "Export Error"), message: String(localized: "Could not encode settings to JSON: \(error.localizedDescription)"))
+            self.showAlert(
+                title: String(localized: "Export Error"),
+                message: String(localized: "Could not encode settings to JSON: \(error.localizedDescription)"))
         }
     }
 
     @MainActor
-    func importSettings(enhancementService: AIEnhancementService, whisperPrompt: WhisperPrompt, hotkeyManager: HotkeyManager, menuBarManager: MenuBarManager, mediaController: MediaController, playbackController: PlaybackController, soundManager: SoundManager, recorderUIManager: RecorderUIManager, modelContext: ModelContext, transcriptionModelManager: TranscriptionModelManager) {
+    func importSettings(
+        enhancementService: AIEnhancementService, whisperPrompt: WhisperPrompt, hotkeyManager: HotkeyManager,
+        menuBarManager: MenuBarManager, mediaController: MediaController, playbackController: PlaybackController,
+        soundManager: SoundManager, recorderUIManager: RecorderUIManager, modelContext: ModelContext,
+        transcriptionModelManager: TranscriptionModelManager
+    ) {
         let openPanel = NSOpenPanel()
         openPanel.allowedContentTypes = [UTType.json]
         openPanel.canChooseFiles = true
         openPanel.canChooseDirectories = false
         openPanel.allowsMultipleSelection = false
         openPanel.title = String(localized: "Import Zerm Settings")
-        openPanel.message = String(localized: "Choose a settings file to import. This will overwrite ALL settings (prompts, power modes, dictionary, general app settings).")
+        openPanel.message = String(
+            localized:
+                "Choose a settings file to import. This will overwrite ALL settings (prompts, power modes, dictionary, general app settings)."
+        )
 
         DispatchQueue.main.async {
             if openPanel.runModal() == .OK {
                 guard let url = openPanel.url else {
-                    self.showAlert(title: String(localized: "Import Error"), message: String(localized: "Could not get the file URL from the open panel."))
+                    self.showAlert(
+                        title: String(localized: "Import Error"),
+                        message: String(localized: "Could not get the file URL from the open panel."))
                     return
                 }
 
@@ -188,16 +213,24 @@ class ImportExportService {
                     let jsonData = try Data(contentsOf: url)
                     let decoder = JSONDecoder()
                     let importedSettings = try decoder.decode(ZermExportedSettings.self, from: jsonData)
-                    
+
                     if importedSettings.version != self.currentSettingsVersion {
-                        self.showAlert(title: String(localized: "Version Mismatch"), message: String(localized: "The imported settings file (version \(importedSettings.version)) is from a different version than your application (version \(self.currentSettingsVersion)). Proceeding with import, but be aware of potential incompatibilities."))
+                        self.showAlert(
+                            title: String(localized: "Version Mismatch"),
+                            message: String(
+                                localized:
+                                    "The imported settings file (version \(importedSettings.version)) is from a different version than your application (version \(self.currentSettingsVersion)). Proceeding with import, but be aware of potential incompatibilities."
+                            ))
                     }
 
                     // A settings file is untrusted input that overwrites prompts, power modes,
                     // custom model endpoints, and the dictionary. Require explicit confirmation.
                     let confirm = NSAlert()
                     confirm.messageText = String(localized: "Import these settings?")
-                    confirm.informativeText = String(localized: "This replaces your prompts, power modes, custom models, and dictionary with the contents of \"\(url.lastPathComponent)\". Only import files you trust.")
+                    confirm.informativeText = String(
+                        localized:
+                            "This replaces your prompts, power modes, custom models, and dictionary with the contents of \"\(url.lastPathComponent)\". Only import files you trust."
+                    )
                     confirm.alertStyle = .warning
                     confirm.addButton(withTitle: String(localized: "Import"))
                     confirm.addButton(withTitle: String(localized: "Cancel"))
@@ -207,7 +240,7 @@ class ImportExportService {
 
                     let predefinedPrompts = enhancementService.customPrompts.filter { $0.isPredefined }
                     enhancementService.customPrompts = predefinedPrompts + importedSettings.customPrompts
-                    
+
                     let powerModeManager = PowerModeManager.shared
                     powerModeManager.configurations = importedSettings.powerModeConfigs
                     powerModeManager.saveConfigurations()
@@ -216,8 +249,8 @@ class ImportExportService {
                     if let modelsToImport = importedSettings.customCloudModels {
                         let customModelManager = CustomCloudModelManager.shared
                         customModelManager.customModels = modelsToImport
-                        customModelManager.saveCustomModels() // Ensure they are persisted
-                        transcriptionModelManager.refreshAllAvailableModels() // Refresh the UI
+                        customModelManager.saveCustomModels()  // Ensure they are persisted
+                        transcriptionModelManager.refreshAllAvailableModels()  // Refresh the UI
                         print("Successfully imported \(modelsToImport.count) custom models.")
                     } else {
                         print("No custom models found in the imported file.")
@@ -264,7 +297,8 @@ class ImportExportService {
                         }
 
                         for (original, replacement) in replacementsToImport {
-                            let importTokens = original
+                            let importTokens =
+                                original
                                 .split(separator: ",")
                                 .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
                                 .filter { !$0.isEmpty }
@@ -273,7 +307,8 @@ class ImportExportService {
                             let hasConflict = importTokens.contains { existingKeysSet.contains($0) }
 
                             if !hasConflict {
-                                let newReplacement = WordReplacement(originalText: original, replacementText: replacement)
+                                let newReplacement = WordReplacement(
+                                    originalText: original, replacementText: replacement)
                                 modelContext.insert(newReplacement)
                                 // Add these tokens to the set to prevent duplicates within the import
                                 existingKeysSet.formUnion(importTokens)
@@ -282,7 +317,8 @@ class ImportExportService {
                         try? modelContext.save()
                         print("Successfully imported word replacements to SwiftData.")
                     } else {
-                        print("No word replacements found in the imported file. Existing replacements remain unchanged.")
+                        print(
+                            "No word replacements found in the imported file. Existing replacements remain unchanged.")
                     }
 
                     if let general = importedSettings.generalSettings {
@@ -296,11 +332,13 @@ class ImportExportService {
                             KeyboardShortcuts.setShortcut(retryShortcut, for: .retryLastTranscription)
                         }
                         if let hotkeyRaw = general.selectedHotkey1RawValue,
-                           let hotkey = HotkeyManager.HotkeyOption(rawValue: hotkeyRaw) {
+                            let hotkey = HotkeyManager.HotkeyOption(rawValue: hotkeyRaw)
+                        {
                             hotkeyManager.selectedHotkey1 = hotkey
                         }
                         if let hotkeyRaw2 = general.selectedHotkey2RawValue,
-                           let hotkey2 = HotkeyManager.HotkeyOption(rawValue: hotkeyRaw2) {
+                            let hotkey2 = HotkeyManager.HotkeyOption(rawValue: hotkeyRaw2)
+                        {
                             hotkeyManager.selectedHotkey2 = hotkey2
                         }
                         if let launch = general.launchAtLoginEnabled {
@@ -314,10 +352,12 @@ class ImportExportService {
                         }
 
                         if let transcriptionCleanup = general.isTranscriptionCleanupEnabled {
-                            UserDefaults.standard.set(transcriptionCleanup, forKey: self.keyIsTranscriptionCleanupEnabled)
+                            UserDefaults.standard.set(
+                                transcriptionCleanup, forKey: self.keyIsTranscriptionCleanupEnabled)
                         }
                         if let transcriptionMinutes = general.transcriptionRetentionMinutes {
-                            UserDefaults.standard.set(transcriptionMinutes, forKey: self.keyTranscriptionRetentionMinutes)
+                            UserDefaults.standard.set(
+                                transcriptionMinutes, forKey: self.keyTranscriptionRetentionMinutes)
                         }
                         if let audioCleanup = general.isAudioCleanupEnabled {
                             UserDefaults.standard.set(audioCleanup, forKey: self.keyIsAudioCleanupEnabled)
@@ -361,13 +401,24 @@ class ImportExportService {
                         }
                     }
 
-                    self.showRestartAlert(message: String(localized: "Settings imported successfully from \(url.lastPathComponent). All settings (including general app settings) have been applied."))
+                    self.showRestartAlert(
+                        message: String(
+                            localized:
+                                "Settings imported successfully from \(url.lastPathComponent). All settings (including general app settings) have been applied."
+                        ))
 
                 } catch {
-                    self.showAlert(title: String(localized: "Import Error"), message: String(localized: "Error importing settings: \(error.localizedDescription). The file might be corrupted or not in the correct format."))
+                    self.showAlert(
+                        title: String(localized: "Import Error"),
+                        message: String(
+                            localized:
+                                "Error importing settings: \(error.localizedDescription). The file might be corrupted or not in the correct format."
+                        ))
                 }
             } else {
-                self.showAlert(title: String(localized: "Import Canceled"), message: String(localized: "The settings import operation was canceled."))
+                self.showAlert(
+                    title: String(localized: "Import Canceled"),
+                    message: String(localized: "The settings import operation was canceled."))
             }
         }
     }
@@ -387,11 +438,16 @@ class ImportExportService {
         DispatchQueue.main.async {
             let alert = NSAlert()
             alert.messageText = String(localized: "Import Successful")
-            alert.informativeText = message + "\n\n" + String(localized: "IMPORTANT: If you were using AI enhancement features, please make sure to reconfigure your API keys in the Enhancement section.\n\nIt is recommended to restart Zerm for all changes to take full effect.")
+            alert.informativeText =
+                message + "\n\n"
+                + String(
+                    localized:
+                        "IMPORTANT: If you were using AI enhancement features, please make sure to reconfigure your API keys in the Enhancement section.\n\nIt is recommended to restart Zerm for all changes to take full effect."
+                )
             alert.alertStyle = .informational
             alert.addButton(withTitle: String(localized: "OK"))
             alert.addButton(withTitle: String(localized: "Configure API Keys"))
-            
+
             let response = alert.runModal()
             if response == .alertSecondButtonReturn {
                 NotificationCenter.default.post(

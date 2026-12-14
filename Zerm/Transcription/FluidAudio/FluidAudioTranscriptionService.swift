@@ -1,7 +1,7 @@
-import Foundation
-import CoreML
 import AVFoundation
+import CoreML
 import FluidAudio
+import Foundation
 import os.log
 
 class FluidAudioTranscriptionService: TranscriptionService {
@@ -74,7 +74,8 @@ class FluidAudioTranscriptionService: TranscriptionService {
             if error is CancellationError { throw error }
             // A pre-2.8.6 V3 cache loads once FluidAudio fetches the file it added. If that fetch
             // failed (offline), say what is needed instead of a generic load failure.
-            if version == .v3, FluidAudioModelManager.cacheState(forModelNamed: "parakeet-tdt-0.6b-v3") == .needsUpdate {
+            if version == .v3, FluidAudioModelManager.cacheState(forModelNamed: "parakeet-tdt-0.6b-v3") == .needsUpdate
+            {
                 logger.error("❌ Parakeet update download failed: \(error.localizedDescription, privacy: .public)")
                 throw FluidAudioModelError.updateDownloadRequired
             }
@@ -121,7 +122,8 @@ class FluidAudioTranscriptionService: TranscriptionService {
                     let segments = try await vadManager.segmentSpeechAudio(audioSamples)
                     speechAudio = segments.isEmpty ? audioSamples : segments.flatMap { $0 }
                 } catch {
-                    logger.notice("VAD segmentation failed; using full audio: \(error.localizedDescription, privacy: .public)")
+                    logger.notice(
+                        "VAD segmentation failed; using full audio: \(error.localizedDescription, privacy: .public)")
                     speechAudio = audioSamples
                 }
             }
@@ -143,7 +145,9 @@ class FluidAudioTranscriptionService: TranscriptionService {
             // out, surfacing as "Unable to compute asynchronous prediction using ML Program".
             // The manager still reports as loaded, so a plain retry reuses the broken handles —
             // reload the models from disk and re-create the manager once, then retry. (VoiceInk #614)
-            logger.notice("ASR prediction failed; reloading models and retrying once: \(error.localizedDescription, privacy: .public)")
+            logger.notice(
+                "ASR prediction failed; reloading models and retrying once: \(error.localizedDescription, privacy: .public)"
+            )
             try await reloadModels(for: targetVersion)
             guard let reloadedManager = self.asrManager else { throw error }
             var retryDecoderState = TdtDecoderState.make(decoderLayers: await reloadedManager.decoderLayerCount)
@@ -170,7 +174,8 @@ class FluidAudioTranscriptionService: TranscriptionService {
         do {
             vadManager = try await VadManager(config: VadConfig(defaultThreshold: 0.7))
         } catch {
-            logger.notice("VAD init failed; falling back to full audio: \(error.localizedDescription, privacy: .public)")
+            logger.notice(
+                "VAD init failed; falling back to full audio: \(error.localizedDescription, privacy: .public)")
         }
         return vadManager
     }

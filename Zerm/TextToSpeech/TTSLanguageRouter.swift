@@ -22,8 +22,11 @@ enum TTSLanguageRouter {
 
         var errorDescription: String? {
             switch self {
-            case let .unsupportedLanguage(providerName, languageName):
-                let format = String(localized: "%1$@ speaks English only. Install a %2$@ voice in System Settings › Accessibility › Spoken Content, or choose another provider in Read Aloud settings.")
+            case .unsupportedLanguage(let providerName, let languageName):
+                let format = String(
+                    localized:
+                        "%1$@ speaks English only. Install a %2$@ voice in System Settings › Accessibility › Spoken Content, or choose another provider in Read Aloud settings."
+                )
                 return String.localizedStringWithFormat(format, providerName, languageName)
             }
         }
@@ -58,7 +61,8 @@ enum TTSLanguageRouter {
         let voiceLanguage = languageCode(voice.language)
 
         if provider.kind == .blue, language == "he" || language == "en",
-           !(blueIsInstalled ?? BlueModelManager.shared.isInstalled) {
+            !(blueIsInstalled ?? BlueModelManager.shared.isInstalled)
+        {
             let apple = AppleSystemTTSProvider()
             let candidates = appleVoices ?? apple.voices
             if let appleVoice = bestVoice(for: language, in: candidates) {
@@ -90,7 +94,9 @@ enum TTSLanguageRouter {
                     rerouteNotice: String.localizedStringWithFormat(format, appleVoice.displayName)
                 )
             }
-            throw RoutingError.unsupportedLanguage(providerName: provider.displayName, languageName: Locale.current.localizedString(forLanguageCode: language) ?? language)
+            throw RoutingError.unsupportedLanguage(
+                providerName: provider.displayName,
+                languageName: Locale.current.localizedString(forLanguageCode: language) ?? language)
         }
 
         // Blue has separate model paths for Hebrew and English and selects them at synthesis.
@@ -131,7 +137,8 @@ enum TTSLanguageRouter {
         let region = Locale.current.region?.identifier
         let quality: (TTSVoice) -> Int = { voice in
             guard voice.provider == .appleSystem,
-                  let system = AVSpeechSynthesisVoice(identifier: voice.id) else { return voice.isPremium ? 1 : 0 }
+                let system = AVSpeechSynthesisVoice(identifier: voice.id)
+            else { return voice.isPremium ? 1 : 0 }
             return system.quality.rawValue
         }
         return matches.max { lhs, rhs in

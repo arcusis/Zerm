@@ -1,5 +1,5 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 struct InlineHistoryView: View {
     @Environment(\.modelContext) private var modelContext
@@ -22,7 +22,8 @@ struct InlineHistoryView: View {
     private let exportService = ZermCSVExportService()
     private let pageSize = 20
 
-    @Query(Self.createLatestTranscriptionIndicatorDescriptor()) private var latestTranscriptionIndicator: [Transcription]
+    @Query(Self.createLatestTranscriptionIndicatorDescriptor()) private var latestTranscriptionIndicator:
+        [Transcription]
 
     private static func createLatestTranscriptionIndicatorDescriptor() -> FetchDescriptor<Transcription> {
         var descriptor = FetchDescriptor<Transcription>(
@@ -42,10 +43,10 @@ struct InlineHistoryView: View {
             sortBy: [SortDescriptor(\Transcription.timestamp, order: isDescending ? .reverse : .forward)]
         )
         descriptor.predicate = #Predicate<Transcription> { transcription in
-            (query.isEmpty || transcription.text.localizedStandardContains(query) ||
-                (transcription.enhancedText?.localizedStandardContains(query) ?? false)) &&
-            (!requiresAudio || transcription.audioFileURL != nil) &&
-            (!hasCursor || (isDescending ? transcription.timestamp < cursor : transcription.timestamp > cursor))
+            (query.isEmpty || transcription.text.localizedStandardContains(query)
+                || (transcription.enhancedText?.localizedStandardContains(query) ?? false))
+                && (!requiresAudio || transcription.audioFileURL != nil)
+                && (!hasCursor || (isDescending ? transcription.timestamp < cursor : transcription.timestamp > cursor))
         }
         descriptor.fetchLimit = pageSize
         return descriptor
@@ -275,9 +276,11 @@ struct InlineHistoryView: View {
             Text(hasActiveHistoryFilters ? "No results found" : "No transcriptions yet")
                 .font(.system(size: 16, weight: .medium))
                 .foregroundColor(.secondary)
-            Text(hasActiveHistoryFilters ? "Try a different search term" : "Your transcription history will appear here")
-                .font(.system(size: 13))
-                .foregroundColor(.secondary.opacity(0.8))
+            Text(
+                hasActiveHistoryFilters ? "Try a different search term" : "Your transcription history will appear here"
+            )
+            .font(.system(size: 13))
+            .foregroundColor(.secondary.opacity(0.8))
             if hasActiveHistoryFilters {
                 Button("Clear Filters") {
                     searchText = ""
@@ -553,8 +556,9 @@ private struct HistoryCardRow: View {
 
     private var hasAudioFile: Bool {
         if let urlString = transcription.audioFileURL,
-           let url = URL(string: urlString),
-           FileManager.default.fileExists(atPath: url.path) {
+            let url = URL(string: urlString),
+            FileManager.default.fileExists(atPath: url.path)
+        {
             return true
         }
         return false
@@ -563,10 +567,13 @@ private struct HistoryCardRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                Toggle("Select transcription", isOn: Binding(
-                    get: { isChecked },
-                    set: { _ in onToggleCheck() }
-                ))
+                Toggle(
+                    "Select transcription",
+                    isOn: Binding(
+                        get: { isChecked },
+                        set: { _ in onToggleCheck() }
+                    )
+                )
                 .toggleStyle(CircularCheckboxStyle())
                 .labelsHidden()
 
@@ -660,10 +667,11 @@ private struct HistoryCardRow: View {
                 .controlSize(.small)
 
             if hasAudioFile, let urlString = transcription.audioFileURL,
-               let url = URL(string: urlString) {
+                let url = URL(string: urlString)
+            {
                 Divider()
                 AudioPlayerView(url: url, transcription: transcription, onInfoTap: onShowInfo)
-                .padding(.vertical, 4)
+                    .padding(.vertical, 4)
             } else {
                 HStack {
                     Spacer()

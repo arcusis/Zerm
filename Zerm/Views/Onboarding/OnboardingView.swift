@@ -27,7 +27,9 @@ struct OnboardingView: View {
                             VStack(alignment: .leading, spacing: 24) {
                                 task("mic", "Dictation", "Speak to insert text at the cursor in your current app.")
                                 task("speaker.wave.2", "Read Aloud", "Select a passage and hear it read back to you.")
-                                task("waveform", "Transcribe File", "Turn a recording into a transcript with speaker labels.")
+                                task(
+                                    "waveform", "Transcribe File",
+                                    "Turn a recording into a transcript with speaker labels.")
                             }
                             .frame(maxWidth: 470, alignment: .leading)
 
@@ -39,7 +41,9 @@ struct OnboardingView: View {
                                         .font(.headline)
                                         .frame(minWidth: 196, minHeight: 44)
                                 }
-                                .buttonStyle(ZermCapsuleButtonStyle(fill: ZermBrand.lime, foreground: ZermBrand.tileDark))
+                                .buttonStyle(
+                                    ZermCapsuleButtonStyle(fill: ZermBrand.lime, foreground: ZermBrand.tileDark)
+                                )
                                 .keyboardShortcut(.defaultAction)
                                 SkipButton(text: "Skip Tour") {
                                     hasCompletedOnboarding = true
@@ -108,5 +112,4 @@ struct OnboardingBackgroundView: View {
 // MARK: - Preview
 #Preview {
     OnboardingView(hasCompletedOnboarding: .constant(false))
-} 
-
+}

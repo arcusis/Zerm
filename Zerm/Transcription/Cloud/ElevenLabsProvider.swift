@@ -16,7 +16,7 @@ struct ElevenLabsProvider: CloudProvider {
         "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl",
         "no", "or", "pa", "pl", "ps", "pt", "ro", "ru", "sd", "sk",
         "sl", "sn", "so", "sr", "sv", "sw", "ta", "tg", "te", "th",
-        "tr", "uk", "ur", "uz", "vi", "wo", "xh", "yo", "yue", "zh", "zu"
+        "tr", "uk", "ur", "uz", "vi", "wo", "xh", "yo", "yue", "zh", "zu",
     ]
     let includesAutoDetect: Bool = true
     let documentationURL = URL(string: "https://elevenlabs.io/docs/overview/capabilities/speech-to-text")!
@@ -24,21 +24,23 @@ struct ElevenLabsProvider: CloudProvider {
 
     private static let endpoint = URL(string: "https://api.elevenlabs.io/v1/speech-to-text")!
 
-    var models: [CloudModel] {[
-        CloudModel(
-            name: "scribe_v3",
-            displayName: "Scribe V3 (ElevenLabs)",
-            description: String(localized: "Scribe V3 supports recorded audio and live dictation"),
-            provider: .elevenLabs,
-            speed: 0,
-            accuracy: 0,
-            isMultilingual: true,
-            supportsStreaming: true,
-            supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .elevenLabs),
-            capabilities: [.vocabulary, .languageHint, .diarization],
-            isRecommended: true
-        )
-    ]}
+    var models: [CloudModel] {
+        [
+            CloudModel(
+                name: "scribe_v3",
+                displayName: "Scribe V3 (ElevenLabs)",
+                description: String(localized: "Scribe V3 supports recorded audio and live dictation"),
+                provider: .elevenLabs,
+                speed: 0,
+                accuracy: 0,
+                isMultilingual: true,
+                supportsStreaming: true,
+                supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .elevenLabs),
+                capabilities: [.vocabulary, .languageHint, .diarization],
+                isRecommended: true
+            )
+        ]
+    }
 
     func transcribe(_ request: CloudTranscriptionRequest) async throws -> String {
         let (data, _) = try await CloudHTTP.send(Self.makeURLRequest(request), timeout: request.timeout)
@@ -55,7 +57,9 @@ struct ElevenLabsProvider: CloudProvider {
         if let language = request.language {
             form.addField("language_code", language)
         }
-        for keyterm in CloudVocabulary.terms(request.vocabulary, limit: 100, maxCharacters: 49, maxWords: 5, disallowed: Set("<>{}[]\\")) {
+        for keyterm in CloudVocabulary.terms(
+            request.vocabulary, limit: 100, maxCharacters: 49, maxWords: 5, disallowed: Set("<>{}[]\\"))
+        {
             form.addField("keyterms", keyterm)
         }
         form.addFile("file", fileName: request.fileName, mimeType: request.audioMimeType, data: request.audioData)

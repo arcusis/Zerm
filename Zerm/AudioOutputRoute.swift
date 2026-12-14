@@ -37,7 +37,8 @@ enum AudioOutputRoute: Equatable {
     /// transcripts, while a false "speakers" verdict only mutes when it need not.
     static func classify(_ evidence: Evidence) -> AudioOutputRoute {
         if evidence.transportType == kAudioDeviceTransportTypeBuiltIn,
-           evidence.builtInDataSource == headphoneJackDataSource {
+            evidence.builtInDataSource == headphoneJackDataSource
+        {
             // macOS exposes both wired headphones and analogue powered speakers through this
             // one data source and provides no public physical-device distinction. Stay
             // fail-closed until the user explicitly confirms headphones for this device.
@@ -67,8 +68,8 @@ enum AudioOutputRoute: Equatable {
         case kAudioDeviceTransportTypeBuiltIn:
             return .speakers
         case kAudioDeviceTransportTypeBluetooth,
-             kAudioDeviceTransportTypeBluetoothLE,
-             kAudioDeviceTransportTypeUSB:
+            kAudioDeviceTransportTypeBluetoothLE,
+            kAudioDeviceTransportTypeUSB:
             // A related input endpoint is conservative evidence of a headset even when macOS
             // exposes its microphone and output as separate AudioDevice objects. Output-only
             // Bluetooth speakers and USB DACs stay unsafe.
@@ -81,15 +82,16 @@ enum AudioOutputRoute: Equatable {
     /// Classifies the given output device by querying CoreAudio.
     static func current(for deviceID: AudioDeviceID) -> AudioOutputRoute {
         guard let transport = transportType(of: deviceID) else { return .speakers }
-        return classify(.init(
-            transportType: transport,
-            builtInDataSource: transport == kAudioDeviceTransportTypeBuiltIn
-                ? outputDataSource(of: deviceID)
-                : nil,
-            outputTerminalTypes: outputTerminalTypes(of: deviceID),
-            hasRelatedInputDevice: hasInputStreams(deviceID)
-                || relatedDevices(of: deviceID).contains(where: hasInputStreams)
-        ))
+        return classify(
+            .init(
+                transportType: transport,
+                builtInDataSource: transport == kAudioDeviceTransportTypeBuiltIn
+                    ? outputDataSource(of: deviceID)
+                    : nil,
+                outputTerminalTypes: outputTerminalTypes(of: deviceID),
+                hasRelatedInputDevice: hasInputStreams(deviceID)
+                    || relatedDevices(of: deviceID).contains(where: hasInputStreams)
+            ))
     }
 
     static func currentConsideringUserConfirmation(for deviceID: AudioDeviceID) -> AudioOutputRoute {
@@ -166,9 +168,10 @@ enum AudioOutputRoute: Equatable {
     }
 
     private static func outputTerminalTypes(of deviceID: AudioDeviceID) -> Set<UInt32> {
-        Set(streams(of: deviceID, scope: kAudioDevicePropertyScopeOutput).compactMap { streamID in
-            AudioObjectProperty.uint32(streamID, selector: kAudioStreamPropertyTerminalType)
-        })
+        Set(
+            streams(of: deviceID, scope: kAudioDevicePropertyScopeOutput).compactMap { streamID in
+                AudioObjectProperty.uint32(streamID, selector: kAudioStreamPropertyTerminalType)
+            })
     }
 
     private static func streams(
@@ -200,7 +203,8 @@ enum AudioOutputRoute: Equatable {
 
         var byteCount: UInt32 = 0
         guard AudioObjectGetPropertyDataSize(objectID, &address, 0, nil, &byteCount) == noErr,
-              byteCount >= UInt32(MemoryLayout<AudioObjectID>.size) else { return [] }
+            byteCount >= UInt32(MemoryLayout<AudioObjectID>.size)
+        else { return [] }
 
         var values = [AudioObjectID](
             repeating: 0,

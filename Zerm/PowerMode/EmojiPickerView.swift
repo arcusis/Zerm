@@ -74,7 +74,9 @@ struct EmojiPickerView: View {
                             attemptAddCustomEmoji()
                         }
                         .buttonStyle(.borderedProminent)
-                        .disabled(newEmojiText.isEmpty || !newEmojiText.isValidEmoji || emojiManager.allEmojis.contains(newEmojiText))
+                        .disabled(
+                            newEmojiText.isEmpty || !newEmojiText.isValidEmoji
+                                || emojiManager.allEmojis.contains(newEmojiText))
 
                         Button("Cancel") {
                             isAddingCustomEmoji = false
@@ -86,7 +88,10 @@ struct EmojiPickerView: View {
                     if !inputFeedbackMessage.isEmpty {
                         Text(verbatim: inputFeedbackMessage)
                             .font(.caption)
-                            .foregroundColor(inputFeedbackMessage == String(localized: "Emoji already exists!") || inputFeedbackMessage == String(localized: "Invalid emoji.") ? .red : .secondary)
+                            .foregroundColor(
+                                inputFeedbackMessage == String(localized: "Emoji already exists!")
+                                    || inputFeedbackMessage == String(localized: "Invalid emoji.") ? .red : .secondary
+                            )
                             .transition(.opacity)
                     }
                     Text("Tip: Use ⌃⌘Space for emoji picker or paste an emoji.")
@@ -101,7 +106,7 @@ struct EmojiPickerView: View {
         .padding()
         .frame(minWidth: 260, idealWidth: 300, maxWidth: 320, minHeight: 150, idealHeight: 280, maxHeight: 350)
         .alert("Emoji in Use", isPresented: $showingEmojiInUseAlert, presenting: emojiForAlert) { emojiStr in
-            Button("OK", role: .cancel) { }
+            Button("OK", role: .cancel) {}
         } message: { emojiStr in
             Text("The emoji \"\(emojiStr)\" is currently used by one or more Power Modes and cannot be removed.")
         }
@@ -158,14 +163,15 @@ private struct EmojiButton: View {
         ZStack(alignment: .topTrailing) {
             Button(action: selectAction) {
                 Text(verbatim: emoji)
-                    .font(.largeTitle) 
+                    .font(.largeTitle)
                     .frame(width: 44, height: 44)
-                    .overlay( 
+                    .overlay(
                         Circle()
-                            .strokeBorder(isSelected ? Color.accentColor : Color.gray.opacity(0.3), lineWidth: isSelected ? 2 : 1)
+                            .strokeBorder(
+                                isSelected ? Color.accentColor : Color.gray.opacity(0.3), lineWidth: isSelected ? 2 : 1)
                     )
             }
-            .buttonStyle(.plain) 
+            .buttonStyle(.plain)
 
             if isCustom {
                 Button(action: removeAction) {
@@ -175,7 +181,7 @@ private struct EmojiButton: View {
                         .font(.caption2)
                         .background(Circle().fill(Color.white.opacity(0.8)))
                 }
-                .buttonStyle(.borderless) 
+                .buttonStyle(.borderless)
                 .offset(x: 6, y: -6)
             }
         }
@@ -223,15 +229,13 @@ extension String {
 }
 
 #if DEBUG
-struct EmojiPickerView_Previews: PreviewProvider {
-    static var previews: some View {
-        EmojiPickerView(
-            selectedEmoji: .constant("😀"),
-            isPresented: .constant(true)
-        )
-        .environmentObject(EmojiManager.shared)
+    struct EmojiPickerView_Previews: PreviewProvider {
+        static var previews: some View {
+            EmojiPickerView(
+                selectedEmoji: .constant("😀"),
+                isPresented: .constant(true)
+            )
+            .environmentObject(EmojiManager.shared)
+        }
     }
-}
 #endif
-
- 

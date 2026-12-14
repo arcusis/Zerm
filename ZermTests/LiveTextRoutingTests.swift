@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import Testing
+
 @testable import Zerm
 
 /// Live text follows the model a dictation actually uses, which a Power Mode can override (#351).
@@ -22,7 +23,8 @@ struct LiveTextRoutingTests {
         let streaming = try cloudModel("nova-3")
         let mode = PowerModeConfig(name: "Chat", emoji: "💬", selectedTranscriptionModelName: streaming.name)
 
-        let model = DictationSessionConfiguration.sessionModel(powerMode: mode, globalModel: global, usableModels: [streaming])
+        let model = DictationSessionConfiguration.sessionModel(
+            powerMode: mode, globalModel: global, usableModels: [streaming])
         #expect(model?.name == streaming.name)
     }
 
@@ -30,7 +32,8 @@ struct LiveTextRoutingTests {
         let streaming = try cloudModel("nova-3")
         let mode = PowerModeConfig(name: "Chat", emoji: "💬", selectedTranscriptionModelName: streaming.name)
 
-        let model = DictationSessionConfiguration.sessionModel(powerMode: mode, globalModel: nil, usableModels: [streaming])
+        let model = DictationSessionConfiguration.sessionModel(
+            powerMode: mode, globalModel: nil, usableModels: [streaming])
         #expect(model?.name == streaming.name)
     }
 
@@ -38,7 +41,8 @@ struct LiveTextRoutingTests {
         let global = try cloudModel("gpt-transcribe")
         let mode = PowerModeConfig(name: "Chat", emoji: "💬", selectedTranscriptionModelName: "nova-3")
 
-        let model = DictationSessionConfiguration.sessionModel(powerMode: mode, globalModel: global, usableModels: [global])
+        let model = DictationSessionConfiguration.sessionModel(
+            powerMode: mode, globalModel: global, usableModels: [global])
         #expect(model?.name == global.name)
     }
 
@@ -46,8 +50,10 @@ struct LiveTextRoutingTests {
         let global = try cloudModel("gpt-transcribe")
         let mode = PowerModeConfig(name: "Chat", emoji: "💬", selectedTranscriptionModelName: "nova-3")
 
-        #expect(DictationSessionConfiguration.sessionModel(powerMode: mode, globalModel: global, usableModels: []) == nil)
-        #expect(DictationSessionConfiguration.sessionModel(powerMode: nil, globalModel: nil, usableModels: [global]) == nil)
+        #expect(
+            DictationSessionConfiguration.sessionModel(powerMode: mode, globalModel: global, usableModels: []) == nil)
+        #expect(
+            DictationSessionConfiguration.sessionModel(powerMode: nil, globalModel: nil, usableModels: [global]) == nil)
     }
 
     // MARK: - Settings visibility
@@ -58,7 +64,8 @@ struct LiveTextRoutingTests {
         let streaming = try cloudModel("nova-3")
         let modes = [PowerModeConfig(name: "Chat", emoji: "💬", selectedTranscriptionModelName: streaming.name)]
 
-        let models = ModelSettingsVisibility.modelsInUse(global: batchGlobal, powerModes: modes, availableModels: [batchGlobal, streaming])
+        let models = ModelSettingsVisibility.modelsInUse(
+            global: batchGlobal, powerModes: modes, availableModels: [batchGlobal, streaming])
         #expect(models.map(\.name) == [batchGlobal.name, streaming.name])
         #expect(!ModelSettingsVisibility(model: batchGlobal, defaults: defaults).showsLiveTextPreview)
         #expect(ModelSettingsVisibility(models: models, defaults: defaults).showsLiveTextPreview)
@@ -67,17 +74,22 @@ struct LiveTextRoutingTests {
     @Test func disabledPowerModesDoNotWidenTheSettings() throws {
         let batchGlobal = try cloudModel("gpt-transcribe")
         let streaming = try cloudModel("nova-3")
-        let modes = [PowerModeConfig(name: "Chat", emoji: "💬", selectedTranscriptionModelName: streaming.name, isEnabled: false)]
+        let modes = [
+            PowerModeConfig(name: "Chat", emoji: "💬", selectedTranscriptionModelName: streaming.name, isEnabled: false)
+        ]
 
-        let models = ModelSettingsVisibility.modelsInUse(global: batchGlobal, powerModes: modes, availableModels: [batchGlobal, streaming])
+        let models = ModelSettingsVisibility.modelsInUse(
+            global: batchGlobal, powerModes: modes, availableModels: [batchGlobal, streaming])
         #expect(models.map(\.name) == [batchGlobal.name])
     }
 
     // MARK: - Session routing
 
     private func makeRegistry() throws -> TranscriptionServiceRegistry {
-        let container = try ModelContainer(for: Transcription.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
-        let modelsDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("zerm-live-text-\(UUID().uuidString)")
+        let container = try ModelContainer(
+            for: Transcription.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let modelsDirectory = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "zerm-live-text-\(UUID().uuidString)")
         return TranscriptionServiceRegistry(
             modelProvider: WhisperModelManager(modelsDirectory: modelsDirectory),
             modelsDirectory: modelsDirectory,
@@ -88,8 +100,11 @@ struct LiveTextRoutingTests {
     @Test func streamingModelsGetAStreamingSession() throws {
         let registry = try makeRegistry()
         let defaults = makeDefaults()
-        #expect(registry.createSession(for: try cloudModel("nova-3"), defaults: defaults) is StreamingTranscriptionSession)
-        #expect(registry.createSession(for: try cloudModel("gpt-transcribe"), defaults: defaults) is FileTranscriptionSession)
+        #expect(
+            registry.createSession(for: try cloudModel("nova-3"), defaults: defaults) is StreamingTranscriptionSession)
+        #expect(
+            registry.createSession(for: try cloudModel("gpt-transcribe"), defaults: defaults)
+                is FileTranscriptionSession)
     }
 
     @Test func turningRealTimeOffForAModelGivesItAFileSession() throws {

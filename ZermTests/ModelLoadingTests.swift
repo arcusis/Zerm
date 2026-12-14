@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import Testing
+
 @testable import Zerm
 
 /// Counts context loads; contexts are empty, so nothing touches whisper.cpp.
@@ -23,7 +24,7 @@ private final class CountingContextLoader {
     }
 
     func finishHeldLoads() {
-        heldLoads.forEach { $0.resume() }
+        for load in heldLoads { load.resume() }
         heldLoads = []
     }
 }

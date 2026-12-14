@@ -1,7 +1,7 @@
-import SwiftUI
-import SwiftData
 import AppKit
 import OSLog
+import SwiftData
+import SwiftUI
 
 class MenuBarManager: ObservableObject {
     /// Set when the app creates its single MenuBarManager instance.
@@ -22,7 +22,8 @@ class MenuBarManager: ObservableObject {
         // Injection is used by the explicit Debug UI-test host so a stale preference or
         // launch-argument registration race cannot start the process as an accessory app.
         // Product launches continue to read the user's persisted preference unchanged.
-        self.isMenuBarOnly = initialMenuBarOnly
+        self.isMenuBarOnly =
+            initialMenuBarOnly
             ?? UserDefaults.standard.bool(forKey: "IsMenuBarOnly")
         updateAppActivationPolicy()
         MenuBarManager.shared = self
@@ -57,15 +58,15 @@ class MenuBarManager: ObservableObject {
         self.modelContainer = modelContainer
         self.engine = engine
     }
-    
+
     func toggleMenuBarOnly() {
         isMenuBarOnly.toggle()
     }
-    
+
     func applyActivationPolicy() {
         updateAppActivationPolicy()
     }
-    
+
     func focusMainWindow() {
         _ = NSApplication.shared.setActivationPolicy(.regular)
         logger.notice("focusMainWindow: activation policy set to .regular")
@@ -73,7 +74,7 @@ class MenuBarManager: ObservableObject {
             logger.error("focusMainWindow: showMainWindow returned nil")
         }
     }
-    
+
     private func updateAppActivationPolicy() {
         // Always defer to the next run loop pass — even when already on the main thread.
         // Calling setActivationPolicy or hideMainWindow synchronously while SwiftUI is still
@@ -93,9 +94,11 @@ class MenuBarManager: ObservableObject {
             }
         }
     }
-    
+
     func openMainWindowAndNavigate(to destination: String) {
-        logger.notice("openMainWindowAndNavigate: requested destination=\(destination, privacy: .public), isMenuBarOnly=\(self.isMenuBarOnly, privacy: .public)")
+        logger.notice(
+            "openMainWindowAndNavigate: requested destination=\(destination, privacy: .public), isMenuBarOnly=\(self.isMenuBarOnly, privacy: .public)"
+        )
 
         _ = NSApplication.shared.setActivationPolicy(.regular)
         logger.notice("openMainWindowAndNavigate: activation policy set to .regular")
@@ -106,11 +109,15 @@ class MenuBarManager: ObservableObject {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             guard WindowManager.shared.showMainWindow() != nil else {
-                self.logger.error("openMainWindowAndNavigate: showMainWindow returned nil — cannot navigate to \(destination, privacy: .public)")
+                self.logger.error(
+                    "openMainWindowAndNavigate: showMainWindow returned nil — cannot navigate to \(destination, privacy: .public)"
+                )
                 return
             }
 
-            self.logger.notice("openMainWindowAndNavigate: window shown, posting navigation notification for \(destination, privacy: .public)")
+            self.logger.notice(
+                "openMainWindowAndNavigate: window shown, posting navigation notification for \(destination, privacy: .public)"
+            )
 
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
                 NotificationCenter.default.post(
@@ -118,15 +125,19 @@ class MenuBarManager: ObservableObject {
                     object: nil,
                     userInfo: ["destination": destination]
                 )
-                self?.logger.notice("openMainWindowAndNavigate: navigation notification posted for \(destination, privacy: .public)")
+                self?.logger.notice(
+                    "openMainWindowAndNavigate: navigation notification posted for \(destination, privacy: .public)")
             }
         }
     }
 
     func openHistoryWindow() {
         guard let modelContainer = modelContainer,
-              let engine = engine else {
-            logger.error("openHistoryWindow: dependencies not configured (modelContainer=\(self.modelContainer != nil, privacy: .public), engine=\(self.engine != nil, privacy: .public))")
+            let engine = engine
+        else {
+            logger.error(
+                "openHistoryWindow: dependencies not configured (modelContainer=\(self.modelContainer != nil, privacy: .public), engine=\(self.engine != nil, privacy: .public))"
+            )
             return
         }
         logger.notice("openHistoryWindow: opening history window")

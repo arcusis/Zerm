@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import Zerm
 
 /// Locale resolution and result-stream behavior of Apple Speech transcription, without audio.
@@ -24,14 +25,16 @@ struct NativeAppleTranscriptionTests {
     }
 
     @Test func exactLocaleMatchIgnoresCaseAndNeverFallsBack() {
-        #expect(SpeechLocaleResolver.exactLocaleCode(
-            requestedCode: "es-mx",
-            supportedIdentifiers: ["en-US", "es-MX"]
-        ) == "es-MX")
-        #expect(SpeechLocaleResolver.exactLocaleCode(
-            requestedCode: "es-MX",
-            supportedIdentifiers: ["en-US", "es-ES"]
-        ) == nil)
+        #expect(
+            SpeechLocaleResolver.exactLocaleCode(
+                requestedCode: "es-mx",
+                supportedIdentifiers: ["en-US", "es-MX"]
+            ) == "es-MX")
+        #expect(
+            SpeechLocaleResolver.exactLocaleCode(
+                requestedCode: "es-MX",
+                supportedIdentifiers: ["en-US", "es-ES"]
+            ) == nil)
     }
 
     @Test func overrideLocaleDoesNotFallBackToAnotherLocale() {
@@ -101,8 +104,12 @@ struct NativeAppleTranscriptionTests {
 /// language, and never as another language (#370).
 struct NativeAppleOverrideLanguageTests {
     @Test func aBaseLanguageOverrideGetsALocaleOfThatLanguage() throws {
-        #expect(try NativeAppleTranscriptionService.overrideLocale("he", supportedIdentifiers: ["ar-SA", "en-US", "he-IL"]) == "he-IL")
-        #expect(try NativeAppleTranscriptionService.overrideLocale("ru", supportedIdentifiers: ["en-US", "ru-RU"]) == "ru-RU")
+        #expect(
+            try NativeAppleTranscriptionService.overrideLocale("he", supportedIdentifiers: ["ar-SA", "en-US", "he-IL"])
+                == "he-IL")
+        #expect(
+            try NativeAppleTranscriptionService.overrideLocale("ru", supportedIdentifiers: ["en-US", "ru-RU"])
+                == "ru-RU")
     }
 
     @Test func anUnsupportedLanguageIsRefusedNotReplaced() {
@@ -112,7 +119,8 @@ struct NativeAppleOverrideLanguageTests {
     }
 
     @Test func autoOverrideResolvesInsteadOfFailing() throws {
-        let resolved = try NativeAppleTranscriptionService.overrideLocale(LanguagePreference.autoCode, supportedIdentifiers: ["en-US"])
+        let resolved = try NativeAppleTranscriptionService.overrideLocale(
+            LanguagePreference.autoCode, supportedIdentifiers: ["en-US"])
         #expect(resolved == "en-US")
     }
 }

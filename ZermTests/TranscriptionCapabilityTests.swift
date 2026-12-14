@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import Zerm
 
 struct TranscriptionCapabilityTests {
@@ -16,19 +17,22 @@ struct TranscriptionCapabilityTests {
 
     @Test func catalogContainsVerifiedIdsOnly() {
         let names = Set(CloudProviderRegistry.allProviders.flatMap(\.models).map(\.name))
-        #expect(names == [
-            "gpt-transcribe", "gemini-3.5-transcribe", "scribe_v3", "stt-async-v6",
-            "assemblyai-stt-3-7", "universal-2", "nova-3", "nova-3-medical",
-            "whisper-large-v3-turbo", "whisper-large-v3", "voxtral-mini-transcribe-3-0",
-            "speechmatics-enhanced", "solaria-1", "solaria-3", "grok-stt"
-        ])
+        #expect(
+            names == [
+                "gpt-transcribe", "gemini-3.5-transcribe", "scribe_v3", "stt-async-v6",
+                "assemblyai-stt-3-7", "universal-2", "nova-3", "nova-3-medical",
+                "whisper-large-v3-turbo", "whisper-large-v3", "voxtral-mini-transcribe-3-0",
+                "speechmatics-enhanced", "solaria-1", "solaria-3", "grok-stt",
+            ])
     }
 
     @Test func everyProviderHasOneRecommendedModelAndCapabilities() {
         for provider in CloudProviderRegistry.allProviders {
             #expect(provider.models.filter(\.isRecommended).count == 1, "\(provider.providerKey)")
             for model in provider.models {
-                #expect(model.capabilities.contains(.languageHint) || !model.isMultilingualModel || model.name == "nova-3-medical", "\(model.name)")
+                #expect(
+                    model.capabilities.contains(.languageHint) || !model.isMultilingualModel
+                        || model.name == "nova-3-medical", "\(model.name)")
                 #expect(model.capabilities.contains(.streaming) == model.supportsStreaming, "\(model.name)")
             }
         }
@@ -59,13 +63,20 @@ struct TranscriptionCapabilityTests {
     }
 
     @Test func localModelsDeclareCapabilities() {
-        let whisper = WhisperModel(name: "ggml-large-v3-turbo", displayName: "Turbo", size: "1 GB", supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .whisper), description: "", speed: 1, accuracy: 1, ramUsage: 1)
+        let whisper = WhisperModel(
+            name: "ggml-large-v3-turbo", displayName: "Turbo", size: "1 GB",
+            supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .whisper),
+            description: "", speed: 1, accuracy: 1, ramUsage: 1)
         #expect(whisper.capabilities == [.prompt, .vocabulary, .languageHint])
 
-        let englishWhisper = WhisperModel(name: "ggml-base.en", displayName: "Base", size: "1 GB", supportedLanguages: ["en": "English"], description: "", speed: 1, accuracy: 1, ramUsage: 1)
+        let englishWhisper = WhisperModel(
+            name: "ggml-base.en", displayName: "Base", size: "1 GB", supportedLanguages: ["en": "English"],
+            description: "", speed: 1, accuracy: 1, ramUsage: 1)
         #expect(englishWhisper.capabilities == [.prompt, .vocabulary])
 
-        let parakeet = FluidAudioModel(name: "parakeet", displayName: "Parakeet", description: "", size: "", speed: 1, accuracy: 1, ramUsage: 1, supportsStreaming: true, supportedLanguages: ["auto": "Auto-detect"])
+        let parakeet = FluidAudioModel(
+            name: "parakeet", displayName: "Parakeet", description: "", size: "", speed: 1, accuracy: 1, ramUsage: 1,
+            supportsStreaming: true, supportedLanguages: ["auto": "Auto-detect"])
         #expect(parakeet.capabilities == [.streaming])
     }
 
@@ -87,7 +98,9 @@ struct TranscriptionCapabilityTests {
 
     @Test func outputFormatShownOnlyWhereAPromptIsSent() throws {
         let defaults = makeDefaults()
-        let whisper = WhisperModel(name: "ggml-large-v3-turbo", displayName: "Turbo", size: "1 GB", supportedLanguages: ["en": "English", "he": "Hebrew"], description: "", speed: 1, accuracy: 1, ramUsage: 1)
+        let whisper = WhisperModel(
+            name: "ggml-large-v3-turbo", displayName: "Turbo", size: "1 GB",
+            supportedLanguages: ["en": "English", "he": "Hebrew"], description: "", speed: 1, accuracy: 1, ramUsage: 1)
 
         let local = ModelSettingsVisibility(model: whisper, defaults: defaults)
         #expect(local.showsOutputFormat)
@@ -101,8 +114,12 @@ struct TranscriptionCapabilityTests {
         #expect(openAI.showsCloudTimeout)
         #expect(!openAI.showsVoiceActivityDetection)
 
-        for name in ["nova-3", "scribe_v3", "assemblyai-stt-3-7", "voxtral-mini-transcribe-3-0", "gemini-3.5-transcribe", "grok-stt", "solaria-1", "speechmatics-enhanced"] {
-            #expect(!ModelSettingsVisibility(model: try cloudModel(name), defaults: defaults).showsOutputFormat, "\(name)")
+        for name in [
+            "nova-3", "scribe_v3", "assemblyai-stt-3-7", "voxtral-mini-transcribe-3-0", "gemini-3.5-transcribe",
+            "grok-stt", "solaria-1", "speechmatics-enhanced",
+        ] {
+            #expect(
+                !ModelSettingsVisibility(model: try cloudModel(name), defaults: defaults).showsOutputFormat, "\(name)")
         }
 
         let streamingDeepgram = ModelSettingsVisibility(model: try cloudModel("nova-3"), defaults: defaults)
@@ -113,8 +130,12 @@ struct TranscriptionCapabilityTests {
     }
 
     @Test func customModelVisibilityFollowsLanguageFlag() {
-        let multilingual = CustomCloudModel(name: "m", displayName: "M", description: "", apiEndpoint: "https://x/v1/audio/transcriptions", modelName: "whisper")
-        let english = CustomCloudModel(name: "e", displayName: "E", description: "", apiEndpoint: "https://x/v1/audio/transcriptions", modelName: "whisper", isMultilingual: false)
+        let multilingual = CustomCloudModel(
+            name: "m", displayName: "M", description: "", apiEndpoint: "https://x/v1/audio/transcriptions",
+            modelName: "whisper")
+        let english = CustomCloudModel(
+            name: "e", displayName: "E", description: "", apiEndpoint: "https://x/v1/audio/transcriptions",
+            modelName: "whisper", isMultilingual: false)
         #expect(multilingual.capabilities.contains(.languageHint))
         #expect(!english.capabilities.contains(.languageHint))
         #expect(ModelSettingsVisibility(model: english).showsOutputFormat)
@@ -127,28 +148,40 @@ struct TranscriptionCapabilityTests {
         let defaults = makeDefaults()
         defaults.set("he", forKey: LanguagePreference.defaultsKey)
 
-        let openAI = CloudTranscriptionService.makeRequest(for: try cloudModel("gpt-transcribe"), audioData: Data(), fileName: "a.wav", apiKey: "k", vocabulary: ["Zerm"], timeout: 60, defaults: defaults)
+        let openAI = CloudTranscriptionService.makeRequest(
+            for: try cloudModel("gpt-transcribe"), audioData: Data(), fileName: "a.wav", apiKey: "k",
+            vocabulary: ["Zerm"], timeout: 60, defaults: defaults)
         #expect(openAI.language == "he")
         #expect(openAI.prompt == "שלום, מה שלומך? נעים להכיר.")
         #expect(openAI.vocabulary == ["Zerm"])
 
-        let deepgram = CloudTranscriptionService.makeRequest(for: try cloudModel("nova-3"), audioData: Data(), fileName: "a.wav", apiKey: "k", vocabulary: ["Zerm"], timeout: 60, defaults: defaults)
+        let deepgram = CloudTranscriptionService.makeRequest(
+            for: try cloudModel("nova-3"), audioData: Data(), fileName: "a.wav", apiKey: "k", vocabulary: ["Zerm"],
+            timeout: 60, defaults: defaults)
         #expect(deepgram.prompt == nil)
         #expect(deepgram.language == "he")
         #expect(deepgram.vocabulary == ["Zerm"])
 
-        let gladia = CloudTranscriptionService.makeRequest(for: try cloudModel("solaria-1"), audioData: Data(), fileName: "a.wav", apiKey: "k", vocabulary: ["Zerm"], timeout: 60, defaults: defaults)
+        let gladia = CloudTranscriptionService.makeRequest(
+            for: try cloudModel("solaria-1"), audioData: Data(), fileName: "a.wav", apiKey: "k", vocabulary: ["Zerm"],
+            timeout: 60, defaults: defaults)
         #expect(gladia.vocabulary.isEmpty)
 
-        let english = CustomCloudModel(name: "e", displayName: "E", description: "", apiEndpoint: "https://x/v1/audio/transcriptions", modelName: "whisper", isMultilingual: false)
-        let custom = CloudTranscriptionService.makeRequest(for: english, audioData: Data(), fileName: "a.wav", apiKey: "k", vocabulary: [], timeout: 60, defaults: defaults)
+        let english = CustomCloudModel(
+            name: "e", displayName: "E", description: "", apiEndpoint: "https://x/v1/audio/transcriptions",
+            modelName: "whisper", isMultilingual: false)
+        let custom = CloudTranscriptionService.makeRequest(
+            for: english, audioData: Data(), fileName: "a.wav", apiKey: "k", vocabulary: [], timeout: 60,
+            defaults: defaults)
         #expect(custom.language == nil)
     }
 
     @Test func autoDetectSendsNoSamplePrompt() throws {
         let defaults = makeDefaults()
         defaults.set("auto", forKey: LanguagePreference.defaultsKey)
-        let request = CloudTranscriptionService.makeRequest(for: try cloudModel("gpt-transcribe"), audioData: Data(), fileName: "a.wav", apiKey: "k", vocabulary: [], timeout: 60, defaults: defaults)
+        let request = CloudTranscriptionService.makeRequest(
+            for: try cloudModel("gpt-transcribe"), audioData: Data(), fileName: "a.wav", apiKey: "k", vocabulary: [],
+            timeout: 60, defaults: defaults)
         #expect(request.language == nil)
         #expect(request.prompt == nil)
     }

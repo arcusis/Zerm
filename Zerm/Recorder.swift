@@ -1,6 +1,6 @@
-import Foundation
 import AVFoundation
 import CoreAudio
+import Foundation
 import os
 
 @MainActor
@@ -28,7 +28,7 @@ class Recorder: NSObject, ObservableObject {
     var onAudioChunk: ((_ data: Data) -> Void)? {
         didSet { recorder?.onAudioChunk = onAudioChunk }
     }
-    
+
     enum RecorderError: Error {
         case couldNotStartRecording
     }
@@ -40,7 +40,7 @@ class Recorder: NSObject, ObservableObject {
     /// Seconds since the last audio input callback, or `nil` if not recording or
     /// none received yet. Used to detect a silently-dropped capture.
     var secondsSinceLastAudioInput: Double? { recorder?.secondsSinceLastInput }
-    
+
     override init() {
         super.init()
         setupDeviceSwitchObserver()
@@ -62,7 +62,8 @@ class Recorder: NSObject, ObservableObject {
         guard !isReconfiguring else { return }
         guard let recorder = recorder else { return }
         guard let userInfo = notification.userInfo,
-              let newDeviceID = userInfo["newDeviceID"] as? AudioDeviceID else {
+            let newDeviceID = userInfo["newDeviceID"] as? AudioDeviceID
+        else {
             logger.error("Device switch notification missing newDeviceID")
             return
         }
@@ -113,14 +114,17 @@ class Recorder: NSObject, ObservableObject {
         let lastDeviceID = UserDefaults.standard.string(forKey: "lastUsedMicrophoneDeviceID")
         if String(currentDeviceID) != lastDeviceID {
             if let deviceName = deviceManager.availableDevices.first(where: { $0.id == currentDeviceID })?.name {
-                NotificationManager.shared.showNotification(title: String(localized: "Using: \(deviceName)"), type: .info)
+                NotificationManager.shared.showNotification(
+                    title: String(localized: "Using: \(deviceName)"), type: .info)
             }
         }
         UserDefaults.standard.set(String(currentDeviceID), forKey: "lastUsedMicrophoneDeviceID")
 
-        DebugLogger.shared.log("Recorder", "start requested: device=\(currentDeviceID) mode=\(deviceManager.inputMode.rawValue)")
+        DebugLogger.shared.log(
+            "Recorder", "start requested: device=\(currentDeviceID) mode=\(deviceManager.inputMode.rawValue)")
         if currentDeviceID == 0 {
-            DebugLogger.shared.log("Recorder", "no input device resolved (deviceID=0, mode=\(deviceManager.inputMode.rawValue))")
+            DebugLogger.shared.log(
+                "Recorder", "no input device resolved (deviceID=0, mode=\(deviceManager.inputMode.rawValue))")
         }
 
         let deviceID = currentDeviceID
@@ -251,7 +255,7 @@ class Recorder: NSObject, ObservableObject {
         // 30 Hz is smooth for the visualizer at roughly half the wakeup cost of the
         // previous 17 ms cadence — this runs for the whole recording.
         timer.schedule(deadline: .now(), repeating: .milliseconds(33))
-        var tickCount = 0 // only touched on audioMeterQueue (serial)
+        var tickCount = 0  // only touched on audioMeterQueue (serial)
         timer.setEventHandler { [weak self, weak recorder] in
             guard let recorder else { return }
             // ~1 Hz capture-health heartbeat while debug logging is on (33 ms ticks)

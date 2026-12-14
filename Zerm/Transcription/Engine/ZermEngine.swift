@@ -1,8 +1,8 @@
-import Foundation
-import SwiftUI
 import AVFoundation
-import SwiftData
 import AppKit
+import Foundation
+import SwiftData
+import SwiftUI
 import os
 
 @MainActor
@@ -76,7 +76,8 @@ class ZermEngine: NSObject, ObservableObject {
 
     private func createRecordingsDirectoryIfNeeded() {
         do {
-            try FileManager.default.createDirectory(at: recordingsDirectory, withIntermediateDirectories: true, attributes: nil)
+            try FileManager.default.createDirectory(
+                at: recordingsDirectory, withIntermediateDirectories: true, attributes: nil)
         } catch {
             logger.error("❌ Error creating recordings directory: \(error.localizedDescription, privacy: .public)")
         }
@@ -97,7 +98,9 @@ class ZermEngine: NSObject, ObservableObject {
         case .idle:
             await startRecording(powerModeId: powerModeId)
         default:
-            logger.notice("toggleRecord ignored while lifecycle is busy (state=\(String(describing: self.recordingState), privacy: .public))")
+            logger.notice(
+                "toggleRecord ignored while lifecycle is busy (state=\(String(describing: self.recordingState), privacy: .public))"
+            )
         }
     }
 
@@ -139,9 +142,12 @@ class ZermEngine: NSObject, ObservableObject {
                 await runPipeline(on: transcription, audioURL: recordedFile)
             } else {
                 let fileBytes = inspection?.byteCount ?? 0
-                logger.error("Recording finalized with no audio bytes path=\(recordedFile.lastPathComponent, privacy: .public) size=\(fileBytes, privacy: .public)")
+                logger.error(
+                    "Recording finalized with no audio bytes path=\(recordedFile.lastPathComponent, privacy: .public) size=\(fileBytes, privacy: .public)"
+                )
                 NotificationManager.shared.showNotification(
-                    title: String(localized: "Recording produced no audio — the microphone may have dropped. Try again."),
+                    title: String(
+                        localized: "Recording produced no audio — the microphone may have dropped. Try again."),
                     type: .error,
                     duration: 5.0
                 )
@@ -169,9 +175,12 @@ class ZermEngine: NSObject, ObservableObject {
         let usableModels = transcriptionModelManager.usableModels
         let globalModel = transcriptionModelManager.currentTranscriptionModel
         let anyModelCanTranscribe =
-            DictationSessionConfiguration.sessionModel(powerMode: nil, globalModel: globalModel, usableModels: usableModels) != nil
+            DictationSessionConfiguration.sessionModel(
+                powerMode: nil, globalModel: globalModel, usableModels: usableModels) != nil
             || PowerModeManager.shared.configurations.contains {
-                $0.isEnabled && DictationSessionConfiguration.sessionModel(powerMode: $0, globalModel: nil, usableModels: usableModels) != nil
+                $0.isEnabled
+                    && DictationSessionConfiguration.sessionModel(
+                        powerMode: $0, globalModel: nil, usableModels: usableModels) != nil
             }
         guard anyModelCanTranscribe else {
             notifyNoUsableModel(globalModel)
@@ -208,7 +217,8 @@ class ZermEngine: NSObject, ObservableObject {
                             // comes up, and words spoken into that were lost. Audio is recorded
                             // throughout; a device that stays silent starts after the timeout.
                             if !(await self.recorder.waitForFirstAudio(timeout: 1.5)) {
-                                DebugLogger.shared.log("ZermEngine", "no input audio within 1.5 s of starting; signalling start anyway")
+                                DebugLogger.shared.log(
+                                    "ZermEngine", "no input audio within 1.5 s of starting; signalling start anyway")
                             }
 
                             // Cancelled or closed while waiting: no cue; the guard below
@@ -233,7 +243,8 @@ class ZermEngine: NSObject, ObservableObject {
                                     Task { @MainActor [weak self] in
                                         guard let self else { return }
                                         guard self.recordingState == .recording,
-                                              !self.shouldCancelRecording else {
+                                            !self.shouldCancelRecording
+                                        else {
                                             return
                                         }
                                         _ = await MediaController.shared.muteSystemAudio()
@@ -241,18 +252,23 @@ class ZermEngine: NSObject, ObservableObject {
                                 }
                             }
 
-                            guard self.recorderUIManager?.isMiniRecorderVisible ?? false, !self.shouldCancelRecording else {
+                            guard self.recorderUIManager?.isMiniRecorderVisible ?? false, !self.shouldCancelRecording
+                            else {
                                 self.cancelAutoStopMonitor()
                                 MediaController.shared.cancelPendingMute()
                                 await MediaController.shared.unmuteSystemAudio()
                                 await self.recorder.stopRecordingAndWaitUntilFinalized()
                                 if let recordedFile = self.recordedFile,
-                                   let inspection = RecordingAudioStore.inspect(recordedFile),
-                                   inspection.hasAudio {
+                                    let inspection = RecordingAudioStore.inspect(recordedFile),
+                                    inspection.hasAudio
+                                {
                                     self.persistPreservedRecording(
                                         file: recordedFile,
                                         duration: inspection.duration,
-                                        message: String(localized: "Recording saved — the recorder closed before transcription. Retry from History.")
+                                        message: String(
+                                            localized:
+                                                "Recording saved — the recorder closed before transcription. Retry from History."
+                                        )
                                     )
                                 }
                                 self.setState(.idle)
@@ -262,19 +278,27 @@ class ZermEngine: NSObject, ObservableObject {
                             // Resolving can wait on a browser. A recording that stopped or was
                             // replaced meanwhile must not be configured, given a streaming
                             // session, or have context captured for it.
-                            guard case .resolved(let powerMode) = await self.dictationSession.resolvePowerMode(
-                                for: sessionGeneration,
-                                isLive: { self.recordingState == .recording && !self.shouldCancelRecording },
-                                using: { await ActiveWindowService.shared.resolveConfiguration(powerModeId: powerModeId) }
-                            ) else {
+                            guard
+                                case .resolved(let powerMode) = await self.dictationSession.resolvePowerMode(
+                                    for: sessionGeneration,
+                                    isLive: { self.recordingState == .recording && !self.shouldCancelRecording },
+                                    using: {
+                                        await ActiveWindowService.shared.resolveConfiguration(powerModeId: powerModeId)
+                                    }
+                                )
+                            else {
                                 self.logger.notice("toggleRecord: recording ended while its Power Mode resolved")
                                 return
                             }
                             PowerModeManager.shared.setActiveConfiguration(powerMode)
-                            guard let dictationSession = self.startDictationSession(powerMode: powerMode, generation: sessionGeneration) else {
+                            guard
+                                let dictationSession = self.startDictationSession(
+                                    powerMode: powerMode, generation: sessionGeneration)
+                            else {
                                 // Neither this Power Mode nor the global settings have a usable
                                 // model. Keep what was recorded so it can be retried from History.
-                                DebugLogger.shared.log("ZermEngine", "no usable transcription model for this recording; cancelling")
+                                DebugLogger.shared.log(
+                                    "ZermEngine", "no usable transcription model for this recording; cancelling")
                                 self.notifyNoUsableModel(self.transcriptionModelManager.currentTranscriptionModel)
                                 self.shouldCancelRecording = true
                                 await self.recorderUIManager?.dismissMiniRecorder()
@@ -293,9 +317,10 @@ class ZermEngine: NSObject, ObservableObject {
                                             // this guard that late text lands in the UI of
                                             // whatever session is live now.
                                             guard let self,
-                                                  self.recordingState == .recording,
-                                                  !self.shouldCancelRecording,
-                                                  self.dictationSession.generation == sessionGeneration else {
+                                                self.recordingState == .recording,
+                                                !self.shouldCancelRecording,
+                                                self.dictationSession.generation == sessionGeneration
+                                            else {
                                                 return
                                             }
                                             self.partialTranscript = partial
@@ -303,7 +328,9 @@ class ZermEngine: NSObject, ObservableObject {
                                     }
                                 )
                                 self.currentSession = session
-                                let realCallback = try await LanguagePreference.$operationOverrideCode.withValue(dictationSession.languageCode) {
+                                let realCallback = try await LanguagePreference.$operationOverrideCode.withValue(
+                                    dictationSession.languageCode
+                                ) {
                                     try await session.prepare(model: model)
                                 }
 
@@ -328,10 +355,12 @@ class ZermEngine: NSObject, ObservableObject {
 
                         } catch {
                             self.cancelAutoStopMonitor()
-                            self.logger.error("❌ Failed to start recording: \(error.localizedDescription, privacy: .public)")
+                            self.logger.error(
+                                "❌ Failed to start recording: \(error.localizedDescription, privacy: .public)")
                             self.setState(.idle)
                             self.recordedFile = nil
-                            NotificationManager.shared.showNotification(title: String(localized: "Recording failed to start"), type: .error)
+                            NotificationManager.shared.showNotification(
+                                title: String(localized: "Recording failed to start"), type: .error)
                             self.logger.notice("toggleRecord: calling dismissMiniRecorder from error handler")
                             await self.recorderUIManager?.dismissMiniRecorder()
                         }
@@ -341,14 +370,22 @@ class ZermEngine: NSObject, ObservableObject {
                 logger.error("❌ Recording permission denied.")
                 DebugLogger.shared.log("ZermEngine", "recording blocked: microphone permission denied")
                 NotificationManager.shared.showNotification(
-                    title: String(localized: "Microphone access denied — enable Zerm in System Settings → Privacy & Security → Microphone"),
+                    title: String(
+                        localized:
+                            "Microphone access denied — enable Zerm in System Settings → Privacy & Security → Microphone"
+                    ),
                     type: .error,
                     duration: 6.0,
-                    actionButton: (label: String(localized: "Open Settings"), action: {
-                        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") {
-                            NSWorkspace.shared.open(url)
+                    actionButton: (
+                        label: String(localized: "Open Settings"),
+                        action: {
+                            if let url = URL(
+                                string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
+                            {
+                                NSWorkspace.shared.open(url)
+                            }
                         }
-                    })
+                    )
                 )
                 setState(.idle)
                 Task { await self.recorderUIManager?.dismissMiniRecorder() }
@@ -362,7 +399,8 @@ class ZermEngine: NSObject, ObservableObject {
     func setState(_ newState: RecordingState) {
         let old = recordingState
         guard old != newState else { return }
-        logger.notice("state \(String(describing: old), privacy: .public) → \(String(describing: newState), privacy: .public)")
+        logger.notice(
+            "state \(String(describing: old), privacy: .public) → \(String(describing: newState), privacy: .public)")
         recordingState = newState
         restartBusyWatchdogIfNeeded()
     }
@@ -383,10 +421,11 @@ class ZermEngine: NSObject, ObservableObject {
         let tokenAtStart = pipelineRunToken
         let stateAtStart = recordingState
         busyWatchdogTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 180_000_000_000) // 3 minutes
+            try? await Task.sleep(nanoseconds: 180_000_000_000)  // 3 minutes
             guard let self, !Task.isCancelled else { return }
             guard self.pipelineRunToken == tokenAtStart, self.recordingState == stateAtStart else { return }
-            self.logger.error("Watchdog: stuck in \(String(describing: stateAtStart), privacy: .public) — recovering to idle")
+            self.logger.error(
+                "Watchdog: stuck in \(String(describing: stateAtStart), privacy: .public) — recovering to idle")
             DebugLogger.shared.log("ZermEngine", "watchdog: stuck in \(stateAtStart) — force idle")
             self.shouldCancelRecording = true
             self.invalidatePipelineRun()
@@ -436,9 +475,13 @@ class ZermEngine: NSObject, ObservableObject {
                 // only once the callback has fired at least once, so this never
                 // false-fires during the brief hardware start-up window.
                 if let sinceInput = self.recorder.secondsSinceLastAudioInput,
-                   sinceInput >= captureStallSeconds {
-                    self.logger.error("Recording dropped: no audio input for \(sinceInput, privacy: .public)s — recovering")
-                    DebugLogger.shared.log("ZermEngine", "watchdog: no audio input for \(String(format: "%.1f", sinceInput))s — recording dropped")
+                    sinceInput >= captureStallSeconds
+                {
+                    self.logger.error(
+                        "Recording dropped: no audio input for \(sinceInput, privacy: .public)s — recovering")
+                    DebugLogger.shared.log(
+                        "ZermEngine",
+                        "watchdog: no audio input for \(String(format: "%.1f", sinceInput))s — recording dropped")
                     NotificationManager.shared.showNotification(
                         title: String(localized: "Recording stopped — microphone dropped"),
                         type: .warning,
@@ -461,17 +504,21 @@ class ZermEngine: NSObject, ObservableObject {
                 guard autoStopEnabled else { continue }
 
                 if heardSpeech,
-                   elapsed >= minimumRecordingSeconds,
-                   now.timeIntervalSince(lastSpeechAt) >= silenceSeconds {
+                    elapsed >= minimumRecordingSeconds,
+                    now.timeIntervalSince(lastSpeechAt) >= silenceSeconds
+                {
                     self.logger.notice("Auto-stop: silence threshold reached")
-                    DebugLogger.shared.log("ZermEngine", "auto-stop: silence threshold reached after \(String(format: "%.1f", elapsed))s")
+                    DebugLogger.shared.log(
+                        "ZermEngine", "auto-stop: silence threshold reached after \(String(format: "%.1f", elapsed))s")
                     self.stopFromMonitor()
                     return
                 }
 
                 if !heardSpeech, elapsed >= initialSilenceSeconds {
                     self.logger.notice("Auto-stop: initial silence timeout reached")
-                    DebugLogger.shared.log("ZermEngine", "auto-stop: initial silence timeout, no speech detected in \(String(format: "%.1f", elapsed))s")
+                    DebugLogger.shared.log(
+                        "ZermEngine",
+                        "auto-stop: initial silence timeout, no speech detected in \(String(format: "%.1f", elapsed))s")
                     self.stopFromMonitor()
                     return
                 }
@@ -549,9 +596,12 @@ class ZermEngine: NSObject, ObservableObject {
             title: message,
             type: .error,
             duration: 5.0,
-            actionButton: (label: String(localized: "Open Models"), action: {
-                MenuBarManager.shared?.openMainWindowAndNavigate(to: "Dictation Models")
-            })
+            actionButton: (
+                label: String(localized: "Open Models"),
+                action: {
+                    MenuBarManager.shared?.openMainWindowAndNavigate(to: "Dictation Models")
+                }
+            )
         )
     }
 
@@ -559,11 +609,13 @@ class ZermEngine: NSObject, ObservableObject {
     /// use, and warms the on-device model only when this dictation will actually use it.
     private func startDictationSession(powerMode: PowerModeConfig?, generation: Int) -> DictationSessionConfiguration? {
         let usableModels = transcriptionModelManager.usableModels
-        guard let model = DictationSessionConfiguration.sessionModel(
-            powerMode: powerMode,
-            globalModel: transcriptionModelManager.currentTranscriptionModel,
-            usableModels: usableModels
-        ) else { return nil }
+        guard
+            let model = DictationSessionConfiguration.sessionModel(
+                powerMode: powerMode,
+                globalModel: transcriptionModelManager.currentTranscriptionModel,
+                usableModels: usableModels
+            )
+        else { return nil }
 
         let outputMode = DictationOutputMode.effective(
             configured: powerMode?.outputMode ?? DictationOutputMode.current,
@@ -578,8 +630,10 @@ class ZermEngine: NSObject, ObservableObject {
                 clipboardContext = NSPasteboard.general.string(forType: .string)
             }
             // Existing screen permission covered Enhanced only. Refine needs separate opt-in.
-            if outputMode == .enhanced || (outputMode == .instantRefine && UserDefaults.standard.bool(forKey: "RefineScreenContext")),
-               powerMode?.contextAwareness ?? enhancementService.useScreenCaptureContext {
+            if outputMode == .enhanced
+                || (outputMode == .instantRefine && UserDefaults.standard.bool(forKey: "RefineScreenContext")),
+                powerMode?.contextAwareness ?? enhancementService.useScreenCaptureContext
+            {
                 screenContext = Task { await AIEnhancementService.captureScreenText() }
             }
         }
@@ -602,7 +656,8 @@ class ZermEngine: NSObject, ObservableObject {
         // Both AI modes need the on-device model resident by the time transcription ends; a cold
         // load can exhaust a refine's whole budget. Cloud users never load it.
         if let enhancementService, outputMode.usesEnhancement,
-           let package = enhancementService.localPackageToWarm(for: session.enhancementOverrides) {
+            let package = enhancementService.localPackageToWarm(for: session.enhancementOverrides)
+        {
             Task { await LocalLLMModelManager.shared.prewarm(role: .enhancement, selected: package) }
         }
         return session
@@ -615,11 +670,13 @@ class ZermEngine: NSObject, ObservableObject {
             powerModeId: dictationSession.requestedPowerModeId
         )
         let usableModels = transcriptionModelManager.usableModels
-        guard let model = DictationSessionConfiguration.sessionModel(
-            powerMode: powerMode,
-            globalModel: transcriptionModelManager.currentTranscriptionModel,
-            usableModels: usableModels
-        ) else { return nil }
+        guard
+            let model = DictationSessionConfiguration.sessionModel(
+                powerMode: powerMode,
+                globalModel: transcriptionModelManager.currentTranscriptionModel,
+                usableModels: usableModels
+            )
+        else { return nil }
         return DictationSessionConfiguration.resolve(
             powerMode: powerMode,
             globalModel: model,
@@ -632,7 +689,8 @@ class ZermEngine: NSObject, ObservableObject {
     private func loadTranscriptionModelIfNeeded(_ model: any TranscriptionModel) async {
         if model.provider == .whisper {
             guard let localWhisperModel = whisperModelManager.availableModels.first(where: { $0.name == model.name }),
-                  whisperModelManager.whisperContext == nil else { return }
+                whisperModelManager.whisperContext == nil
+            else { return }
             do {
                 try await whisperModelManager.loadModel(localWhisperModel)
             } catch {
@@ -642,8 +700,11 @@ class ZermEngine: NSObject, ObservableObject {
             do {
                 try await serviceRegistry.fluidAudioTranscriptionService.loadModel(for: fluidAudioModel)
             } catch {
-                logger.error("❌ \(fluidAudioModel.displayName, privacy: .public) failed to load at recording start: \(error.localizedDescription, privacy: .public)")
-                DebugLogger.shared.log("ZermEngine", "model load at recording start failed: \(error.localizedDescription)")
+                logger.error(
+                    "❌ \(fluidAudioModel.displayName, privacy: .public) failed to load at recording start: \(error.localizedDescription, privacy: .public)"
+                )
+                DebugLogger.shared.log(
+                    "ZermEngine", "model load at recording start failed: \(error.localizedDescription)")
             }
         }
     }
@@ -672,7 +733,8 @@ class ZermEngine: NSObject, ObservableObject {
         modelContext.insert(transcription)
         try? modelContext.save()
         NotificationCenter.default.post(name: .transcriptionCreated, object: transcription)
-        logger.notice("Preserved recording \(file.lastPathComponent, privacy: .public) duration=\(duration, privacy: .public)s")
+        logger.notice(
+            "Preserved recording \(file.lastPathComponent, privacy: .public) duration=\(duration, privacy: .public)s")
         return transcription
     }
 
@@ -686,9 +748,12 @@ class ZermEngine: NSObject, ObservableObject {
                 title: String(localized: "Transcription failed: No model selected"),
                 type: .error,
                 duration: 5.0,
-                actionButton: (label: String(localized: "Open Models"), action: {
-                    MenuBarManager.shared?.openMainWindowAndNavigate(to: "Dictation Models")
-                })
+                actionButton: (
+                    label: String(localized: "Open Models"),
+                    action: {
+                        MenuBarManager.shared?.openMainWindowAndNavigate(to: "Dictation Models")
+                    }
+                )
             )
             return
         }
@@ -808,7 +873,8 @@ class ZermEngine: NSObject, ObservableObject {
 
     @objc func handlePromptChange() {
         Task {
-            let currentPrompt = UserDefaults.standard.string(forKey: "TranscriptionPrompt")
+            let currentPrompt =
+                UserDefaults.standard.string(forKey: "TranscriptionPrompt")
                 ?? whisperModelManager.whisperPrompt.transcriptionPrompt
             if let context = whisperModelManager.whisperContext {
                 await context.setPrompt(currentPrompt)

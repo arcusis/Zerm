@@ -18,32 +18,35 @@ struct AssemblyAIProvider: CloudProvider {
     static let flagshipModelName = "assemblyai-stt-3-7"
     static let broadCoverageModelName = "universal-2"
 
-    var models: [CloudModel] {[
-        CloudModel(
-            name: Self.flagshipModelName,
-            displayName: "AssemblyAI STT 3.7",
-            description: String(localized: "AssemblyAI's flagship model with native code-switching, including Hebrew and English"),
-            provider: .assemblyAI,
-            speed: 0,
-            accuracy: 0,
-            isMultilingual: true,
-            supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .assemblyAI),
-            capabilities: [.vocabulary, .languageHint, .diarization],
-            isHebrewOptimized: true,
-            isRecommended: true
-        ),
-        CloudModel(
-            name: Self.broadCoverageModelName,
-            displayName: "Universal 2 (AssemblyAI)",
-            description: String(localized: "AssemblyAI's previous-generation model with broad language coverage"),
-            provider: .assemblyAI,
-            speed: 0.85,
-            accuracy: 0.95,
-            isMultilingual: true,
-            supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .assemblyAI),
-            capabilities: [.vocabulary, .languageHint, .diarization]
-        )
-    ]}
+    var models: [CloudModel] {
+        [
+            CloudModel(
+                name: Self.flagshipModelName,
+                displayName: "AssemblyAI STT 3.7",
+                description: String(
+                    localized: "AssemblyAI's flagship model with native code-switching, including Hebrew and English"),
+                provider: .assemblyAI,
+                speed: 0,
+                accuracy: 0,
+                isMultilingual: true,
+                supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .assemblyAI),
+                capabilities: [.vocabulary, .languageHint, .diarization],
+                isHebrewOptimized: true,
+                isRecommended: true
+            ),
+            CloudModel(
+                name: Self.broadCoverageModelName,
+                displayName: "Universal 2 (AssemblyAI)",
+                description: String(localized: "AssemblyAI's previous-generation model with broad language coverage"),
+                provider: .assemblyAI,
+                speed: 0.85,
+                accuracy: 0.95,
+                isMultilingual: true,
+                supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .assemblyAI),
+                capabilities: [.vocabulary, .languageHint, .diarization]
+            ),
+        ]
+    }
 
     func transcribe(_ request: CloudTranscriptionRequest) async throws -> String {
         var upload = URLRequest(url: URL(string: "\(Self.base)/v2/upload")!)
@@ -52,16 +55,20 @@ struct AssemblyAIProvider: CloudProvider {
         upload.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
         upload.httpBody = request.audioData
         let (uploaded, _) = try await CloudHTTP.send(upload, timeout: request.timeout)
-        struct UploadResponse: Decodable { let upload_url: String }
-        let audioURL = try CloudHTTP.decode(UploadResponse.self, from: uploaded).upload_url
+        let audioURL = try CloudHTTP.decode(UploadResponse.self, from: uploaded).uploadURL
 
-        let (submitted, _) = try await CloudHTTP.send(Self.makeSubmitRequest(request, audioURL: audioURL), timeout: request.timeout)
+        let (submitted, _) = try await CloudHTTP.send(
+            Self.makeSubmitRequest(request, audioURL: audioURL), timeout: request.timeout)
         struct SubmitResponse: Decodable { let id: String }
         let id = try CloudHTTP.decode(SubmitResponse.self, from: submitted).id
 
         var poll = URLRequest(url: URL(string: "\(Self.base)/v2/transcript/\(id)")!)
         poll.setValue(request.apiKey, forHTTPHeaderField: "authorization")
-        struct PollResponse: Decodable { let status: String; let text: String?; let error: String? }
+        struct PollResponse: Decodable {
+            let status: String
+            let text: String?
+            let error: String?
+        }
         return try await CloudHTTP.poll(timeout: request.timeout, interval: 2) {
             let (data, _) = try await CloudHTTP.send(poll, timeout: request.timeout)
             let decoded = try CloudHTTP.decode(PollResponse.self, from: data)
@@ -69,7 +76,8 @@ struct AssemblyAIProvider: CloudProvider {
             case "completed":
                 return decoded.text ?? ""
             case "error":
-                throw CloudTranscriptionError.apiRequestFailed(statusCode: 200, message: decoded.error ?? String(localized: "AssemblyAI transcription failed"))
+                throw CloudTranscriptionError.apiRequestFailed(
+                    statusCode: 200, message: decoded.error ?? String(localized: "AssemblyAI transcription failed"))
             default:
                 return nil
             }
@@ -83,7 +91,7 @@ struct AssemblyAIProvider: CloudProvider {
             // next model in the list instead of failing the request.
             "speech_models": request.model == flagshipModelName
                 ? [flagshipModelName, broadCoverageModelName]
-                : [request.model]
+                : [request.model],
         ]
         if request.model == flagshipModelName { body["disfluencies"] = false }
         // `language_code` and `language_detection` together are rejected.
@@ -110,5 +118,10 @@ struct AssemblyAIProvider: CloudProvider {
         await verifyAPIKey(key, url: URL(string: "\(Self.base)/v2/transcript?limit=1")!) {
             ["authorization": $0]
         }
+    }
+
+    struct UploadResponse: Decodable {
+        let uploadURL: String
+        enum CodingKeys: String, CodingKey { case uploadURL = "upload_url" }
     }
 }

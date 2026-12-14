@@ -1,5 +1,5 @@
-import SwiftUI
 import AVFoundation
+import SwiftUI
 
 /// Live mic level meter for onboarding / Audio Input settings ("Test my mic").
 struct MicTestView: View {
@@ -40,13 +40,15 @@ struct MicTestView: View {
             .frame(height: 10)
 
             if isTesting {
-                Text(String.localizedStringWithFormat(
-                    String(localized: "Level %.0f dB  ·  Peak %.0f dB"),
-                    levelDb,
-                    peakDb
-                ))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text(
+                    String.localizedStringWithFormat(
+                        String(localized: "Level %.0f dB  ·  Peak %.0f dB"),
+                        levelDb,
+                        peakDb
+                    )
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
             } else {
                 Text("Speak while testing to confirm your mic is picking up audio.")
                     .font(.caption)

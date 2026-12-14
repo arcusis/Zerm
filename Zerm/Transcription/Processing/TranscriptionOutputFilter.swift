@@ -23,7 +23,8 @@ enum PunctuationCleanupMode: String, Codable, CaseIterable, Identifiable {
 
     static func current(in defaults: UserDefaults = .standard) -> PunctuationCleanupMode {
         if let rawValue = defaults.string(forKey: userDefaultsKey),
-           let mode = PunctuationCleanupMode(rawValue: rawValue) {
+            let mode = PunctuationCleanupMode(rawValue: rawValue)
+        {
             return mode
         }
         return defaults.bool(forKey: legacyRemovePunctuationKey) ? .removeAll : .keep
@@ -36,7 +37,8 @@ enum PunctuationCleanupMode: String, Codable, CaseIterable, Identifiable {
 
     static func migrateLegacyUserDefaultIfNeeded(in defaults: UserDefaults = .standard) {
         if let rawValue = defaults.string(forKey: userDefaultsKey),
-           PunctuationCleanupMode(rawValue: rawValue) != nil {
+            PunctuationCleanupMode(rawValue: rawValue) != nil
+        {
             return
         }
         setCurrent(defaults.bool(forKey: legacyRemovePunctuationKey) ? .removeAll : .keep, in: defaults)
@@ -86,7 +88,8 @@ struct TranscriptionOutputFilter {
         // Strip residual empty bracket pairs that often remain after token removal
         if let emptyBrackets = try? NSRegularExpression(pattern: #"\[\s*\]|\(\s*\)|\{\s*\}"#) {
             let range = NSRange(filteredText.startIndex..., in: filteredText)
-            filteredText = emptyBrackets.stringByReplacingMatches(in: filteredText, options: [], range: range, withTemplate: "")
+            filteredText = emptyBrackets.stringByReplacingMatches(
+                in: filteredText, options: [], range: range, withTemplate: "")
         }
 
         // Remove filler words (if enabled)
@@ -95,7 +98,8 @@ struct TranscriptionOutputFilter {
                 let pattern = "\\b\(NSRegularExpression.escapedPattern(for: fillerWord))\\b[,.]?"
                 if let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) {
                     let range = NSRange(filteredText.startIndex..., in: filteredText)
-                    filteredText = regex.stringByReplacingMatches(in: filteredText, options: [], range: range, withTemplate: "")
+                    filteredText = regex.stringByReplacingMatches(
+                        in: filteredText, options: [], range: range, withTemplate: "")
                 }
             }
         }
@@ -105,7 +109,9 @@ struct TranscriptionOutputFilter {
         filteredText = filteredText.trimmingCharacters(in: .whitespacesAndNewlines)
 
         if filteredText != text {
-            logger.notice("📝 Output filter changed text: \(text.count, privacy: .public) → \(filteredText.count, privacy: .public) characters")
+            logger.notice(
+                "📝 Output filter changed text: \(text.count, privacy: .public) → \(filteredText.count, privacy: .public) characters"
+            )
         } else {
             logger.notice("📝 Output filter result: \(filteredText.count, privacy: .public) characters (unchanged)")
         }

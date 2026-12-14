@@ -14,7 +14,9 @@ enum SpeechLocaleResolver {
         guard !supported.isEmpty else { return "en-US" }
 
         if requestedCode != LanguagePreference.autoCode, !requestedCode.isEmpty,
-           let sameLanguage = sameLanguageLocaleCode(requestedCode: requestedCode, supportedIdentifiers: supported, locale: locale) {
+            let sameLanguage = sameLanguageLocaleCode(
+                requestedCode: requestedCode, supportedIdentifiers: supported, locale: locale)
+        {
             return sameLanguage
         }
 

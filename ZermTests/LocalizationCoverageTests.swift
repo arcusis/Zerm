@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import Zerm
 
 /// Keeps the app translatable: every screen ships in English and Hebrew (#319, #331).
@@ -17,10 +18,10 @@ struct LocalizationCoverageTests {
 
     /// Files under the scanned folders that never reach the screen.
     private static let excludedFiles: Set<String> = [
-        "SherpaOnnx.swift", // C bridge for the Kokoro engine
-        "LicenseManagementView.swift", // inherited licensing screens, not instantiated anywhere in Zerm
+        "SherpaOnnx.swift",  // C bridge for the Kokoro engine
+        "LicenseManagementView.swift",  // inherited licensing screens, not instantiated anywhere in Zerm
         "LicenseView.swift",
-        "TrialMessageView.swift"
+        "TrialMessageView.swift",
     ]
 
     // MARK: - Tests
@@ -49,7 +50,7 @@ struct LocalizationCoverageTests {
         // notifications through `String(localized:)`, so the whole target is read for that alone.
         let passes = [
             (files: try Self.sources(), opener: Self.keyOpener),
-            (files: try Self.sources(in: ["Zerm"]), opener: Self.localizedStringOpener)
+            (files: try Self.sources(in: ["Zerm"]), opener: Self.localizedStringOpener),
         ]
         for pass in passes {
             for file in pass.files {
@@ -61,7 +62,8 @@ struct LocalizationCoverageTests {
                     case .pattern(let pattern):
                         let regex = try NSRegularExpression(pattern: "^\(pattern)$")
                         let found = translated.contains { key in
-                            regex.firstMatch(in: key, range: NSRange(location: 0, length: (key as NSString).length)) != nil
+                            regex.firstMatch(in: key, range: NSRange(location: 0, length: (key as NSString).length))
+                                != nil
                         }
                         if !found { missing.append("\(file.name): /\(pattern)/") }
                     }
@@ -86,19 +88,20 @@ struct LocalizationCoverageTests {
 
     @Test func sinkDetectorFlagsBareLiteralsOnly() {
         let source = #"""
-        NotificationManager.shared.showNotification(title: "Copied", type: .success)
-        NotificationManager.shared.showNotification(title: String(localized: "Copied"), type: .success)
-        InfoTip("Explains a setting")
-        InfoTip(String(localized: "Explains a setting"), doc: .models)
-        alert.messageText = "Delete?"
-        alert.addButton(withTitle: String(localized: "Delete"))
-        """#
+            NotificationManager.shared.showNotification(title: "Copied", type: .success)
+            NotificationManager.shared.showNotification(title: String(localized: "Copied"), type: .success)
+            InfoTip("Explains a setting")
+            InfoTip(String(localized: "Explains a setting"), doc: .models)
+            alert.messageText = "Delete?"
+            alert.addButton(withTitle: String(localized: "Delete"))
+            """#
 
-        #expect(Self.plainLiteralSinks(in: source) == [
-            #"showNotification(title: ""#,
-            #"InfoTip(""#,
-            #".messageText = ""#
-        ])
+        #expect(
+            Self.plainLiteralSinks(in: source) == [
+                #"showNotification(title: ""#,
+                #"InfoTip(""#,
+                #".messageText = ""#,
+            ])
     }
 
     @Test func dashboardRangeLabelsAreTranslated() throws {
@@ -111,37 +114,39 @@ struct LocalizationCoverageTests {
 
     @Test func detectorFlagsStringVariablesOnly() {
         let source = """
-        let title: LocalizedStringKey
-        Text(title)
-        Text(name)
-        Text(item.label)
-        Text(verbatim: name)
-        Text("Literal")
-        Text(String(format: "%d", 1))
-        """
+            let title: LocalizedStringKey
+            Text(title)
+            Text(name)
+            Text(item.label)
+            Text(verbatim: name)
+            Text("Literal")
+            Text(String(format: "%d", 1))
+            """
 
-        #expect(Self.unlocalizedTextCalls(in: source, localizedNames: Self.localizedDeclarations(in: source)) == [
-            "Text(name)",
-            "Text(item.label)",
-            "Text(String("
-        ])
+        #expect(
+            Self.unlocalizedTextCalls(in: source, localizedNames: Self.localizedDeclarations(in: source)) == [
+                "Text(name)",
+                "Text(item.label)",
+                "Text(String(",
+            ])
     }
 
     @Test func keyExtractionReadsLiteralsTernariesAndInterpolations() {
         let source = #"""
-        Text("Plain")
-        Button(flag ? "Yes" : "No") {}
-        Text("history_selected_count \(items.count)")
-        Text(verbatim: "Not a key")
-        NotificationManager.shared.showNotification(title: "Not a key either", type: .info)
-        """#
+            Text("Plain")
+            Button(flag ? "Yes" : "No") {}
+            Text("history_selected_count \(items.count)")
+            Text(verbatim: "Not a key")
+            NotificationManager.shared.showNotification(title: "Not a key either", type: .info)
+            """#
 
-        #expect(Self.localizationKeys(in: source) == [
-            .exact("Plain"),
-            .exact("Yes"),
-            .exact("No"),
-            .pattern(NSRegularExpression.escapedPattern(for: "history_selected_count ") + Self.formatSpecifier)
-        ])
+        #expect(
+            Self.localizationKeys(in: source) == [
+                .exact("Plain"),
+                .exact("Yes"),
+                .exact("No"),
+                .pattern(NSRegularExpression.escapedPattern(for: "history_selected_count ") + Self.formatSpecifier),
+            ])
     }
 
     // MARK: - Sources
@@ -149,7 +154,8 @@ struct LocalizationCoverageTests {
     private static func sources(in folders: [String] = scannedFolders) throws -> [(name: String, text: String)] {
         var urls: [URL] = []
         for folder in folders {
-            let enumerator = FileManager.default.enumerator(at: repoRoot.appending(path: folder), includingPropertiesForKeys: nil)
+            let enumerator = FileManager.default.enumerator(
+                at: repoRoot.appending(path: folder), includingPropertiesForKeys: nil)
             while let url = enumerator?.nextObject() as? URL {
                 if url.pathExtension == "swift", !excludedFiles.contains(url.lastPathComponent) { urls.append(url) }
             }
@@ -163,9 +169,10 @@ struct LocalizationCoverageTests {
         let data = try Data(contentsOf: repoRoot.appending(path: "Zerm/Localizable.xcstrings"))
         let catalog = try JSONSerialization.jsonObject(with: data) as? [String: Any]
         let strings = try #require(catalog?["strings"] as? [String: [String: Any]])
-        return Set(strings.compactMap { key, entry in
-            (entry["localizations"] as? [String: Any])?["he"] == nil ? nil : key
-        })
+        return Set(
+            strings.compactMap { key, entry in
+                (entry["localizations"] as? [String: Any])?["he"] == nil ? nil : key
+            })
     }
 
     // MARK: - Text(String) detection
@@ -197,8 +204,11 @@ struct LocalizationCoverageTests {
 
     /// AppKit and app APIs that show a `String` as is, called with a bare literal.
     private static func plainLiteralSinks(in text: String) -> [String] {
-        captures(#"(?:showNotification\(\s*title:|InfoTip\(|actionButton:\s*\(label:|\.messageText\s*=|\.informativeText\s*=|addButton\(withTitle:|NSMenuItem\(title:)\s*""#, in: text)
-            .map { $0[0] }
+        captures(
+            #"(?:showNotification\(\s*title:|InfoTip\(|actionButton:\s*\(label:|\.messageText\s*=|\.informativeText\s*=|addButton\(withTitle:|NSMenuItem\(title:)\s*""#,
+            in: text
+        )
+        .map { $0[0] }
     }
 
     // MARK: - Key extraction
@@ -212,7 +222,10 @@ struct LocalizationCoverageTests {
     private static let formatSpecifier = #"%(?:\d+\$)?(?:\.\d+)?(?:lld|ld|llu|lu|d|u|@|lf|f)"#
 
     /// Calls whose leading string literal is a localization key.
-    private static let keyOpener = try! NSRegularExpression(pattern: #"(?<![\w.])(?:Text|Button|Label|TextField|SecureField|ProgressView|DisclosureGroup|Toggle|Picker|Menu|Section|LabeledContent|GroupBox|Link|Stepper|LocalizedStringKey|LocalizedStringResource|sectionHeader)\(|\.(?:help|alert|confirmationDialog|accessibilityLabel|accessibilityHint|navigationTitle|value)\(|String\(localized:\s*|(?<![\w.])(?:title|label|prompt):\s*(?=")"#)
+    private static let keyOpener = try! NSRegularExpression(
+        pattern:
+            #"(?<![\w.])(?:Text|Button|Label|TextField|SecureField|ProgressView|DisclosureGroup|Toggle|Picker|Menu|Section|LabeledContent|GroupBox|Link|Stepper|LocalizedStringKey|LocalizedStringResource|sectionHeader)\(|\.(?:help|alert|confirmationDialog|accessibilityLabel|accessibilityHint|navigationTitle|value)\(|String\(localized:\s*|(?<![\w.])(?:title|label|prompt):\s*(?=")"#
+    )
 
     private static let localizedStringOpener = try! NSRegularExpression(pattern: #"String\(localized:\s*"#)
 
@@ -232,7 +245,8 @@ struct LocalizationCoverageTests {
             // Notification titles are plain `String`s, not keys.
             let lookback = max(0, match.range.location - 120)
             if string.substring(with: NSRange(location: lookback, length: match.range.location - lookback))
-                .contains("showNotification(") {
+                .contains("showNotification(")
+            {
                 continue
             }
 
@@ -256,12 +270,14 @@ struct LocalizationCoverageTests {
                 if units[index] == ascii("?") {
                     let first = skipWhitespace(units, from: index + 1)
                     guard first < units.count, units[first] == quote,
-                          let whenTrue = readLiteral(units, from: first) else { break }
+                        let whenTrue = readLiteral(units, from: first)
+                    else { break }
                     let colon = skipWhitespace(units, from: whenTrue.end)
                     guard colon < units.count, units[colon] == ascii(":") else { break }
                     let second = skipWhitespace(units, from: colon + 1)
                     guard second < units.count, units[second] == quote,
-                          let whenFalse = readLiteral(units, from: second) else { break }
+                        let whenFalse = readLiteral(units, from: second)
+                    else { break }
                     keys += [whenTrue.key, whenFalse.key]
                     break
                 }

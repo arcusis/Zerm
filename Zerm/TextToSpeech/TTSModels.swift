@@ -22,7 +22,8 @@ enum ReadAloudMode: String, Codable, CaseIterable, Identifiable {
     var subtitle: String {
         switch self {
         case .exact: return String(localized: "Speak the selection without AI rewriting.")
-        case .retell: return String(localized: "Analyze the selection and retell it naturally without losing its meaning.")
+        case .retell:
+            return String(localized: "Analyze the selection and retell it naturally without losing its meaning.")
         case .summarize: return String(localized: "Speak a shorter version containing the important points.")
         case .explain: return String(localized: "Explain the selection clearly with enough context to understand it.")
         case .simplify: return String(localized: "Rewrite difficult language in simpler terms before speaking.")
@@ -35,9 +36,9 @@ enum ReadAloudMode: String, Codable, CaseIterable, Identifiable {
 /// Identifies a text-to-speech engine. Mirrors `ModelProvider` on the dictation side.
 enum TTSProviderKind: String, Codable, CaseIterable, Hashable {
     case appleSystem = "Apple System"
-    case kokoro = "Kokoro"          // local, on-device (sherpa-onnx)
-    case blue = "Blue"                // local, on-device (ONNX Runtime)
-    case deepgram = "Deepgram"      // default cloud provider
+    case kokoro = "Kokoro"  // local, on-device (sherpa-onnx)
+    case blue = "Blue"  // local, on-device (ONNX Runtime)
+    case deepgram = "Deepgram"  // default cloud provider
     case inworld = "Inworld"
     case elevenLabs = "ElevenLabs"
     case gemini = "Gemini"
@@ -66,7 +67,7 @@ enum TTSProviderKind: String, Codable, CaseIterable, Hashable {
 
 /// A selectable voice for a given provider.
 struct TTSVoice: Identifiable, Hashable, Codable {
-    let id: String                 // provider-specific voice/model identifier sent in the request
+    let id: String  // provider-specific voice/model identifier sent in the request
     let displayName: String
     let provider: TTSProviderKind
     var language: String = "en"
@@ -161,7 +162,8 @@ enum TTSSettings {
     static var readingMode: ReadAloudMode {
         get {
             if let raw = defaults.string(forKey: Keys.readingMode),
-               let mode = ReadAloudMode(rawValue: raw) {
+                let mode = ReadAloudMode(rawValue: raw)
+            {
                 return mode
             }
             if defaults.object(forKey: Keys.naturalReadingAI) != nil {
@@ -213,7 +215,8 @@ enum TTSSettings {
     /// Resolves the selected voice for a provider, falling back to its first voice.
     static func resolvedVoice(for provider: any TTSProvider) -> TTSVoice? {
         if let saved = voiceID(for: provider.kind),
-           let match = provider.voices.first(where: { $0.id == saved }) {
+            let match = provider.voices.first(where: { $0.id == saved })
+        {
             return match
         }
         return provider.voices.first

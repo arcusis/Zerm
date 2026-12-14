@@ -1,6 +1,6 @@
-import SwiftUI
-import Combine
 import AppKit
+import Combine
+import SwiftUI
 
 struct FluidAudioModelCardView: View {
     let model: FluidAudioModel
@@ -9,7 +9,10 @@ struct FluidAudioModelCardView: View {
     @State private var streamingEnabled: Bool
     @State private var isShowingDownloadNotice = false
 
-    init(model: FluidAudioModel, fluidAudioModelManager: FluidAudioModelManager, transcriptionModelManager: TranscriptionModelManager) {
+    init(
+        model: FluidAudioModel, fluidAudioModelManager: FluidAudioModelManager,
+        transcriptionModelManager: TranscriptionModelManager
+    ) {
         self.model = model
         _fluidAudioModelManager = ObservedObject(wrappedValue: fluidAudioModelManager)
         _transcriptionModelManager = ObservedObject(wrappedValue: transcriptionModelManager)
@@ -91,10 +94,16 @@ struct FluidAudioModelCardView: View {
                     .onChange(of: streamingEnabled) { _, newValue in
                         UserDefaults.standard.set(newValue, forKey: streamingDefaultsKey)
                     }
-                    .help(streamingEnabled ? "Live streaming enabled — click to switch to batch" : "Batch mode — click to enable live streaming")
+                    .help(
+                        streamingEnabled
+                            ? "Live streaming enabled — click to switch to batch"
+                            : "Batch mode — click to enable live streaming")
 
                 InfoTip(
-                    String(localized: "On, the model transcribes as you speak and the text appears in the recorder live. Off, it waits for the full recording, which tends to read better on long dictations because it has the whole sentence to work with."),
+                    String(
+                        localized:
+                            "On, the model transcribes as you speak and the text appears in the recorder live. Off, it waits for the full recording, which tends to read better on long dictations because it has the whole sentence to work with."
+                    ),
                     doc: .models
                 )
             }
@@ -137,12 +146,16 @@ struct FluidAudioModelCardView: View {
     private var progressSection: some View {
         Group {
             if isDownloading || fluidAudioModelManager.isPaused(model) {
-                let progress = fluidAudioModelManager.downloadProgress[model.name] ?? fluidAudioModelManager.downloadStates[model.name]?.fractionCompleted ?? 0.0
+                let progress =
+                    fluidAudioModelManager.downloadProgress[model.name] ?? fluidAudioModelManager.downloadStates[
+                        model.name]?.fractionCompleted ?? 0.0
                 VStack(alignment: .leading, spacing: 4) {
                     ProgressView(value: progress)
                         .progressViewStyle(LinearProgressViewStyle())
                     HStack {
-                        Text(fluidAudioModelManager.downloadStates[model.name]?.phase == .resuming ? "Resuming…" : "Downloading…")
+                        Text(
+                            fluidAudioModelManager.downloadStates[model.name]?.phase == .resuming
+                                ? "Resuming…" : "Downloading…")
                         Spacer()
                         Text(verbatim: "\(Int(progress * 100))%")
                         Text("Byte count unavailable")

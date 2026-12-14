@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import Testing
+
 @testable import Zerm
 
 /// The file transcription queue, History persistence and error mapping. Every step is a closure,
@@ -38,13 +39,14 @@ struct FileTranscriptionQueueTests {
         try await Self.waitUntilIdle(queue)
 
         // Speakers first, so the transcription can follow them.
-        #expect(probe.states == [
-            .converting,
-            .diarizing(progress: 0),
-            .diarizing(progress: 0.25),
-            .transcribing(progress: 0),
-            .transcribing(progress: 0.5)
-        ])
+        #expect(
+            probe.states == [
+                .converting,
+                .diarizing(progress: 0),
+                .diarizing(progress: 0.25),
+                .transcribing(progress: 0),
+                .transcribing(progress: 0.5),
+            ])
         let job = try #require(queue.jobs.first)
         #expect(job.state == .completed)
         #expect(probe.saved.count == 1)
@@ -190,7 +192,8 @@ struct FileTranscriptionQueueTests {
     @Test func silentFileFailsWithNoSpeech() async throws {
         let probe = Probe()
         var steps = Self.steps(probe)
-        steps.transcribe = { _, _, _, _ in .init(segments: [TranscriptSegment(start: 0, end: 30, text: "  ")], gaps: []) }
+        steps.transcribe = { _, _, _, _ in .init(segments: [TranscriptSegment(start: 0, end: 30, text: "  ")], gaps: [])
+        }
         let queue = Self.queue(steps, probe: probe)
 
         queue.add([Self.source("silence.wav")])
@@ -287,7 +290,8 @@ struct FileTranscriptionQueueTests {
         let transcript = Self.namedTranscript()
         let id = transcript.transcriptionID
         let file = try fixture.makeAudio()
-        let config = ModelConfiguration(url: fixture.directory.appendingPathComponent("test.store"), cloudKitDatabase: .none)
+        let config = ModelConfiguration(
+            url: fixture.directory.appendingPathComponent("test.store"), cloudKitDatabase: .none)
         let container = try ModelContainer(for: Transcription.self, configurations: config)
         #expect(TranscriptionAutoCleanupService.canSweep(container))
         #expect(!TranscriptionAutoCleanupService.canSweep(fixture.context.container))
@@ -297,7 +301,8 @@ struct FileTranscriptionQueueTests {
         try fixture.store.save(transcript)
         try FileManager.default.moveItem(at: file, to: fixture.store.audioURL(for: id))
         for _ in 0..<2 {
-            let history = FileTranscriptionHistory(modelContext: ModelContext(container), store: fixture.store, didSave: { _ in })
+            let history = FileTranscriptionHistory(
+                modelContext: ModelContext(container), store: fixture.store, didSave: { _ in })
             try history.recoverInterruptedImports()
             #expect(!FileManager.default.fileExists(atPath: marker.path))
             // Simulate a crash after DB commit but before marker removal.
@@ -410,15 +415,24 @@ struct FileTranscriptionQueueTests {
         let model = "Whisper Large v3 Turbo"
         #expect(FileTranscriptionError(URLError(.notConnectedToInternet), modelName: model) == .network)
         #expect(FileTranscriptionError(URLError(.timedOut), modelName: model) == .network)
-        #expect(FileTranscriptionError(CloudTranscriptionError.networkError(URLError(.cannotFindHost)), modelName: model) == .network)
-        #expect(FileTranscriptionError(CloudTranscriptionError.missingAPIKey, modelName: model) == .cloudKeyMissing(model))
-        #expect(FileTranscriptionError(CloudTranscriptionError.apiRequestFailed(statusCode: 401, message: "no"), modelName: model) == .cloudKeyMissing(model))
+        #expect(
+            FileTranscriptionError(CloudTranscriptionError.networkError(URLError(.cannotFindHost)), modelName: model)
+                == .network)
+        #expect(
+            FileTranscriptionError(CloudTranscriptionError.missingAPIKey, modelName: model) == .cloudKeyMissing(model))
+        #expect(
+            FileTranscriptionError(
+                CloudTranscriptionError.apiRequestFailed(statusCode: 401, message: "no"), modelName: model)
+                == .cloudKeyMissing(model))
         #expect(FileTranscriptionError(ZermEngineError.modelLoadFailed, modelName: model) == .modelUnavailable(model))
         #expect(FileTranscriptionError(AudioFileConverter.ConversionError.emptyAudio, modelName: model) == .noAudio)
-        #expect(FileTranscriptionError(AudioFileConverter.ConversionError.unreadable("x.mov"), modelName: model) == .unreadableFile)
+        #expect(
+            FileTranscriptionError(AudioFileConverter.ConversionError.unreadable("x.mov"), modelName: model)
+                == .unreadableFile)
         #expect(FileTranscriptionError(FileTranscriptionError.noSpeech, modelName: model) == .noSpeech)
 
-        let server = FileTranscriptionError(CloudTranscriptionError.apiRequestFailed(statusCode: 500, message: "busy"), modelName: model)
+        let server = FileTranscriptionError(
+            CloudTranscriptionError.apiRequestFailed(statusCode: 500, message: "busy"), modelName: model)
         guard case .failed(let detail) = server else {
             Issue.record("A server error is a plain failure, got \(server)")
             return
@@ -429,7 +443,7 @@ struct FileTranscriptionQueueTests {
     @Test func everyErrorHasAMessage() {
         let errors: [FileTranscriptionError] = [
             .unsupportedFile, .noAudio, .unreadableFile, .noModelSelected, .modelUnavailable("M"),
-            .cloudKeyMissing("M"), .network, .noSpeech, .failed("detail")
+            .cloudKeyMissing("M"), .network, .noSpeech, .failed("detail"),
         ]
         for error in errors {
             #expect(!error.message.isEmpty)
@@ -442,7 +456,7 @@ struct FileTranscriptionQueueTests {
     nonisolated private static let twoSpeakerTranscript = WindowedFileTranscriber.Transcript(
         segments: [
             TranscriptSegment(start: 0, end: 5, text: "Welcome to the show"),
-            TranscriptSegment(start: 5, end: 10, text: "Thanks for having me")
+            TranscriptSegment(start: 5, end: 10, text: "Thanks for having me"),
         ],
         gaps: []
     )
@@ -450,15 +464,17 @@ struct FileTranscriptionQueueTests {
     /// What speaker-by-speaker transcription returns for `twoSpeakerTurns`.
     nonisolated private static let labelledTranscript = WindowedFileTranscriber.Transcript(
         segments: [
-            TranscriptSegment(start: 0, end: 5, text: "Welcome to the show", speakerIndex: 4, speakerConfidence: .diarizedTurn),
-            TranscriptSegment(start: 5, end: 10, text: "Thanks for having me", speakerIndex: 2, speakerConfidence: .diarizedTurn)
+            TranscriptSegment(
+                start: 0, end: 5, text: "Welcome to the show", speakerIndex: 4, speakerConfidence: .diarizedTurn),
+            TranscriptSegment(
+                start: 5, end: 10, text: "Thanks for having me", speakerIndex: 2, speakerConfidence: .diarizedTurn),
         ],
         gaps: []
     )
 
     nonisolated private static let twoSpeakerTurns = [
         SpeakerTurn(speakerIndex: 4, start: 0, end: 5),
-        SpeakerTurn(speakerIndex: 2, start: 5, end: 10)
+        SpeakerTurn(speakerIndex: 2, start: 5, end: 10),
     ]
 
     private static func namedTranscript() -> FileTranscript {

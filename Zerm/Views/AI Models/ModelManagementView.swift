@@ -1,6 +1,6 @@
-import SwiftUI
-import SwiftData
 import AppKit
+import SwiftData
+import SwiftUI
 import UniformTypeIdentifiers
 
 enum ModelFilter: CaseIterable, Identifiable {
@@ -57,9 +57,10 @@ struct ModelManagementView: View {
     @State private var selectedCloudProvider: ModelProvider?
     @State private var isShowingSettings = false
     @State private var appleSpeechSupportsHebrew = AppleSpeechLanguageSupport.supportsHebrew
-    @State private var replacementNotice = UserDefaults.standard.dictionary(
-        forKey: RetiredLocalTranscriptionModelMigration.replacementNoticeKey
-    ) as? [String: String]
+    @State private var replacementNotice =
+        UserDefaults.standard.dictionary(
+            forKey: RetiredLocalTranscriptionModelMigration.replacementNoticeKey
+        ) as? [String: String]
     @State private var isShowingModelCredits = false
     @State private var noticeRequest: ModelDownloadNoticeRequest?
 
@@ -117,7 +118,9 @@ struct ModelManagementView: View {
             ModelCreditsView()
         }
         .sheet(item: $noticeRequest) { request in
-            ModelDownloadNoticeView(assetID: request.assetID, modelName: request.modelName, provenance: request.provenance, onDownload: request.onDownload)
+            ModelDownloadNoticeView(
+                assetID: request.assetID, modelName: request.modelName, provenance: request.provenance,
+                onDownload: request.onDownload)
         }
         .task {
             appleSpeechSupportsHebrew = await AppleSpeechLanguageSupport.refresh()
@@ -167,7 +170,10 @@ struct ModelManagementView: View {
                     .font(.headline)
                     .foregroundColor(.accentColor)
                 InfoTip(
-                    String(localized: "The model that transcribes your speech unless a Power Mode says otherwise. Choose a different one with Set as Default on any card below."),
+                    String(
+                        localized:
+                            "The model that transcribes your speech unless a Power Mode says otherwise. Choose a different one with Set as Default on any card below."
+                    ),
                     doc: .models
                 )
             }
@@ -226,10 +232,13 @@ struct ModelManagementView: View {
 
     private func downloadRequiredRow(for model: any TranscriptionModel) -> some View {
         HStack(spacing: 10) {
-            Label("Download required — this model is not on this Mac yet, so dictation won't work until it is downloaded.", systemImage: "exclamationmark.triangle.fill")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(.orange)
-                .fixedSize(horizontal: false, vertical: true)
+            Label(
+                "Download required — this model is not on this Mac yet, so dictation won't work until it is downloaded.",
+                systemImage: "exclamationmark.triangle.fill"
+            )
+            .font(.system(size: 12, weight: .medium))
+            .foregroundColor(.orange)
+            .fixedSize(horizontal: false, vertical: true)
 
             Spacer()
 
@@ -283,18 +292,21 @@ struct ModelManagementView: View {
         guard let provenance = model.provenance else { return }
         let action = { download(model) }
         if ModelDownloadNoticePolicy.requiresNotice(assetID: model.name, provenance: provenance) {
-            noticeRequest = ModelDownloadNoticeRequest(assetID: model.name, modelName: model.displayName, provenance: provenance, onDownload: action)
+            noticeRequest = ModelDownloadNoticeRequest(
+                assetID: model.name, modelName: model.displayName, provenance: provenance, onDownload: action)
         } else {
             action()
         }
     }
 
     private func replacementNoticeBanner(_ notice: [String: String]) -> some View {
-        let retired = RetiredLocalTranscriptionModelMigration.retiredDisplayNames[
-            notice[RetiredLocalTranscriptionModelMigration.noticeRetiredNameKey] ?? ""
-        ] ?? notice[RetiredLocalTranscriptionModelMigration.noticeRetiredNameKey] ?? ""
+        let retired =
+            RetiredLocalTranscriptionModelMigration.retiredDisplayNames[
+                notice[RetiredLocalTranscriptionModelMigration.noticeRetiredNameKey] ?? ""
+            ] ?? notice[RetiredLocalTranscriptionModelMigration.noticeRetiredNameKey] ?? ""
         let replacementName = notice[RetiredLocalTranscriptionModelMigration.noticeReplacementNameKey]
-        let replacement = transcriptionModelManager.allAvailableModels
+        let replacement =
+            transcriptionModelManager.allAvailableModels
             .first { $0.name == replacementName }?.displayName ?? replacementName ?? ""
 
         return HStack(spacing: 10) {
@@ -330,7 +342,8 @@ struct ModelManagementView: View {
     }
 
     private var languageSelectionSection: some View {
-        LanguageSelectionView(transcriptionModelManager: transcriptionModelManager, displayMode: .full, whisperPrompt: whisperPrompt)
+        LanguageSelectionView(
+            transcriptionModelManager: transcriptionModelManager, displayMode: .full, whisperPrompt: whisperPrompt)
     }
 
     // MARK: - Model lists
@@ -360,7 +373,10 @@ struct ModelManagementView: View {
                     }
 
                     InfoTip(
-                        String(localized: "Recommended picks the best English, multilingual and Hebrew models this Mac runs comfortably. Local models run on this Mac with no network and no per-word cost. Cloud models are usually more accurate but send your audio to a provider and need an API key. Custom is for your own OpenAI-compatible endpoint."),
+                        String(
+                            localized:
+                                "Recommended picks the best English, multilingual and Hebrew models this Mac runs comfortably. Local models run on this Mac with no network and no per-word cost. Cloud models are usually more accurate but send your audio to a provider and need an API key. Custom is for your own OpenAI-compatible endpoint."
+                        ),
                         doc: .models
                     )
                 }
@@ -457,9 +473,10 @@ struct ModelManagementView: View {
     }
 
     private func modelCard(_ model: any TranscriptionModel) -> some View {
-        let isWarming = (model as? WhisperModel).map { whisperModel in
-            warmupCoordinator.isWarming(modelNamed: whisperModel.name)
-        } ?? false
+        let isWarming =
+            (model as? WhisperModel).map { whisperModel in
+                warmupCoordinator.isWarming(modelNamed: whisperModel.name)
+            } ?? false
 
         return ModelCardView(
             model: model,
@@ -468,11 +485,14 @@ struct ModelManagementView: View {
             transcriptionModelManager: transcriptionModelManager,
             isDownloaded: isModelDownloaded(model),
             isCurrent: transcriptionModelManager.currentTranscriptionModel?.name == model.name,
-            downloadProgress: model.provider == .sherpaOnnx ? sherpaOnnxModelManager.downloadProgress : whisperModelManager.downloadProgress,
-            downloadState: model.provider == .sherpaOnnx ? sherpaOnnxModelManager.downloadStates[model.name] : whisperModelManager.downloadStates[model.name],
+            downloadProgress: model.provider == .sherpaOnnx
+                ? sherpaOnnxModelManager.downloadProgress : whisperModelManager.downloadProgress,
+            downloadState: model.provider == .sherpaOnnx
+                ? sherpaOnnxModelManager.downloadStates[model.name] : whisperModelManager.downloadStates[model.name],
             modelURL: whisperModelManager.availableModels.first { $0.name == model.name }?.url,
             isWarming: isWarming,
-            downloadError: model.provider == .sherpaOnnx ? sherpaOnnxModelManager.downloadErrors[model.name] : whisperModelManager.downloadErrors[model.name],
+            downloadError: model.provider == .sherpaOnnx
+                ? sherpaOnnxModelManager.downloadErrors[model.name] : whisperModelManager.downloadErrors[model.name],
             isPaused: isPaused(model),
             deleteAction: {
                 if let customModel = model as? CustomCloudModel {
@@ -483,7 +503,9 @@ struct ModelManagementView: View {
                         transcriptionModelManager.refreshAllAvailableModels()
                     }
                     isShowingDeleteAlert = true
-                } else if let downloadedModel = whisperModelManager.availableModels.first(where: { $0.name == model.name }) {
+                } else if let downloadedModel = whisperModelManager.availableModels.first(where: {
+                    $0.name == model.name
+                }) {
                     alertTitle = "Delete Model"
                     alertMessage = "Are you sure you want to delete the model '\(downloadedModel.name)'?"
                     deleteActionClosure = {
@@ -520,9 +542,10 @@ struct ModelManagementView: View {
             resumeDownloadAction: (model as? WhisperModel).map { whisperModel in
                 { whisperModelManager.resumeDownload(whisperModel) }
             },
-            editAction: model.provider == .custom ? { customModel in
-                customModelToEdit = customModel
-            } : nil
+            editAction: model.provider == .custom
+                ? { customModel in
+                    customModelToEdit = customModel
+                } : nil
         )
     }
 
@@ -567,7 +590,10 @@ struct ModelManagementView: View {
 
     private var localModels: [any TranscriptionModel] {
         transcriptionModelManager.allAvailableModels.filter { model in
-            guard model.provider == .whisper || model.provider == .nativeApple || model.provider == .fluidAudio || model.provider == .sherpaOnnx else {
+            guard
+                model.provider == .whisper || model.provider == .nativeApple || model.provider == .fluidAudio
+                    || model.provider == .sherpaOnnx
+            else {
                 return false
             }
             switch selectedLocalFilter {
@@ -581,7 +607,9 @@ struct ModelManagementView: View {
 
     private var localModelSections: some View {
         let models = localModels
-        let legacy = models.filter { $0.isLegacyWhisper && !isModelDownloaded($0) && !isDownloading($0) && !isPaused($0) }
+        let legacy = models.filter {
+            $0.isLegacyWhisper && !isModelDownloaded($0) && !isDownloading($0) && !isPaused($0)
+        }
         let hidden = Set(legacy.map(\.name))
         return VStack(alignment: .leading, spacing: 16) {
             modelCatalogSections(models.filter { !hidden.contains($0.name) })
@@ -596,9 +624,10 @@ struct ModelManagementView: View {
     @ViewBuilder
     private func localModelSection(_ title: LocalizedStringKey, models: [any TranscriptionModel]) -> some View {
         if !models.isEmpty {
-            let recommendedNames = Set(HardwareCapability.RecommendationNeed.allCases.compactMap {
-                HardwareCapability.recommendedLocalModel(for: $0, among: models)?.name
-            })
+            let recommendedNames = Set(
+                HardwareCapability.RecommendationNeed.allCases.compactMap {
+                    HardwareCapability.recommendedLocalModel(for: $0, among: models)?.name
+                })
             let orderedModels = models.sorted { lhs, rhs in
                 let lhsRecommended = recommendedNames.contains(lhs.name)
                 let rhsRecommended = recommendedNames.contains(rhs.name)
@@ -645,7 +674,9 @@ struct ModelManagementView: View {
             .buttonStyle(.plain)
 
             InfoTip(
-                String(localized: "Add a custom fine-tuned whisper model to use with Zerm. Select the downloaded .bin file."),
+                String(
+                    localized:
+                        "Add a custom fine-tuned whisper model to use with Zerm. Select the downloaded .bin file."),
                 learnMoreURL: Links.docString(.customLocalWhisperModels)
             )
             .help("Read more about custom local models")
@@ -664,7 +695,9 @@ struct ModelManagementView: View {
     }
 
     private var cloudProviderChips: some View {
-        let providers = CloudProviderRegistry.allProviders.map(\.modelProvider).sorted { $0.companyName < $1.companyName }
+        let providers = CloudProviderRegistry.allProviders.map(\.modelProvider).sorted {
+            $0.companyName < $1.companyName
+        }
 
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
@@ -699,7 +732,7 @@ struct ModelManagementView: View {
                 onModelAdded: {
                     // Refresh the models when a new custom model is added
                     transcriptionModelManager.refreshAllAvailableModels()
-                    customModelToEdit = nil // Clear editing state
+                    customModelToEdit = nil  // Clear editing state
                 },
                 editingModel: customModelToEdit
             )
@@ -727,11 +760,11 @@ struct ModelManagementView: View {
             if let company { CompanyMark(company: company, size: 18) }
             text
         }
-            .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
-            .foregroundColor(isSelected ? .primary : .primary.opacity(0.7))
-            .padding(.horizontal, 12)
-            .padding(.vertical, 5)
-            .background(CardBackground(isSelected: isSelected, cornerRadius: 16))
+        .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
+        .foregroundColor(isSelected ? .primary : .primary.opacity(0.7))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 5)
+        .background(CardBackground(isSelected: isSelected, cornerRadius: 16))
     }
 
     // MARK: - Banners
@@ -779,9 +812,11 @@ struct ModelManagementView: View {
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundColor(.orange)
 
-            Text("\(HardwareCapability.summary) — recommendations are tuned for this Mac; models that need more memory are marked or unavailable")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundColor(.primary.opacity(0.85))
+            Text(
+                "\(HardwareCapability.summary) — recommendations are tuned for this Mac; models that need more memory are marked or unavailable"
+            )
+            .font(.system(size: 13, weight: .medium))
+            .foregroundColor(.primary.opacity(0.85))
 
             Spacer()
         }
@@ -829,7 +864,8 @@ extension TranscriptionModel {
     }
 
     var isLegacyWhisper: Bool {
-        provider == .whisper && ["ggml-large-v2", "ggml-tiny", "ggml-base", "ggml-small"].contains { name.hasPrefix($0) }
+        provider == .whisper
+            && ["ggml-large-v2", "ggml-tiny", "ggml-base", "ggml-small"].contains { name.hasPrefix($0) }
     }
 }
 
@@ -838,8 +874,10 @@ struct CompanyMark: View {
     let size: CGFloat
 
     static func asset(for company: String) -> String {
-        let aliases = ["Gemini": "google", "Fermion Research": "fermion", "Alpha Cephei (Vosk)": "alphacephei",
-                       "Hugging Face": "huggingface", "ivrit.ai": "ivrit"]
+        let aliases = [
+            "Gemini": "google", "Fermion Research": "fermion", "Alpha Cephei (Vosk)": "alphacephei",
+            "Hugging Face": "huggingface", "ivrit.ai": "ivrit",
+        ]
         return "company-" + (aliases[company] ?? company.lowercased())
     }
 
