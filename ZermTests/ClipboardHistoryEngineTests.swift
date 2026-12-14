@@ -8,6 +8,29 @@ import Testing
 
 @Suite(.serialized)
 struct ClipboardHistoryEngineTests {
+    @Test func evictionRefusesDirectoriesAndRetriesAfterRepair() async throws {
+        try await Self.withStore { store, context in
+            let (defaults, directory, _) = context
+            let item = try #require(
+                ClipboardItem.capture(representations: [Self.text("sample")], sourceApp: Self.source))
+            let saved = try await store.capture(item)
+            let thumbnail = directory.appendingPathComponent("\(saved.id.uuidString).thumb.enc", isDirectory: true)
+            let marker = thumbnail.appendingPathComponent("keep")
+            try FileManager.default.createDirectory(at: thumbnail, withIntermediateDirectories: false)
+            try Data("fixture".utf8).write(to: marker)
+
+            defaults.set(1, forKey: ClipboardHistorySettings.Keys.maximumItemSize)
+            await #expect(throws: (any Error).self) { try await store.cleanupExpired() }
+            #expect(FileManager.default.fileExists(atPath: marker.path))
+            try FileManager.default.removeItem(at: thumbnail)
+            let repaired = directory.appendingPathComponent("\(saved.id.uuidString).thumb.enc", isDirectory: false)
+            try Data("fixture".utf8).write(to: repaired)
+            try await store.cleanupExpired()
+            #expect(!FileManager.default.fileExists(atPath: repaired.path))
+            #expect(try await store.totalCount() == 0)
+        }
+    }
+
     @Test func detectionRecognizesEmailsURLsColorsAndRejectsInvalidForms() {
         #expect(ClipboardDetection.isEmail("person@example.org"))
         #expect(ClipboardDetection.isEmail("mailto:person@example.org"))

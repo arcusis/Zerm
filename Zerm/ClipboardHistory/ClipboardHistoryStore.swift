@@ -1,5 +1,6 @@
 import AppKit
 import CryptoKit
+import Darwin
 import Foundation
 import os
 
@@ -1095,10 +1096,13 @@ actor ClipboardHistoryStore {
                     barcodePayloads: payloadBarcodes[id]
                 ))
             let encrypted = try encryption.seal(payload)
-            try encrypted.write(to: directoryURL.appendingPathComponent("\(id.uuidString).blob.enc"), options: .atomic)
+            try encrypted.write(
+                to: directoryURL.appendingPathComponent("\(id.uuidString).blob.enc", isDirectory: false),
+                options: .atomic)
             if let thumbnailData = thumbnails[id] {
                 try encryption.seal(thumbnailData).write(
-                    to: directoryURL.appendingPathComponent("\(id.uuidString).thumb.enc"), options: .atomic
+                    to: directoryURL.appendingPathComponent("\(id.uuidString).thumb.enc", isDirectory: false),
+                    options: .atomic
                 )
             }
             payloads.removeValue(forKey: id)
@@ -1114,19 +1118,25 @@ actor ClipboardHistoryStore {
         dirtyPayloadIDs.removeAll()
         for id in pendingBlobDeletes {
             if !activeIDs.contains(id) {
-                for suffix in ["blob", "thumb"] {
-                    let url = directoryURL.appendingPathComponent("\(id.uuidString).\(suffix).enc")
-                    do { try FileManager.default.removeItem(at: url) } catch CocoaError.fileNoSuchFile {
-                        continue
-                    } catch {
-                        logger.error("Could not delete retired clipboard payload")
-                        throw error
-                    }
-                }
+                try deletePayloadFile(id, suffix: "blob")
+                try deletePayloadFile(id, suffix: "thumb")
             }
             pendingBlobDeletes.remove(id)
         }
         if deferCaches { scheduleIndexWrite() } else { writeCaches() }
+    }
+
+    /// A missing file is normal for optional thumbnails and retries. Never remove a directory recursively.
+    private func deletePayloadFile(_ id: UUID, suffix: String) throws {
+        let url = directoryURL.appendingPathComponent("\(id.uuidString).\(suffix).enc", isDirectory: false)
+        try url.withUnsafeFileSystemRepresentation { path in
+            guard let path else { throw POSIXError(.EINVAL) }
+            guard Darwin.unlink(path) != 0 else { return }
+            let code = errno
+            guard code != ENOENT else { return }
+            logger.error("Could not delete retired clipboard payload (errno \(code))")
+            throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
+        }
     }
 
     private func writeCaches() {
@@ -1169,7 +1179,7 @@ actor ClipboardHistoryStore {
                 recognizedText: payloadOCR[id], barcodePayloads: payloadBarcodes[id]
             )
         }
-        let url = directoryURL.appendingPathComponent("\(id.uuidString).blob.enc")
+        let url = directoryURL.appendingPathComponent("\(id.uuidString).blob.enc", isDirectory: false)
         guard FileManager.default.fileExists(atPath: url.path) else { throw ClipboardHistoryError.missingPayload }
         do {
             let decrypted = try encryption.open(Data(contentsOf: url))
@@ -1185,7 +1195,7 @@ actor ClipboardHistoryStore {
     }
 
     private func loadThumbnail(_ id: UUID) throws -> Data? {
-        let url = directoryURL.appendingPathComponent("\(id.uuidString).thumb.enc")
+        let url = directoryURL.appendingPathComponent("\(id.uuidString).thumb.enc", isDirectory: false)
         if FileManager.default.fileExists(atPath: url.path) {
             return try encryption.open(Data(contentsOf: url))
         }
