@@ -223,11 +223,11 @@ private final class MainThreadLinkPresentationProvider: ClipboardLinkPresentatio
     private let completesImmediately: Bool
     private(set) var startedOnMainThread = false
     private(set) var cancelled = false
-    private var completion: ((LPLinkMetadata?, Error?) -> Void)?
+    private var completion: (@Sendable (LPLinkMetadata?, Error?) -> Void)?
 
     init(completesImmediately: Bool = true) { self.completesImmediately = completesImmediately }
 
-    func startFetchingMetadata(for url: URL, completionHandler: @escaping (LPLinkMetadata?, Error?) -> Void) {
+    func startFetchingMetadata(for url: URL, completionHandler: @escaping @Sendable (LPLinkMetadata?, Error?) -> Void) {
         startedOnMainThread = Thread.isMainThread
         completion = completionHandler
         if completesImmediately { completionHandler(LPLinkMetadata(), nil) }

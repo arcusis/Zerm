@@ -189,10 +189,14 @@ final class SherpaOnnxModelManager: ObservableObject {
                 downloadRequests[assetID] = request
                 task.resume()
 
-                func completion(_ temporaryURL: URL?, _ response: URLResponse?, _ error: Error?) {
+                @Sendable func completion(_ temporaryURL: URL?, _ response: URLResponse?, _ error: Error?) {
                     defer {
                         request.finish()
-                        Task { @MainActor in self.downloadRequests[assetID] = nil }
+                        Task { @MainActor in
+                            if self.downloadRequests[assetID] === request {
+                                self.downloadRequests[assetID] = nil
+                            }
+                        }
                     }
                     if let error { continuation.resume(throwing: error); return }
                     guard let response = response as? HTTPURLResponse,

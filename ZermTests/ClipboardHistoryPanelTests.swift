@@ -1006,6 +1006,7 @@ struct ClipboardHistoryPanelTests {
         }
     }
 
+    @MainActor
     private func withPanelModel(
         _ body: @MainActor (ClipboardHistoryPanelModel, ClipboardHistoryStore, UserDefaults) async throws -> Void
     ) async throws {
@@ -1014,7 +1015,7 @@ struct ClipboardHistoryPanelTests {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
             suite, isDirectory: true)
         let store = try ClipboardHistoryStore(directoryURL: directory, keyData: Data(repeating: 7, count: 32), defaults: defaults)
-        let model = await MainActor.run { ClipboardHistoryPanelModel(store: store, defaults: defaults) }
+        let model = ClipboardHistoryPanelModel(store: store, defaults: defaults)
         defer {
             defaults.removePersistentDomain(forName: suite)
             try? FileManager.default.removeItem(at: directory)

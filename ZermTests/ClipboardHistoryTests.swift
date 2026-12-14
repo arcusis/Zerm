@@ -529,14 +529,6 @@ struct ClipboardHistoryTests {
     @Test @MainActor func lockAndSleepNotificationsClearHistoryUsingInjectedCenter() async throws {
         let suite = "ClipboardHistoryLifecycleTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
-        let keys = [
-            ClipboardHistorySettings.Keys.clearOnLock,
-            ClipboardHistorySettings.Keys.clearOnSleep,
-            ClipboardHistorySettings.Keys.clearOnRestart,
-            ClipboardHistorySettings.Keys.clearOnQuit,
-            ClipboardHistorySettings.Keys.keepFavoritesOnClear,
-            ClipboardHistorySettings.Keys.keepTaggedOnClear
-        ]
         defer {
             defaults.removePersistentDomain(forName: suite)
         }

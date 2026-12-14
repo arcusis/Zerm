@@ -85,8 +85,6 @@ struct ClipboardHistoryScaleTests {
         let memoryDelta = max(0, Self.residentMemory() - memoryBefore)
 
         let measurements = "capture_10000_ms=\(Int(captureMilliseconds))\nsearch_ms=\(String(format: "%.2f", searchMilliseconds))\ncold_store_load_ms=\(String(format: "%.2f", loadMilliseconds))\nfirst_page_plus_count_ms=\(String(format: "%.2f", firstPageMilliseconds))\nresident_delta_mib=\(memoryDelta / 1_048_576)\n"
-        try? FileManager.default.createDirectory(atPath: "/tmp/zerm-work", withIntermediateDirectories: true)
-        try? measurements.write(toFile: "/tmp/zerm-work/389-scale-metrics.txt", atomically: true, encoding: .utf8)
         print("Clipboard scale: \(measurements.replacingOccurrences(of: "\n", with: "; "))")
         #expect(results.first?.preview == "scale row 9999")
         #expect(firstPage.count == 100)
