@@ -41,3 +41,28 @@ test("clean refuses to traverse a symlinked build directory", (t) => {
   assert.throws(clean, /Refusing to clean symlink/);
   assert.ok(existsSync(join(outside, "Build")));
 });
+
+test("release preflight rejects stale native pins and incomplete framework pairs", (t) => {
+  const { root } = sandbox(t);
+  const frameworks = ["whisper", "sherpa", "llama", "onnx"];
+  for (const name of frameworks) {
+    mkdirSync(join(root, name));
+    writeFileSync(join(root, name, "Info.plist"), "fixture");
+    writeFileSync(join(root, name, ".zerm-pinned-commit"), name);
+  }
+  const verify = () => execFileSync("make", [
+    "-f", makefile, "verify-release-deps",
+    "FRAMEWORK_PATH=whisper", "WHISPER_COMMIT=whisper",
+    "SHERPA_XCFRAMEWORK=sherpa", "SHERPA_COMMIT=sherpa",
+    "LLAMA_XCFRAMEWORK=llama", "LLAMA_COMMIT=llama",
+    "ONNX_XCFRAMEWORK=onnx",
+  ], { cwd: root, stdio: "pipe" });
+
+  verify();
+  const stamp = join(root, "sherpa", ".zerm-pinned-commit");
+  writeFileSync(stamp, "old");
+  assert.throws(verify, /stale sherpa/);
+  writeFileSync(stamp, "sherpa");
+  rmSync(join(root, "onnx", "Info.plist"));
+  assert.throws(verify, /Missing onnx/);
+});

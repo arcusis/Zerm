@@ -60,7 +60,7 @@ CHECK_NO_HOME_PATHS = if find "$(1)" -type f \( -perm -u+x -o -name '*.a' \) -ex
 # Build process
 whisper:
 	@mkdir -p "$(DEPS_DIR)"
-	@set -e; if [ "$$(cat "$(FRAMEWORK_PATH)/$(PIN_STAMP)" 2>/dev/null)" != "$(WHISPER_COMMIT)" ]; then \
+	@set -e; if [ ! -f "$(FRAMEWORK_PATH)/Info.plist" ] || [ "$$(cat "$(FRAMEWORK_PATH)/$(PIN_STAMP)" 2>/dev/null)" != "$(WHISPER_COMMIT)" ]; then \
 		echo "Building whisper.xcframework $(WHISPER_COMMIT) in $(DEPS_DIR)..."; \
 		rm -rf "$(FRAMEWORK_PATH)"; \
 		if [ ! -d "$(WHISPER_CPP_DIR)" ]; then \
@@ -81,7 +81,7 @@ whisper:
 # repackage its merged static library and headers as a library xcframework.
 sherpa:
 	@mkdir -p "$(DEPS_DIR)"
-	@set -e; if [ "$$(cat "$(SHERPA_XCFRAMEWORK)/$(PIN_STAMP)" 2>/dev/null)" != "$(SHERPA_COMMIT)" ]; then \
+	@set -e; if [ ! -f "$(SHERPA_XCFRAMEWORK)/Info.plist" ] || [ ! -f "$(ONNX_XCFRAMEWORK)/Info.plist" ] || [ "$$(cat "$(SHERPA_XCFRAMEWORK)/$(PIN_STAMP)" 2>/dev/null)" != "$(SHERPA_COMMIT)" ]; then \
 		echo "Building sherpa-onnx.xcframework $(SHERPA_COMMIT) in $(DEPS_DIR)..."; \
 		rm -rf "$(SHERPA_BUILD)" "$(SHERPA_DIR)/build-macos"; \
 		if [ ! -d "$(SHERPA_DIR)/.git" ]; then \
@@ -113,7 +113,7 @@ sherpa:
 # upstream script accepts a macOS slice selector and no longer matches the legacy transformer.
 llama:
 	@mkdir -p "$(DEPS_DIR)"
-	@set -e; if [ "$$(cat "$(LLAMA_XCFRAMEWORK)/$(PIN_STAMP)" 2>/dev/null)" != "$(LLAMA_COMMIT)" ]; then \
+	@set -e; if [ ! -f "$(LLAMA_XCFRAMEWORK)/Info.plist" ] || [ "$$(cat "$(LLAMA_XCFRAMEWORK)/$(PIN_STAMP)" 2>/dev/null)" != "$(LLAMA_COMMIT)" ]; then \
 		echo "Building llama.xcframework $(LLAMA_COMMIT) in $(DEPS_DIR)..."; \
 		rm -rf "$(LLAMA_XCFRAMEWORK)"; \
 		if [ ! -d "$(LLAMA_DIR)/.git" ]; then \
@@ -192,9 +192,21 @@ install: local
 	@echo ""
 	@echo "Re-grant Accessibility and Screen Recording in Zerm → Permissions."
 
+.PHONY: verify-release-deps
+verify-release-deps:
+	@set -eu; verify_framework() { \
+		test -f "$$1/Info.plist" && test "$$(cat "$$1/$(PIN_STAMP)" 2>/dev/null)" = "$$2" || { \
+			echo "Missing or stale $$1. Run make setup with the same DEPS_DIR before signing." >&2; exit 1; \
+		}; \
+	}; \
+	verify_framework "$(FRAMEWORK_PATH)" "$(WHISPER_COMMIT)"; \
+	verify_framework "$(SHERPA_XCFRAMEWORK)" "$(SHERPA_COMMIT)"; \
+	verify_framework "$(LLAMA_XCFRAMEWORK)" "$(LLAMA_COMMIT)"; \
+	test -f "$(ONNX_XCFRAMEWORK)/Info.plist" || { echo "Missing $(ONNX_XCFRAMEWORK)" >&2; exit 1; }
+
 # Build the Developer ID signed + notarized DMG and Sparkle ZIP (see scripts/release.sh)
 release: check setup
-	@scripts/release.sh
+	@ZERM_DEPS_DIR="$(DEPS_DIR)" scripts/release.sh
 
 # Reset TCC permissions for Zerm (run after rebuilding with a new ad-hoc signature)
 reset-permissions:

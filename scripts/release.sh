@@ -178,6 +178,17 @@ if [ -n "${DMGBUILD_BIN:-}" ] && [ ! -x "$DMGBUILD_BIN" ]; then
     echo "error: DMGBUILD_BIN must point to an executable dmgbuild."
     exit 1
 fi
+if [[ "$SIGN_IDENTITY" == "Developer ID Application:"* ]]; then
+    matches=$(security find-identity -v -p codesigning | grep -Fc "\"$SIGN_IDENTITY\"" || true)
+    if [ "$matches" -gt 1 ]; then
+        echo "Multiple signing certificates match. Set SIGN_IDENTITY to the intended Developer ID certificate fingerprint." >&2
+        exit 1
+    fi
+fi
+if [ -z "$PREBUILT_SOURCE" ]; then
+    ZERM_DEPS_DIR="${ZERM_DEPS_DIR:-$HOME/Zerm-Dependencies}"
+    make -C "$REPO_ROOT" verify-release-deps DEPS_DIR="$ZERM_DEPS_DIR"
+fi
 rm -rf "$DERIVED_DATA"
 if [ -n "$PREBUILT_SOURCE" ]; then
     echo "==> Staging validated prebuilt Release app"
@@ -190,6 +201,8 @@ else
     # shellcheck disable=SC2016 # Xcode, not this shell, expands $(inherited).
     xcodebuild -project "$REPO_ROOT/Zerm.xcodeproj" -scheme Zerm -configuration Release \
         -derivedDataPath "$DERIVED_DATA" \
+        -onlyUsePackageVersionsFromResolvedFile \
+        ZERM_DEPS_DIR="$ZERM_DEPS_DIR" \
         ARCHS=arm64 \
         CODE_SIGN_STYLE=Manual \
         CODE_SIGN_IDENTITY="$SIGN_IDENTITY" \
