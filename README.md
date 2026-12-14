@@ -152,7 +152,7 @@ for project notes on runtime privacy behavior.
 
 ## Contributing
 
-Issues and pull requests are welcome when they are aligned with the macOS app.
+Please [report bugs and suggest improvements](https://github.com/arcusis/Zerm/issues/new/choose). Maintainers use pull requests for review. See [Contributing](CONTRIBUTING.md) for project policy and local verification.
 
 Before opening a PR:
 

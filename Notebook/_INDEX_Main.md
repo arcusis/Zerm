@@ -1,8 +1,14 @@
 # Zerm Notebook
 
-Last updated: 2026-09-14
+Last updated: 2026-12-14
 
 This notebook captures durable project context for Zerm. Start here, then follow the linked notes relevant to the task.
+
+## 2.8.9 review
+
+- [Build and test locally](../BUILDING.md) with `make dev-app`, `make test` and `make test-tools`. See [[Zerm Verification Workflow]] for checks that require hardware.
+- [[Zerm Data Boundaries]] covers local agent access, clipboard storage and safe cleanup.
+- [[Zerm Release Signing]] covers packaging. Check the [published releases](https://github.com/arcusis/Zerm/releases) and Sparkle feed separately from the project version.
 
 ## Core Notes
 
@@ -37,20 +43,10 @@ This notebook captures durable project context for Zerm. Start here, then follow
 - [[Zerm Known Follow Ups]]
 - [[Zerm Verification Workflow]] — Office Mac build, install, and behavioral release gate
 
-## Current State (2026-09-14)
+## Historical snapshot (2026-09-14)
 
 - **Published baseline:** `Production` is v2.8.5. Branch `release/2.8.6` carries the whole 2.8.6 release (tracking issue #327, PRs #328–#340), is stamped **2.8.6 / 286**, and is **not released**. See [[Zerm Release 2.8.6 Handoff]].
 - **2.8.6 contents:** Power Mode inherits instead of freezing (the model mix-up), enhancement rebuilt, Parakeet streaming keeps the last words, Meetings removed (data deleted on first launch), Transcribe File with speaker identification, new local/cloud model catalog, Dashboard range + History copy, Hebrew throughout the app, VoiceInk v2.11–v2.13 ports, FluidAudio 0.15.7 + LLMkit pinned.
 - **Verified by build and tests only:** 410 unit tests, UI-test build. Nothing in 2.8.6 has run on hardware yet.
 - **Development builds are isolated** (`com.arcusis.zerm.dev`), so building and testing on the owner's Mac no longer touches the installed app. See [[Zerm Dev Build Isolation]].
 - **Repo is flat:** the Xcode project lives at the **repository root** (`Zerm.xcodeproj`), matching VoiceInk.
-
-## Quick Build Reference
-
-```bash
-# Run only in the isolated Office Mac worktree; the local development Mac is production.
-xcodebuild -project Zerm.xcodeproj -scheme Zerm -configuration Debug \
-  -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
-```
-
-Full build guide: `BUILDING.md`

@@ -1,20 +1,12 @@
-# ⚠️ This Project Does Not Accept Pull Requests
+<!-- Maintainer review only. External contributors can submit bug reports and feature requests through Issues. -->
+## User impact
 
-Thank you for your interest in contributing to Zerm!
+<!-- What changed, and how can a reviewer reproduce the result? Link related issues. -->
 
-However, **this project is not currently accepting pull requests.**
+## Verification
 
-## Please close this PR
+<!-- Include commands, results, regression coverage and checks still needed. -->
 
-## Alternative ways to contribute:
+## Data and release considerations
 
-- 🐛 **Report bugs**: Open an [issue](../../issues) with detailed information
-- 💡 **Suggest features**: Share your ideas via [issues](../../issues) or [discussions](../../discussions)
-- 🍴 **Fork the project**: You're welcome to create and maintain your own fork
-- 📖 **Improve documentation**: Suggest corrections or clarifications via issues
-
-Thank you for understanding, and I appreciate your interest in Zerm!
-
----
-
-For more information, see [CONTRIBUTING.md](../CONTRIBUTING.md)
+<!-- Identify storage, migration, permission, provider and rollback implications where relevant. -->

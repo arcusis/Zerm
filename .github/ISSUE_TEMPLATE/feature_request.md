@@ -7,16 +7,10 @@ assignees: ''
 
 ---
 
-## ✨ Feature Request
+## What are you trying to do?
 
-### **Describe the feature you'd like**
-A clear and concise description of the feature you want.
+Describe the task and where the current workflow falls short.
 
-### **Problem it solves**
-What problem does this feature solve? What use case does it address?
+## Proposed behavior
 
-### **Proposed solution**
-Describe how you think this should work.
-
-### **Additional context**
-Any additional context, screenshots, or examples that help explain the feature request.
+What should change? Include an example and any workarounds you have tried. Use synthetic text and omit private information.

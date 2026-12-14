@@ -13,7 +13,7 @@ Why users saw "Zerm is damaged and can't be opened": every public DMG through v2
 
 The default release label is the project's three-component `MARKETING_VERSION`. An approved three- or four-component GitHub label can be decoupled with `RELEASE_LABEL` and its canonical `RELEASE_TAG=v<release-label>`. This does not alter the app's Apple-facing `CFBundleShortVersionString`; Sparkle upgrade ordering remains the strictly increasing `CURRENT_PROJECT_VERSION` / `sparkle:version`.
 
-To package an Office-built Release app without compiling on the local development Mac, copy the unsigned app outside this repository's `.release-build` directory and invoke the script directly:
+To package an Office-built Release app without compiling on the local development Mac, copy the unsigned app outside this repository's `.release-build/packaging` directory and invoke the script directly:
 
 ```bash
 PREBUILT_APP=/path/to/Zerm.app \

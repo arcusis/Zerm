@@ -2,6 +2,8 @@
 
 State of the speech-to-text catalog after 2.8.6 (#326, #323; PRs #333, #334), and the rules for changing it.
 
+For 2.8.9, check the model definitions in the source tree before changing pins or recommendations. The tables below describe 2.8.6.
+
 ## Local
 
 | Model | Group | Notes |

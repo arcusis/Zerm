@@ -1,41 +1,16 @@
 # Zerm Verification Workflow
 
-Steps to verify a change before pushing. Since 2.8.6, `make test` and `make dev-app` build under the development bundle id `com.arcusis.zerm.dev` and never touch the installed app, so they are safe on the owner's Mac (see [[Zerm Dev Build Isolation]]). `make local` and `make install` still replace the installed app: never run them on the owner's Mac without an explicit request.
+## Local checks
 
-## Build
+Follow [Building Zerm](../BUILDING.md) for prerequisites.
 
-```bash
-xcodebuild \
-  -project Zerm.xcodeproj \
-  -scheme Zerm \
-  -configuration Debug \
-  CODE_SIGN_IDENTITY="" \
-  CODE_SIGNING_REQUIRED=NO \
-  CODE_SIGNING_ALLOWED=YES \
-  DEVELOPMENT_TEAM="" \
-  build
+```sh
+make dev-app
+make test
+make test-tools
 ```
 
-Or via Makefile shortcut:
-```bash
-make local   # builds + copies to ~/Downloads/Zerm.app
-```
-
-## Install + Reset Permissions
-
-```bash
-make install   # build → install to /Applications → reset TCC → relaunch
-```
-
-This runs:
-1. `make local` 
-2. `pkill -x Zerm`
-3. `ditto` to `/Applications/Zerm.app`
-4. `lsregister` (clears Launchpad duplicates)
-5. `defaults write com.apple.dock ResetLaunchPad -bool true && killall Dock`
-6. `tccutil reset Accessibility com.arcusis.zerm`
-7. `tccutil reset ScreenCapture com.arcusis.zerm`
-8. `open /Applications/Zerm.app`
+Use `make dev` to launch the development app. Check the bundle identifier (`com.arcusis.zerm.dev`) before exercising stateful features. Reserve `make local` and `make install` for deliberate packaging or replacement. Installation can interrupt a running app and reset permissions. See [[Zerm Data Boundaries]].
 
 ## Core Smoke Test
 
@@ -58,7 +33,7 @@ An Office Mac `build-for-testing` success proves that the UI-test bundle links; 
 
 ## Release Packaging Without a Local Rebuild
 
-Copy the Office-built unsigned Release app to the signing Mac, outside `.release-build`, then run:
+Copy the Office-built unsigned Release app to the signing Mac, outside `.release-build/packaging`, then run:
 
 ```bash
 PREBUILT_APP=/path/to/Zerm.app \
@@ -70,11 +45,8 @@ This validates the app's bundle identifier, version, build and arm64 executable 
 
 ## CI
 
-GitHub Actions `ci.yml` runs on every push to `Production`:
-- Debug Swift build, `ZermTests`, and `ZermUITests` compile/link via `build-for-testing` without UI execution (macOS runner, signing disabled)
-- Website generation/integrity checks, including the primary download anchor
-- Repo-specific hardcoded-home-path and Sparkle appcast-integrity checks
+[CI](../.github/workflows/ci.yml) runs on pull requests, pushes to Production and main, a weekly schedule and manual dispatch. It builds the native test targets and runs unit and clipboard scale tests separately. Check website and release validation results alongside the native jobs.
 
-GitGuardian secret detection and CodeQL are separate required repository checks; `ci.yml` does not run Gitleaks because repository Actions policy only permits selected, SHA-pinned actions. CI does not prove Developer ID signing/notarization, UI-test execution, installation, audio hardware behavior or an end-to-end update from a previous public build.
+A green build leaves microphone routes, UI automation, Developer ID signing, notarization, installation and updates from a public version to verify separately.
 
-Related: [[Zerm Overview]], [[Zerm Setup And Permissions]]
+Related notes include [[Zerm Overview]] and [[Zerm Setup And Permissions]].
