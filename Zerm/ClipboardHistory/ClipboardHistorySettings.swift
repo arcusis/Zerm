@@ -119,6 +119,10 @@ enum ClipboardHistorySettings {
     static func maximumItemSize(in defaults: UserDefaults) -> Int {
         max(1, defaults.object(forKey: Keys.maximumItemSize) as? Int ?? 50 * 1_024 * 1_024)
     }
+    static func retentionByKind(in defaults: UserDefaults) -> [String: String] {
+        defaults.dictionary(forKey: Keys.retentionByKind) as? [String: String] ?? [:]
+    }
+
     static var maximumSizeByKind: [String: Int] {
         get { UserDefaults.standard.dictionary(forKey: Keys.maximumSizeByKind) as? [String: Int] ?? [:] }
         set { UserDefaults.standard.set(newValue, forKey: Keys.maximumSizeByKind) }

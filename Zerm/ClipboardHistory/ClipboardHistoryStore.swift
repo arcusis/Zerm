@@ -25,27 +25,6 @@ actor ClipboardHistoryStore {
         case size
     }
 
-    private struct Metadata: Codable {
-        let id: UUID
-        var contentHash: String
-        var kind: ClipboardItemKind
-        var preview: String
-        var createdAt: Date
-        var lastCopiedAt: Date? = nil
-        var lastUsedAt: Date
-        var useCount: Int
-        var isPinned: Bool
-        var isFavorite: Bool
-        var collectionID: UUID?
-        var title: String?
-        var tagIDs: [UUID]? = nil
-        var favoriteOrder: Int? = nil
-        var payloadSize: Int? = nil
-        var recognizedText: String? = nil
-        var barcodePayloads: [String]? = nil
-        var sourceApp: ClipboardSourceApp
-    }
-
     private struct Payload: Codable {
         let representations: [ClipboardRepresentation]
         var thumbnailData: Data? = nil
@@ -160,7 +139,7 @@ actor ClipboardHistoryStore {
             refreshSearchDocument(metadata[index])
             dirtyPayloadIDs.insert(metadata[index].id)
             let saved = makeItem(metadata[index])
-            try enforceRetention(now: now)
+            enforceRetention(now: now)
             try save(deferCaches: true)
             guard metadataIndexByID[saved.id] != nil else { return saved }
             publish(.updated(storeID: feedStoreID, item: saved))
@@ -193,7 +172,7 @@ actor ClipboardHistoryStore {
         refreshSearchDocument(row)
         if let thumbnailData = item.thumbnailData { thumbnails[row.id] = thumbnailData }
         dirtyPayloadIDs.insert(row.id)
-        try enforceRetention(now: now)
+        enforceRetention(now: now)
         try save(deferCaches: true)
         let saved = makeItem(row)
         guard metadataIndexByID[row.id] != nil else { return saved }
@@ -253,7 +232,7 @@ actor ClipboardHistoryStore {
             dirtyPayloadIDs.insert(row.id)
             inserted.append(makeItem(row))
         }
-        try enforceRetention(now: now)
+        enforceRetention(now: now)
         if changed { rebuildSortIndexes() }
         try save(deferCaches: true)
         inserted.removeAll { metadataIndexByID[$0.id] == nil }
@@ -521,7 +500,7 @@ actor ClipboardHistoryStore {
             payloadBarcodes[importedID] = imported.barcodePayloads
             dirtyPayloadIDs.insert(importedID)
         }
-        try enforceRetention(now: Date())
+        enforceRetention(now: Date())
         rebuildSortIndexes()
         refreshAllSearchDocuments()
         try save()
@@ -793,7 +772,7 @@ actor ClipboardHistoryStore {
 
     func cleanupExpired(now: Date = Date()) throws {
         try ensureLoaded()
-        try enforceRetention(now: now)
+        enforceRetention(now: now)
         try save()
     }
 
@@ -913,7 +892,7 @@ actor ClipboardHistoryStore {
         payloadOCR.removeValue(forKey: id)
         payloadBarcodes.removeValue(forKey: id)
         dirtyPayloadIDs.insert(id)
-        try enforceRetention(now: Date())
+        enforceRetention(now: Date())
         try save()
         guard metadata.contains(where: { $0.id == id }) else { return nil }
         publishUpdated(id)
@@ -961,8 +940,7 @@ actor ClipboardHistoryStore {
         indexingImageIDs.insert(id)
         defer { indexingImageIDs.remove(id) }
         let result = await ClipboardImageAnalyzer.analyze(data)
-        guard metadata.first(where: { $0.id == id })?.contentHash == row.contentHash else { return }
-        guard let index = metadata.firstIndex(where: { $0.id == id }) else { return }
+        guard let index = metadataIndexByID[id], metadata[index].contentHash == row.contentHash else { return }
         payloadOCR[id] = result.recognizedText
         payloadBarcodes[id] = result.barcodePayloads
         metadata[index].recognizedText = result.recognizedText
@@ -1018,81 +996,9 @@ actor ClipboardHistoryStore {
         )
     }
 
-    private func enforceRetention(now: Date) throws {
-        let maximumItemSize = ClipboardHistorySettings.maximumItemSize(in: defaults)
-        let oversized = metadata.filter { ($0.payloadSize ?? 0) > maximumItemSize }.map(\.id)
-        removeItems(oversized)
-        let keepFavorites = ClipboardHistorySettings.bool(
-            ClipboardHistorySettings.Keys.keepFavoritesOnClear, in: defaults, defaultValue: true)
-        let keepTagged = ClipboardHistorySettings.bool(
-            ClipboardHistorySettings.Keys.keepTaggedOnClear, in: defaults, defaultValue: true)
-        let expired = metadata.filter { row in
-            guard !row.isPinned,
-                !(keepFavorites && row.isFavorite),
-                !(keepTagged && !(row.tagIDs ?? []).isEmpty)
-            else { return false }
-            let period = ClipboardHistoryEngineSettings.retentionPeriod(for: row.kind, defaults: defaults)
-            guard let days = period.dayCount else { return period == .never }
-            return (row.lastCopiedAt ?? row.lastUsedAt) < now.addingTimeInterval(-Double(days) * 86_400)
-        }.map(\.id)
-        removeItems(expired)
-        let unpinned = metadata.filter {
-            !$0.isPinned
-                && !(keepFavorites && $0.isFavorite)
-                && !(keepTagged && !($0.tagIDs ?? []).isEmpty)
-        }
-        let retentionCount = ClipboardHistorySettings.retentionCount(in: defaults)
-        if unpinned.count > retentionCount {
-            let excess = Set(unpinned.sorted { $0.lastUsedAt > $1.lastUsedAt }.dropFirst(retentionCount).map(\.id))
-            removeItems(Array(excess))
-        }
-        enforceSizeLimits()
-    }
-
-    private func enforceSizeLimits() {
-        var eligible: [Metadata]?
-        func evictionOrder() -> [Metadata] {
-            if let eligible { return eligible }
-            let ordered = metadata.filter { !$0.isPinned }.sorted {
-                let leftProtected = $0.isFavorite || !($0.tagIDs ?? []).isEmpty
-                let rightProtected = $1.isFavorite || !($1.tagIDs ?? []).isEmpty
-                if leftProtected != rightProtected { return !leftProtected }
-                return $0.lastUsedAt < $1.lastUsedAt
-            }
-            eligible = ordered
-            return ordered
-        }
-        // Decide both limits against one snapshot, then update the indexes once.
-        var evicted = Set<UUID>()
-        var total: Int64 = 0
-        var sizes: [ClipboardItemKind: Int] = [:]
-        for row in metadata {
-            let bytes = row.payloadSize ?? 0
-            total += Int64(bytes)
-            sizes[row.kind, default: 0] += bytes
-        }
-        for (kind, size) in sizes {
-            guard let limit = ClipboardHistoryEngineSettings.maximumSize(for: kind, defaults: defaults),
-                size > limit
-            else { continue }
-            var remaining = size
-            for row in evictionOrder() where row.kind == kind {
-                guard remaining > limit else { break }
-                evicted.insert(row.id)
-                remaining -= row.payloadSize ?? 0
-                total -= Int64(row.payloadSize ?? 0)
-            }
-        }
-
-        let totalLimit = ClipboardHistorySettings.maximumStorageSize(in: defaults)
-        if total > totalLimit {
-            for row in evictionOrder() {
-                guard total > totalLimit else { break }
-                if evicted.insert(row.id).inserted {
-                    total -= Int64(row.payloadSize ?? 0)
-                }
-            }
-        }
+    private func enforceRetention(now: Date) {
+        let policy = ClipboardRetentionPolicy(defaults: defaults)
+        let evicted = policy.evictions(in: metadata, now: now)
         removeItems(Array(evicted))
     }
 
@@ -1158,7 +1064,7 @@ actor ClipboardHistoryStore {
                 try save()
             }
             let previousIDs = Set(metadata.map(\.id))
-            try enforceRetention(now: Date())
+            enforceRetention(now: Date())
             if Set(metadata.map(\.id)) != previousIDs { try save() }
         } catch {
             throw ClipboardHistoryError.corruptStore

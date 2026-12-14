@@ -69,13 +69,11 @@ enum ClipboardHistoryEngineSettings {
     static func retentionPeriod(for kind: ClipboardItemKind, defaults: UserDefaults = .standard)
         -> ClipboardRetentionPeriod
     {
-        let values =
-            defaults.dictionary(forKey: ClipboardHistorySettings.Keys.retentionByKind) as? [String: String] ?? [:]
-        guard let value = values[kind.rawValue], let period = ClipboardRetentionPeriod(storageValue: value) else {
-            return .days(90)
-        }
-        return period
+        let stored = ClipboardHistorySettings.retentionByKind(in: defaults)[kind.rawValue]
+        return stored.flatMap(ClipboardRetentionPeriod.init(storageValue:)) ?? defaultRetentionPeriod
     }
+
+    static let defaultRetentionPeriod = ClipboardRetentionPeriod.days(90)
 
     static func setRetentionPeriod(
         _ period: ClipboardRetentionPeriod, for kind: ClipboardItemKind, defaults: UserDefaults = .standard

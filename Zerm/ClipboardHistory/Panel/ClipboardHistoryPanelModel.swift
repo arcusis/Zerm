@@ -1,60 +1,6 @@
 import AppKit
 import Foundation
 
-enum ClipboardPanelSort: String, CaseIterable, Identifiable {
-    case lastCopy
-    case firstCopy
-    case copyCount
-    case size
-
-    var id: String { rawValue }
-    var engineSort: ClipboardHistorySort { ClipboardHistorySort(rawValue: rawValue) ?? .lastCopy }
-}
-
-enum ClipboardPanelDateFilter: String, CaseIterable, Identifiable, Sendable {
-    case anytime, today, week, month
-    var id: String { rawValue }
-}
-
-enum ClipboardPanelRailFilter: Equatable, Sendable {
-    case history
-    case favorites
-    case text
-    case kind(ClipboardItemKind)
-}
-
-struct ClipboardPanelFilters: Equatable, Sendable {
-    var kinds: Set<ClipboardItemKind> = []
-    var sourceApps: Set<String> = []
-}
-
-struct ClipboardPanelQuery: Equatable {
-    var text = ""
-    var filters = ClipboardPanelFilters()
-
-    static func parse(_ value: String) -> ClipboardPanelQuery {
-        var query = ClipboardPanelQuery()
-        var terms: [String] = []
-        for token in value.split(whereSeparator: \.isWhitespace) {
-            let part = String(token)
-            if part.localizedCaseInsensitiveHasPrefix("kind:"),
-                let kind = ClipboardItemKind.allCases.first(where: {
-                    $0.rawValue.localizedCaseInsensitiveCompare(String(part.dropFirst(5))) == .orderedSame
-                })
-            {
-                query.filters.kinds.insert(kind)
-            } else if part.localizedCaseInsensitiveHasPrefix("app:") {
-                let value = String(part.dropFirst(4)).removingPercentEncoding ?? String(part.dropFirst(4))
-                query.filters.sourceApps.insert(value.localizedLowercase)
-            } else {
-                terms.append(part)
-            }
-        }
-        query.text = terms.joined(separator: " ")
-        return query
-    }
-}
-
 enum ClipboardPanelText {
     static func plainText(from representations: [ClipboardRepresentation], fallback: String) -> String {
         let textTypes = [
@@ -77,50 +23,6 @@ enum ClipboardPanelText {
             }
         }
         return fallback
-    }
-}
-
-struct ClipboardPanelCommand: Identifiable {
-    let id: String
-    let title: String
-    let shortcut: String?
-    let isEnabled: ([ClipboardItem]) -> Bool
-    let perform: ([ClipboardItem]) -> Void
-
-    init(
-        id: String,
-        title: String,
-        shortcut: String? = nil,
-        isEnabled: @escaping ([ClipboardItem]) -> Bool = { _ in true },
-        perform: @escaping ([ClipboardItem]) -> Void
-    ) {
-        self.id = id
-        self.title = title
-        self.shortcut = shortcut
-        self.isEnabled = isEnabled
-        self.perform = perform
-    }
-}
-
-@MainActor
-final class ClipboardPanelCommandRegistry {
-    private(set) var commands: [ClipboardPanelCommand] = []
-
-    func register(_ command: ClipboardPanelCommand) {
-        commands.removeAll { $0.id == command.id }
-        commands.append(command)
-    }
-
-    func available(for selection: [ClipboardItem]) -> [ClipboardPanelCommand] {
-        commands.filter { $0.isEnabled(selection) }
-    }
-
-    func command(withID id: String, for selection: [ClipboardItem]) -> ClipboardPanelCommand? {
-        available(for: selection).first { $0.id == id }
-    }
-
-    func removeCommands(withPrefix prefix: String) {
-        commands.removeAll { $0.id.hasPrefix(prefix) }
     }
 }
 
@@ -193,10 +95,7 @@ final class ClipboardHistoryPanelModel: ObservableObject {
     private var selectionAnchorID: UUID?
     private var selectionLeadID: UUID?
     private var detailTask: Task<Void, Never>?
-    private var detailCache: [UUID: ClipboardItem] = [:]
-    private var detailCacheOrder: [UUID] = []
-    private let detailCacheLimit = 12
-    private let detailCacheByteLimit = 16 * 1_024 * 1_024
+    private var detailCache = ClipboardDetailCache()
     private var loadedSearchText: String?
     private var queryRevision = 0
     private var editingItemID: UUID?
@@ -480,13 +379,13 @@ final class ClipboardHistoryPanelModel: ObservableObject {
                 || (parsed.filters.sourceApps.isEmpty == false && previous.sourceApp != item.sourceApp)
             if items[index] != item { items[index] = item }
             let contentChanged = previous.contentHash != item.contentHash || previous.payloadSize != item.payloadSize
-            if contentChanged { invalidateDetailCache(for: id) }
-            let payloadSource = detailCache[id] ?? (detailItem?.id == id ? detailItem : nil)
+            if contentChanged { detailCache.remove(id) }
+            let payloadSource = detailCache.item(for: id) ?? (detailItem?.id == id ? detailItem : nil)
             var mergedFullDetail = false
             if let payloadSource {
                 if !contentChanged {
                     let merged = item.replacingPayload(from: payloadSource)
-                    cacheDetail(merged)
+                    detailCache.insert(merged)
                     if selectedIDs.first == id, detailItem != merged { detailItem = merged }
                     mergedFullDetail = true
                 }
@@ -512,7 +411,7 @@ final class ClipboardHistoryPanelModel: ObservableObject {
     private func applyRemoval(of ids: [UUID]) {
         guard !ids.isEmpty else { return }
         queryRevision += 1
-        ids.forEach { invalidateDetailCache(for: $0) }
+        for id in ids { detailCache.remove(id) }
         items.removeAll { ids.contains($0.id) }
         pageOffset = items.count
         selectedIDs.removeAll { ids.contains($0) }
@@ -677,7 +576,7 @@ final class ClipboardHistoryPanelModel: ObservableObject {
             if isLoadingDetail { isLoadingDetail = false }
             return
         }
-        if let cached = cachedDetail(for: id) {
+        if let cached = detailCache.item(for: id) {
             if detailItem != cached { detailItem = cached }
             if isLoadingDetail { isLoadingDetail = false }
             return
@@ -686,7 +585,7 @@ final class ClipboardHistoryPanelModel: ObservableObject {
         if isLoadingDetail { isLoadingDetail = false }
         if let item = items.first(where: { $0.id == id }), !item.representations.isEmpty {
             if detailItem != item { detailItem = item }
-            cacheDetail(item)
+            detailCache.insert(item)
             return
         }
         if !isLoadingDetail { isLoadingDetail = true }
@@ -703,7 +602,7 @@ final class ClipboardHistoryPanelModel: ObservableObject {
                 let latestMetadata = self.items.first(where: { $0.id == id }) ?? loaded
                 let current = latestMetadata.replacingPayload(from: loaded)
                 if self.detailItem != current { self.detailItem = current }
-                self.cacheDetail(current)
+                self.detailCache.insert(current)
             } catch {
                 guard !Task.isCancelled, self.selectedIDs.first == id else { return }
                 if self.isTextEditorVisible, self.editingItemID == id {
@@ -716,42 +615,7 @@ final class ClipboardHistoryPanelModel: ObservableObject {
         }
     }
 
-    private func cachedDetail(for id: UUID) -> ClipboardItem? {
-        guard let item = detailCache[id] else { return nil }
-        detailCacheOrder.removeAll { $0 == id }
-        detailCacheOrder.append(id)
-        return item
-    }
-
-    private func cacheDetail(_ item: ClipboardItem) {
-        let byteCount = detailPayloadSize(item)
-        guard byteCount <= detailCacheByteLimit else {
-            invalidateDetailCache(for: item.id)
-            return
-        }
-        detailCache[item.id] = item
-        detailCacheOrder.removeAll { $0 == item.id }
-        detailCacheOrder.append(item.id)
-        while detailCacheOrder.count > detailCacheLimit || detailCacheByteCount > detailCacheByteLimit {
-            let evictedID = detailCacheOrder.removeFirst()
-            detailCache.removeValue(forKey: evictedID)
-        }
-    }
-
-    private var detailCacheByteCount: Int {
-        detailCache.values.reduce(0) { $0 + detailPayloadSize($1) }
-    }
-
-    private func detailPayloadSize(_ item: ClipboardItem) -> Int {
-        item.representations.reduce(item.thumbnailData?.count ?? 0) { $0 + $1.data.count }
-    }
-
-    var detailCacheMetrics: (count: Int, bytes: Int) { (detailCache.count, detailCacheByteCount) }
-
-    private func invalidateDetailCache(for id: UUID) {
-        detailCache.removeValue(forKey: id)
-        detailCacheOrder.removeAll { $0 == id }
-    }
+    var detailCacheMetrics: (count: Int, bytes: Int) { detailCache.metrics }
 
     private func queryChanged() {
         guard !clearingFilters else { return }
@@ -1089,12 +953,6 @@ final class ClipboardHistoryPanelModel: ObservableObject {
         }
     }
 
-}
-
-extension String {
-    fileprivate func localizedCaseInsensitiveHasPrefix(_ prefix: String) -> Bool {
-        range(of: prefix, options: [.anchored, .caseInsensitive, .diacriticInsensitive], locale: .current) != nil
-    }
 }
 
 extension ClipboardItem {
