@@ -7,6 +7,7 @@
 #import <os/log.h>
 
 #include <algorithm>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -16,6 +17,20 @@ namespace {
 const std::string kReasoningOpen = "<think>";
 const std::string kReasoningClose = "</think>";
 const std::string kReasoningPrefill = "<think>\n\n</think>\n\n";
+
+// Both prompt chunks and generated tokens share sequence zero. Positions
+// include the reused prefix, and only the final token needs sampler logits.
+int32_t decodeTokens(llama_context *ctx, llama_batch_ext *batch,
+                     const llama_token *tokens, int32_t count, llama_pos start) {
+    llama_batch_ext_clear(batch);
+    for (int32_t i = 0; i < count; ++i) {
+        const int32_t index = llama_batch_ext_add_token(batch, 0, tokens[i]);
+        const llama_pos position = start + i;
+        if (index < 0 || !llama_batch_ext_set_pos(batch, index, &position)) return -1;
+    }
+    if (!llama_batch_ext_set_output_logits(batch, count - 1, true)) return -1;
+    return llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch);
+}
 }
 
 @implementation LlamaBridge {
@@ -175,12 +190,15 @@ const std::string kReasoningPrefill = "<think>\n\n</think>\n\n";
         tokens.swap(trimmed);
     }
 
-    // llama_decode also has an independent logical batch limit (commonly 2K even for a 4K
+    // The decoder also has an independent logical batch limit (commonly 2K even for a 4K
     // context). Passing the whole retained prompt in one call was the direct cause of the
     // reported ggml_abort. Prefill sequentially in legal batches, and fail closed on any
     // decoder error so Swift can fall back to the original transcript.
     const int nBatch = (int)llama_n_batch(_ctx);
     if (nBatch <= 0) return nil;
+    std::unique_ptr<llama_batch_ext, decltype(&llama_batch_ext_free)> batch(
+        llama_batch_ext_init(_ctx), llama_batch_ext_free);
+    if (!batch) return nil;
 
     // Reuse the KV cache for the prompt prefix this request shares with the last one.
     //
@@ -191,7 +209,7 @@ const std::string kReasoningPrefill = "<think>\n\n</think>\n\n";
     // a 58-character one.
     //
     // Only the tail after the shared prefix is evicted and recomputed. At least one token is
-    // always decoded, because the sampler needs logits from a fresh `llama_decode`.
+    // always decoded, because the sampler needs logits from a fresh decode.
     llama_memory_t memory = llama_get_memory(_ctx);
     size_t reusable = 0;
     const size_t maxReusable = tokens.size() - 1;
@@ -216,8 +234,7 @@ const std::string kReasoningPrefill = "<think>\n\n</think>\n\n";
     for (int offset = (int)reusable; offset < (int)tokens.size(); offset += nBatch) {
         if (isCancelled && isCancelled()) return @"";
         const int chunkCount = std::min(nBatch, (int)tokens.size() - offset);
-        llama_batch batch = llama_batch_get_one(tokens.data() + offset, (int32_t)chunkCount);
-        const int32_t decodeResult = llama_decode(_ctx, batch);
+        const int32_t decodeResult = decodeTokens(_ctx, batch.get(), tokens.data() + offset, chunkCount, offset);
         if (decodeResult != 0) {
             os_log_error(OS_LOG_DEFAULT,
                          "Zerm local model rejected prompt batch (result=%{public}d, tokens=%{public}d)",
@@ -298,8 +315,8 @@ const std::string kReasoningPrefill = "<think>\n\n</think>\n\n";
             if (generated >= outputBudget) break;
         }
 
-        llama_batch batch = llama_batch_get_one(&id, 1);
-        const int32_t decodeResult = llama_decode(_ctx, batch);
+        const llama_pos position = static_cast<llama_pos>(tokens.size()) + decoded - 1;
+        const int32_t decodeResult = decodeTokens(_ctx, batch.get(), &id, 1, position);
         if (decodeResult != 0) {
             os_log_error(OS_LOG_DEFAULT,
                          "Zerm local model rejected generated token (result=%{public}d)",
