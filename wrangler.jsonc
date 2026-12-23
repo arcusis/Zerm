@@ -1,11 +1,21 @@
 {
+  // The Worker keeps its original name so the existing deployment and its custom
+  // domains are updated in place.
   "name": "zerem-website",
+  "main": "./worker/index.mjs",
   "compatibility_date": "2026-10-30",
   "workers_dev": false,
   "preview_urls": false,
-  "routes": [{ "pattern": "zerem.arcusis.com", "custom_domain": true }],
+  // zerm.arcusis.com is the site. zerem.arcusis.com stays attached for Zerm 2.9.0
+  // installs, which read appcast.xml and announcements.json from it (worker/index.mjs).
+  "routes": [
+    { "pattern": "zerm.arcusis.com", "custom_domain": true },
+    { "pattern": "zerem.arcusis.com", "custom_domain": true }
+  ],
   "assets": {
     "directory": "./docs",
+    "binding": "ASSETS",
+    "run_worker_first": true,
     "html_handling": "auto-trailing-slash"
   }
 }
