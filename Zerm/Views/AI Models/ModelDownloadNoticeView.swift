@@ -38,7 +38,7 @@ struct ModelDownloadNoticeView: View {
                 Text(LocalizedStringKey(provenance.attribution))
             }
             Text(
-                "This model is made by a third party and downloaded from its official source. Zerem does not own it and is not responsible for it."
+                "This model is made by a third party and downloaded from its official source. Zerm does not own it and is not responsible for it."
             )
             .fixedSize(horizontal: false, vertical: true)
             if requiresAgreement {

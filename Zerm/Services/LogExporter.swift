@@ -116,7 +116,7 @@ final class LogExporter {
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS"
 
-        logLines.append("=== Zerem Diagnostic Logs ===")
+        logLines.append("=== Zerm Diagnostic Logs ===")
         logLines.append("Export Date: \(dateFormatter.string(from: Date()))")
         logLines.append("Subsystem: \(subsystem)")
         logLines.append("Total Sessions: \(sessionStartDates.count)")

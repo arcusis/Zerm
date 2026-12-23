@@ -23,7 +23,7 @@ enum TranscriptionModelRegistry {
                     licenseSPDX: "LicenseRef-Apple-Speech-Framework",
                     licenseURL: url("https://www.apple.com/legal/internet-services/terms/site.html"),
                     attribution: "Apple Speech framework; platform-provided model.",
-                    conversionCredit: "No model file distributed by Zerem.",
+                    conversionCredit: "No model file distributed by Zerm.",
                     checksumSHA256: nil
                 )
             ),

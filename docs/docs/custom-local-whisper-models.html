@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Custom local models — Zerem</title>
+    <title>Custom local models — Zerm</title>
     <meta name="description" content="Import your own fine-tuned Whisper model and use it exactly like a bundled one." />
     <meta name="theme-color" content="#071a12" />
-    <meta property="og:title" content="Custom local models — Zerem" />
+    <meta property="og:title" content="Custom local models — Zerm" />
     <meta property="og:description" content="Import your own fine-tuned Whisper model and use it exactly like a bundled one." />
     <meta property="og:image" content="../icon.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -19,9 +19,9 @@
 
     <header class="topbar">
       <div class="topbar-inner">
-        <a class="brand" href="../" aria-label="Zerem home">
+        <a class="brand" href="../" aria-label="Zerm home">
           <img src="../icon.png" alt="" class="brand-logo" width="28" height="28" />
-          <span>Zerem</span>
+          <span>Zerm</span>
         </a>
         <nav class="topbar-nav" aria-label="Primary">
           <a href="../#models">Models</a>
@@ -47,13 +47,13 @@
       <section class="doc"><div class="prose">
 <p>If you have a Whisper model that fits your work better than the standard ones — a<br>
 fine-tune on your domain's vocabulary, your accent, or a language the general models<br>
-handle poorly — you can import it and Zerem will treat it as a first-class local model.</p>
-<h2>What Zerem accepts</h2>
+handle poorly — you can import it and Zerm will treat it as a first-class local model.</p>
+<h2>What Zerm accepts</h2>
 <p>A <strong><code class="notranslate">.bin</code> file in <code class="notranslate">ggml</code> format</strong>, the format <code class="notranslate">whisper.cpp</code> uses. That is the same<br>
-format as the models Zerem downloads for you.</p>
+format as the models Zerm downloads for you.</p>
 <p>If your model is in a different format — a PyTorch checkpoint, safetensors, a Hugging<br>
 Face repository — convert it to <code class="notranslate">ggml</code> first with the conversion scripts in the<br>
-<code class="notranslate">whisper.cpp</code> project. Zerem does not convert anything.</p>
+<code class="notranslate">whisper.cpp</code> project. Zerm does not convert anything.</p>
 <p>Quantised <code class="notranslate">ggml</code> models work and are usually the better choice: much smaller, with a<br>
 small accuracy cost.</p>
 <h2>Importing</h2>
@@ -62,12 +62,12 @@ small accuracy cost.</p>
 <li>Scroll to the end of the list and select <strong>Import Local Model…</strong></li>
 <li>Choose your <code class="notranslate">.bin</code> file.</li>
 </ol>
-<p>The model is copied into Zerem's model directory and appears at the end of the Local list,<br>
+<p>The model is copied into Zerm's model directory and appears at the end of the Local list,<br>
 marked "Imported local model". Select it like any other model, set it as default, use it<br>
 in <a href="transcribe-file.html">Transcribe File</a>, or pin it to a <a href="power-mode.html">Power Mode</a>.</p>
 <p>If a model with the same file name is already imported, nothing is copied; rename the<br>
 file first.</p>
-<p>Delete it from the card's menu with <strong>Delete Model</strong>. That removes Zerem's copy; your<br>
+<p>Delete it from the card's menu with <strong>Delete Model</strong>. That removes Zerm's copy; your<br>
 original file is untouched.</p>
 <h2>What to expect</h2>
 <p><strong>It runs locally.</strong> Same as any bundled Whisper model — no key, no network, Metal<br>
@@ -76,10 +76,10 @@ acceleration on Apple Silicon.</p>
 <a href="dictionary.html">dictionary</a> replacements and vocabulary, formatting, Output Format,<br>
 and <a href="enhancement.html">enhancement</a> all behave the same. The only thing that changes is<br>
 what produces the first draft.</p>
-<p><strong>Language support comes from the model.</strong> Zerem cannot know what your fine-tune covers,<br>
+<p><strong>Language support comes from the model.</strong> Zerm cannot know what your fine-tune covers,<br>
 so it offers the full Whisper language list and files the model under Multilingual.<br>
 Choose a language the model actually handles, or leave it on Auto-detect.</p>
-<p><strong>Size and memory are on you.</strong> The memory warnings and Recommended picks Zerem shows for<br>
+<p><strong>Size and memory are on you.</strong> The memory warnings and Recommended picks Zerm shows for<br>
 catalog models are based on sizes it knows in advance, so an imported model gets<br>
 neither. One of the same footprint has the same requirements; a very large one will be<br>
 slow or will not load.</p>
@@ -92,7 +92,7 @@ for a task other than transcription.</li>
 quantised. An unquantised model is several times the size and correspondingly slower.</li>
 </ul>
 <h2>Custom cloud models are separate</h2>
-<p>This page is about local files. To point Zerem at a hosted transcription API, use the<br>
+<p>This page is about local files. To point Zerm at a hosted transcription API, use the<br>
 <strong>Custom</strong> filter on the Models screen and <strong>Add Model</strong> instead — that path accepts any<br>
 OpenAI-compatible transcription endpoint. See <a href="models.html">models</a>.</p>
         </div>
@@ -104,7 +104,7 @@ OpenAI-compatible transcription endpoint. See <a href="models.html">models</a>.<
       <div class="foot-inner">
         <div class="foot-brand">
           <img src="../icon.png" alt="" width="24" height="24" />
-          <span>Zerem</span>
+          <span>Zerm</span>
         </div>
         <nav class="foot-links" aria-label="Footer">
           <a href="../#download">Download</a>

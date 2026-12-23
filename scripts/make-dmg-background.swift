@@ -94,13 +94,13 @@ func draw(_ text: String, at point: NSPoint, size: CGFloat, weight: NSFont.Weigh
     NSAttributedString(string: text, attributes: attributes).draw(at: point)
 }
 
-draw("Zerem", at: NSPoint(x: 110, y: CGFloat(height) - 74), size: 34, weight: .bold,
+draw("Zerm", at: NSPoint(x: 110, y: CGFloat(height) - 74), size: 34, weight: .bold,
      color: .white, tracking: -0.5)
 draw(version.isEmpty ? "Dictation that stays on your Mac" : "Version \(version)",
      at: NSPoint(x: 112, y: CGFloat(height) - 96), size: 12, weight: .medium,
      color: NSColor(white: 1, alpha: 0.55))
 
-draw("Drag Zerem into your Applications folder",
+draw("Drag Zerm into your Applications folder",
      at: NSPoint(x: 44, y: 44), size: 12.5, weight: .regular,
      color: NSColor(white: 1, alpha: 0.5))
 

@@ -1,16 +1,16 @@
 <?xml version="1.0" standalone="yes"?>
 <rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
     <channel>
-        <title>Zerem</title>
+        <title>Zerm</title>
         <item>
             <title>2.9.0</title>
             <description><![CDATA[
                 <h3>What's New in v2.9.0</h3>
                 <ul>
-                    <li>Zerem now reuses dictionary patterns between takes and reads recording duration while transcription runs.</li>
+                    <li>Zerm now reuses dictionary patterns between takes and reads recording duration while transcription runs.</li>
                     <li>Audio metering uses Apple Accelerate to reduce processing work during recording.</li>
                     <li>Clipboard History tracks preview memory as items change and applies retention limits in one pass. Cleanup leaves unexpected directories untouched.</li>
-                    <li>The app now displays the name Zerem. Existing settings, history locations and update compatibility are preserved.</li>
+                    <li>The app now displays the name Zerm. Existing settings, history locations and update compatibility are preserved.</li>
                 </ul>
             ]]></description>
             <pubDate>Mon, 14 Dec 2026 12:09:54 +0000</pubDate>

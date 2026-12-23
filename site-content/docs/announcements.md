@@ -4,7 +4,7 @@ eyebrow: About
 summary: What the in-app banner is, where it comes from, and how to turn it off.
 ---
 
-Occasionally Zerem shows a small banner in the app: a release worth knowing about, a
+Occasionally Zerm shows a small banner in the app: a release worth knowing about, a
 change in behaviour, or something that needs your attention. This page explains what
 that is, because a notification appearing in a privacy-focused app deserves an
 explanation rather than a dismissal button.
@@ -13,17 +13,17 @@ explanation rather than a dismissal button.
 
 ## Where it comes from
 
-Zerem fetches a small JSON file from this site — `zerem.arcusis.com` — a few
+Zerm fetches a small JSON file from this site — `zerm.arcusis.com` — a few
 seconds after launch and every four hours thereafter.
 
 The file lists announcements, each with a title, a short description, an optional link,
-and a start and end date. Zerem shows the first one that is currently active and that you
+and a start and end date. Zerm shows the first one that is currently active and that you
 have not already dismissed.
 
 ## What is sent
 
 Nothing. It is an ordinary GET for a static file on Cloudflare Workers. No identifier, no
-usage data, no transcript content, no account — Zerem has no account system at all.
+usage data, no transcript content, no account — Zerm has no account system at all.
 
 Serving the file means GitHub's servers see a request from your IP address, the same as
 any web page you load. That is the entire footprint.
@@ -43,7 +43,7 @@ checks are a separate setting.
 
 ## Update checks
 
-Zerem also checks for new versions through Sparkle, against a signed feed hosted here.
+Zerm also checks for new versions through Sparkle, against a signed feed hosted here.
 That is **Auto-check Updates** in Settings, independent of announcements, and can be
 switched off on its own.
 

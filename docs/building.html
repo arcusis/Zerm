@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Build from source — Zerem</title>
+    <title>Build from source — Zerm</title>
     <meta name="description" content="Requirements, build commands, and release tooling for the native macOS app." />
     <meta name="theme-color" content="#071a12" />
-    <meta property="og:title" content="Build from source — Zerem" />
+    <meta property="og:title" content="Build from source — Zerm" />
     <meta property="og:description" content="Requirements, build commands, and release tooling for the native macOS app." />
     <meta property="og:image" content="./icon.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -19,9 +19,9 @@
 
     <header class="topbar">
       <div class="topbar-inner">
-        <a class="brand" href="./" aria-label="Zerem home">
+        <a class="brand" href="./" aria-label="Zerm home">
           <img src="./icon.png" alt="" class="brand-logo" width="28" height="28" />
-          <span>Zerem</span>
+          <span>Zerm</span>
         </a>
         <nav class="topbar-nav" aria-label="Primary">
           <a href="./#models">Models</a>
@@ -121,7 +121,7 @@ again. Sparkle signing material and release notes are mandatory for a real run.<
 <li>Tag the reviewed revision and create a draft GitHub Release. Upload both assets using the exact filenames printed by the script.</li>
 <li>Run the Release workflow manually against the draft tag. It checks asset names, appcast metadata, project versions, ZIP length, Ed25519 signature, and archived bundle identity. The signature check uses the public key from the tagged project.</li>
 <li>Confirm the installer and update work on a test Mac before publishing. Publish the feed only after the referenced ZIP is available to users.</li>
-<li>After publication, deploy the updated site to Cloudflare and run <strong>Legacy links and updater feeds</strong> on Production. Confirm that both <a href="https://zerem.arcusis.com/appcast.xml" rel="noopener noreferrer" target="_blank" rel="nofollow">current</a> and <a href="https://arcusis.github.io/Zerm/appcast.xml" rel="noopener noreferrer" target="_blank" rel="nofollow">legacy</a> feeds serve the same signed archive. The legacy workflow keeps the previous feed in place on a push if the new ZIP is still private.</li>
+<li>After publication, deploy the updated site to Cloudflare and run <strong>Legacy links and updater feeds</strong> on Production. Confirm that the <a href="https://zerm.arcusis.com/appcast.xml" rel="noopener noreferrer" target="_blank" rel="nofollow">current</a>, <a href="https://zerem.arcusis.com/appcast.xml" rel="noopener noreferrer" target="_blank" rel="nofollow">2.9.0</a> and <a href="https://arcusis.github.io/Zerm/appcast.xml" rel="noopener noreferrer" target="_blank" rel="nofollow">legacy</a> feeds serve the same signed archive. The 2.9.0 feed host must answer <code class="notranslate">/appcast.xml</code> and <code class="notranslate">/announcements.json</code> with a 200, not a redirect. The legacy workflow keeps the previous feed in place on a push if the new ZIP is still private.</li>
 </ol>
 <h3 dir="auto">Update the changelog</h3>
 <p dir="auto">The website generator reads published GitHub Releases and refreshes the changelog and homepage download links. After publication, regenerate the site, inspect the diff, and open a pull request against Production if changes remain.</p>
@@ -137,7 +137,7 @@ git diff -- docs/</pre></div>
       <div class="foot-inner">
         <div class="foot-brand">
           <img src="./icon.png" alt="" width="24" height="24" />
-          <span>Zerem</span>
+          <span>Zerm</span>
         </div>
         <nav class="foot-links" aria-label="Footer">
           <a href="./#download">Download</a>

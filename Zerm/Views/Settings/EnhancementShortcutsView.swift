@@ -15,7 +15,7 @@ struct EnhancementShortcutsView: View {
                     InfoTip(
                         String(
                             localized:
-                                "Quickly enable or disable AI enhancement while recording. Available only when Zerem is running and the recorder is visible."
+                                "Quickly enable or disable AI enhancement while recording. Available only when Zerm is running and the recorder is visible."
                         ),
                         learnMoreURL: Links.docString(.enhancementShortcuts)
                     )
@@ -31,7 +31,7 @@ struct EnhancementShortcutsView: View {
 
                     if hasShortcutConflict {
                         Label(
-                            "This shortcut is also assigned to another Zerem action.",
+                            "This shortcut is also assigned to another Zerm action.",
                             systemImage: "exclamationmark.triangle.fill"
                         )
                         .font(.caption)
@@ -49,7 +49,7 @@ struct EnhancementShortcutsView: View {
                     InfoTip(
                         String(
                             localized:
-                                "Switch between your saved prompts using ⌘1 through ⌘0 to activate the corresponding prompt in the order they are saved. Available only when Zerem is running and the recorder is visible."
+                                "Switch between your saved prompts using ⌘1 through ⌘0 to activate the corresponding prompt in the order they are saved. Available only when Zerm is running and the recorder is visible."
                         ),
                         learnMoreURL: Links.docString(.enhancementShortcuts)
                     )

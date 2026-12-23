@@ -149,7 +149,7 @@ class ImportExportService {
             let savePanel = NSSavePanel()
             savePanel.allowedContentTypes = [UTType.json]
             savePanel.nameFieldStringValue = "Zerm_Settings_Backup.json"
-            savePanel.title = String(localized: "Export Zerem Settings")
+            savePanel.title = String(localized: "Export Zerm Settings")
             savePanel.message = String(localized: "Choose a location to save your settings.")
 
             DispatchQueue.main.async {
@@ -194,7 +194,7 @@ class ImportExportService {
         openPanel.canChooseFiles = true
         openPanel.canChooseDirectories = false
         openPanel.allowsMultipleSelection = false
-        openPanel.title = String(localized: "Import Zerem Settings")
+        openPanel.title = String(localized: "Import Zerm Settings")
         openPanel.message = String(
             localized:
                 "Choose a settings file to import. This will overwrite ALL settings (prompts, power modes, dictionary, general app settings)."
@@ -442,7 +442,7 @@ class ImportExportService {
                 message + "\n\n"
                 + String(
                     localized:
-                        "IMPORTANT: If you were using AI enhancement features, please make sure to reconfigure your API keys in the Enhancement section.\n\nIt is recommended to restart Zerem for all changes to take full effect."
+                        "IMPORTANT: If you were using AI enhancement features, please make sure to reconfigure your API keys in the Enhancement section.\n\nIt is recommended to restart Zerm for all changes to take full effect."
                 )
             alert.alertStyle = .informational
             alert.addButton(withTitle: String(localized: "OK"))

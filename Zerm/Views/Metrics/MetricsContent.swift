@@ -222,7 +222,7 @@ struct MetricsContent: View {
             case .week: return Text("No time saved in the last 7 days")
             case .month: return Text("No time saved in the last 30 days")
             case .year: return Text("No time saved in the last 12 months")
-            case .allTime: return Text("No time saved with Zerem yet")
+            case .allTime: return Text("No time saved with Zerm yet")
             }
         }
 
@@ -232,17 +232,17 @@ struct MetricsContent: View {
             .foregroundColor(ZermBrand.lime)
 
         switch range {
-        case .week: return Text("You saved \(time) with Zerem in the last 7 days")
-        case .month: return Text("You saved \(time) with Zerem in the last 30 days")
-        case .year: return Text("You saved \(time) with Zerem in the last 12 months")
-        case .allTime: return Text("You saved \(time) with Zerem")
+        case .week: return Text("You saved \(time) with Zerm in the last 7 days")
+        case .month: return Text("You saved \(time) with Zerm in the last 30 days")
+        case .year: return Text("You saved \(time) with Zerm in the last 12 months")
+        case .allTime: return Text("You saved \(time) with Zerm")
         }
     }
 
     private var heroSubtitle: String {
         guard rangeTotals.sessions > 0 else {
             return range == .allTime
-                ? String(localized: "Your Zerem journey starts with your first recording.")
+                ? String(localized: "Your Zerm journey starts with your first recording.")
                 : String(localized: "No dictation in this period.")
         }
 

@@ -57,11 +57,17 @@ function renderMarkdown(text, { context = REPO } = {}) {
 }
 
 /**
+ * Release notes published on GitHub for 2.9.0 misspell the product as "Zerem".
+ * The product is Zerm, so the generated pages always show that name.
+ */
+export const productName = (s) => String(s).replace(/\bZerem\b/g, "Zerm").replace(/\bZEREM\b/g, "ZERM");
+
+/**
  * GitHub's renderer emits absolute anchors and bare issue links. Rewrite the
  * noisy bits so the changelog reads as site content rather than a mirror.
  */
 function tidy(html) {
-  return html
+  return productName(html)
     // Drop the octicon anchor GitHub injects before every heading
     .replace(/<a[^>]*class="anchor"[^>]*>[\s\S]*?<\/a>/g, "")
     // Every image comes wrapped in a link to itself; screenshots are not links
@@ -111,9 +117,9 @@ export function shell({ title, description, current, hero, body, wide = false, b
 
     <header class="topbar">
       <div class="topbar-inner">
-        <a class="brand" href="${base}" aria-label="Zerem home">
+        <a class="brand" href="${base}" aria-label="Zerm home">
           <img src="${base}icon.png" alt="" class="brand-logo" width="28" height="28" />
-          <span>Zerem</span>
+          <span>Zerm</span>
         </a>
         <nav class="topbar-nav" aria-label="Primary">
           ${nav}
@@ -134,7 +140,7 @@ ${body}
       <div class="foot-inner">
         <div class="foot-brand">
           <img src="${base}icon.png" alt="" width="24" height="24" />
-          <span>Zerem</span>
+          <span>Zerm</span>
         </div>
         <nav class="foot-links" aria-label="Footer">
           <a href="${base}#download">Download</a>
@@ -219,7 +225,7 @@ export function releaseEntry(r, latestTag, notes) {
   const stamp = r.created || r.published;
   const when = stamp ? DATE.format(new Date(stamp)) : "";
   const dmg = r.assets.find((a) => /\.dmg$/i.test(a.name));
-  const heading = (r.name || r.tag).replace(/^Zere?m\s*/i, "").trim() || r.tag;
+  const heading = productName(r.name || r.tag).replace(/^Zere?m\s*/i, "").trim() || r.tag;
 
   const badges = [
     r.prerelease ? '<span class="rel-badge pre">Pre-release</span>' : "",
@@ -313,14 +319,14 @@ function buildChangelog() {
     .join("\n");
 
   const html = shell({
-    title: "Changelog — Zerem",
+    title: "Changelog — Zerm",
     description:
-      "Release notes for every published version of Zerem.",
+      "Release notes for every published version of Zerm.",
     current: "Changelog",
     hero: pageHero({
       eyebrow: `${published.length} releases`,
       title: "Changelog",
-      sub: "What changed in each version of Zerem, newest first.",
+      sub: "What changed in each version of Zerm, newest first.",
     }),
     body: `      <section class="rel-list">
 ${entries}
@@ -355,7 +361,8 @@ ${inner}
 /**
  * The in-app announcements feed.
  *
- * `AnnouncementsService` fetches it from zerem.arcusis.com/announcements.json
+ * `AnnouncementsService` fetches it from zerm.arcusis.com/announcements.json
+ * (2.9.0 installs from zerem.arcusis.com, which worker/index.mjs serves directly)
  * a few seconds after launch, so the published copy has to exist — without it every
  * launch is a silent 404. The repo root holds the source; mirroring it here on each
  * build is what stops the served feed drifting from the file people actually edit.
@@ -435,7 +442,7 @@ function buildDocsPages() {
 
   for (const [slug, page] of pages) {
     const html = shell({
-      title: `${page.title} — Zerem`,
+      title: `${page.title} — Zerm`,
       description: page.summary,
       current: "Docs",
       base: "../",
@@ -470,15 +477,15 @@ ${cards}
   }).join("\n");
 
   const index = shell({
-    title: "Documentation — Zerem",
+    title: "Documentation — Zerm",
     description:
-      "Guides to dictation, file transcription, read-aloud, and settings in Zerem for Mac.",
+      "Guides to dictation, file transcription, read-aloud, and settings in Zerm for Mac.",
     current: "Docs",
     base: "../",
     hero: pageHero({
       eyebrow: `${pages.size} pages`,
       title: "Documentation",
-      sub: "How to set up Zerem and what each setting does.",
+      sub: "How to set up Zerm and what each setting does.",
     }),
     body: sections,
   });
@@ -496,17 +503,17 @@ function main() {
   buildDoc({
     file: "NOTICE",
     out: "notice.html",
-    title: "Attribution — Zerem",
+    title: "Attribution — Zerm",
     pageTitle: "Attribution",
     eyebrow: "Origin",
-    sub: "Zerem is based on VoiceInk by Beingpax. The full notice file is below.",
+    sub: "Zerm is based on VoiceInk by Beingpax. The full notice file is below.",
     plain: true,
   });
 
   buildDoc({
     file: "BUILDING.md",
     out: "building.html",
-    title: "Build from source — Zerem",
+    title: "Build from source — Zerm",
     pageTitle: "Build from source",
     eyebrow: "For developers",
     sub: "Requirements, build commands, and release tooling for the native macOS app.",
@@ -515,7 +522,7 @@ function main() {
   buildDoc({
     file: "Notebook/Zerm Native Writing Layer Verification.md",
     out: "verification.html",
-    title: "Native writing layer verification — Zerem",
+    title: "Native writing layer verification — Zerm",
     pageTitle: "Native writing layer verification",
     eyebrow: "Engineering",
     sub: "How the macOS insertion, permission, and paste behaviours are verified.",
@@ -524,10 +531,10 @@ function main() {
   buildDoc({
     file: "LICENSE",
     out: "license.html",
-    title: "License — Zerem",
+    title: "License — Zerm",
     pageTitle: "GNU General Public License v3",
     eyebrow: "License",
-    sub: "Zerem is free software. The full license text follows.",
+    sub: "Zerm is free software. The full license text follows.",
     plain: true,
   });
 }

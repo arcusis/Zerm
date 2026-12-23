@@ -285,7 +285,7 @@ struct APIKeyManagementView: View {
                     }
 
                     Text(
-                        "Environment variables available: VOICEINK_SYSTEM_PROMPT, VOICEINK_USER_PROMPT, VOICEINK_FULL_PROMPT. Zerem also writes VOICEINK_FULL_PROMPT to stdin for every command."
+                        "Environment variables available: VOICEINK_SYSTEM_PROMPT, VOICEINK_USER_PROMPT, VOICEINK_FULL_PROMPT. Zerm also writes VOICEINK_FULL_PROMPT to stdin for every command."
                     )
                     .font(.caption)
                     .foregroundColor(.secondary)

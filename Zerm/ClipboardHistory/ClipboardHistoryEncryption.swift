@@ -47,7 +47,7 @@ enum ClipboardHistoryError: LocalizedError {
         case .keychainUnavailable, .invalidKey:
             String(localized: "Clipboard history could not access its encryption key.")
         case .invalidArchivePassword: String(localized: "The archive password is incorrect.")
-        case .unsupportedArchiveVersion: String(localized: "This clipboard archive requires a newer version of Zerem.")
+        case .unsupportedArchiveVersion: String(localized: "This clipboard archive requires a newer version of Zerm.")
         case .corruptStore, .corruptArchive, .encryptionFailed, .archiveOperationFailed:
             String(localized: "Clipboard history could not read or save its data.")
         }

@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Common issues — Zerem</title>
+    <title>Common issues — Zerm</title>
     <meta name="description" content="The problems that come up most, and what actually fixes them." />
     <meta name="theme-color" content="#071a12" />
-    <meta property="og:title" content="Common issues — Zerem" />
+    <meta property="og:title" content="Common issues — Zerm" />
     <meta property="og:description" content="The problems that come up most, and what actually fixes them." />
     <meta property="og:image" content="../icon.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -19,9 +19,9 @@
 
     <header class="topbar">
       <div class="topbar-inner">
-        <a class="brand" href="../" aria-label="Zerem home">
+        <a class="brand" href="../" aria-label="Zerm home">
           <img src="../icon.png" alt="" class="brand-logo" width="28" height="28" />
-          <span>Zerem</span>
+          <span>Zerm</span>
         </a>
         <nav class="topbar-nav" aria-label="Primary">
           <a href="../#models">Models</a>
@@ -48,12 +48,12 @@
 <p>Work down the section that matches your symptom. If none of it helps, the last section<br>
 covers what to send us.</p>
 <h2>Text is not appearing at my cursor</h2>
-<p><strong>Paste interrupted.</strong> Check the destination first to avoid pasting twice. If the text is missing, copy it from History. Check <a href="permissions.html">Accessibility permission</a>, then quit and reopen Zerem after granting access.</p>
-<p><strong>Auto Send was skipped.</strong> Zerem could not verify the text in the intended field. Check the inserted text and send it manually. If this happens regularly in one editor, choose <strong>None</strong> for Auto Send in that editor’s Power Mode.</p>
+<p><strong>Paste interrupted.</strong> Check the destination first to avoid pasting twice. If the text is missing, copy it from History. Check <a href="permissions.html">Accessibility permission</a>, then quit and reopen Zerm after granting access.</p>
+<p><strong>Auto Send was skipped.</strong> Zerm could not verify the text in the intended field. Check the inserted text and send it manually. If this happens regularly in one editor, choose <strong>None</strong> for Auto Send in that editor’s Power Mode.</p>
 <p><strong>It works in some apps and not others.</strong> A few applications reject synthetic<br>
 keystrokes. Turn on <strong>Use AppleScript Paste</strong> in Settings, which uses a different<br>
 insertion path.</p>
-<p><strong>Text goes to the wrong place.</strong> Zerem pastes at whatever has focus when the text is<br>
+<p><strong>Text goes to the wrong place.</strong> Zerm pastes at whatever has focus when the text is<br>
 ready. If you clicked elsewhere mid-recording, that is where it lands.</p>
 <p><strong>Nothing at all, and no error.</strong> Check whether the recording was cancelled — pressing<br>
 Escape twice while the recorder is showing discards it by design.</p>
@@ -64,7 +64,7 @@ a <a href="power-mode.html">Power Mode</a> for those apps.</p>
 <h2>The recording stops while I am still talking</h2>
 <p>Auto-stop on silence is ending a toggle-style recording. The usual cause is a microphone<br>
 level too low for your speech to register over the threshold. Raise the input gain in<br>
-System Settings → Sound, and check the level in Zerem's microphone test. See<br>
+System Settings → Sound, and check the level in Zerm's microphone test. See<br>
 <a href="audio-input.html">audio input</a>.</p>
 <p>If you pause for long stretches, use push to talk: releasing the key is then the only<br>
 thing that stops the recording.</p>
@@ -76,19 +76,19 @@ Microphone.</li>
 Try a different modifier.</li>
 <li><strong>If it is bound to Fn</strong>, note that Fn plus any other key cancels the trigger, which<br>
 is intentional so your function row keeps working.</li>
-<li><strong>Zerem ignores triggers while it is busy</strong> transcribing, enhancing, or speaking. Wait<br>
+<li><strong>Zerm ignores triggers while it is busy</strong> transcribing, enhancing, or speaking. Wait<br>
 for the current one to finish.</li>
 <li><strong>The model is not downloaded.</strong> After an update that retired your model, the Default<br>
 Model card on the Models screen asks you to download its replacement. See<br>
 <a href="models.html">models</a>.</li>
 </ul>
 <h2>My model changed after updating</h2>
-<p>Zerem 2.8.6 retired Whisper Tiny, Base, and Small and Parakeet V2, and moved anyone using<br>
+<p>Zerm 2.8.6 retired Whisper Tiny, Base, and Small and Parakeet V2, and moved anyone using<br>
 one to its replacement — Parakeet Unified or Large v3 Turbo (Quantized) — including in<br>
 Power Modes. Download the replacement, or pick another model under <strong>Recommended</strong>. See<br>
 <a href="models.html">models</a>.</p>
 <h2>Enhancement is not running</h2>
-<p>Zerem shows a notification when it skips or fails an enhancement, with the reason. If you<br>
+<p>Zerm shows a notification when it skips or fails an enhancement, with the reason. If you<br>
 saw none, go through these in order:</p>
 <ol>
 <li>The <strong>Output</strong> is <strong>Instant</strong>, which never calls a model. Check both the Enhancement<br>
@@ -113,7 +113,7 @@ the dictation language to the language you are actually speaking. A Power Mode p
 to Hebrew will force Hebrew on every utterance, including English. The ivrit.ai models<br>
 treat Auto as Hebrew; choose English on them for English-only dictation.</p>
 <p>Enhancement is not allowed to translate. Mixed Hebrew and English stays mixed. If a<br>
-model still returns a different writing system, Zerem keeps the raw transcript and tells<br>
+model still returns a different writing system, Zerm keeps the raw transcript and tells<br>
 you it discarded the rewrite. A prompt meant to translate needs <strong>May change language or<br>
 length</strong> turned on.</p>
 <p><strong>A Power Mode is not English and the result is broken.</strong> That mode's language setting<br>
@@ -121,7 +121,7 @@ is what the speech model hears. Pin English for English-only apps, Hebrew only w
 will speak Hebrew there, and Auto only when you actually switch languages in that app —<br>
 or leave it on <strong>Use global setting</strong>.</p>
 <h2>Enhancement is slow, or times out</h2>
-<p>Enhanced waits up to 15 seconds per attempt by default. If the provider needs more time, raise <strong>Timeout duration</strong> in Enhancement settings. Enable <strong>Retry</strong> only if you want to repeat timed-out requests. Cloud providers may charge for a request even if its response never reaches Zerem.</p>
+<p>Enhanced waits up to 15 seconds per attempt by default. If the provider needs more time, raise <strong>Timeout duration</strong> in Enhancement settings. Enable <strong>Retry</strong> only if you want to repeat timed-out requests. Cloud providers may charge for a request even if its response never reaches Zerm.</p>
 <p>Instant + Refine pastes the raw text first, so a slow model cannot block the<br>
 cursor. If you are in Enhanced mode, you are waiting on purpose.</p>
 <p>For consistently low latency, use a small hosted model or a fast provider.</p>
@@ -129,15 +129,15 @@ cursor. If you are in Enhanced mode, you are waiting on purpose.</p>
 <p><strong>Application triggers</strong> match on bundle identifier, exactly. A different build of the<br>
 same app is a different identifier — remove and re-add it from the app picker.</p>
 <p><strong>Website triggers</strong> need Automation permission for that specific browser. macOS asks<br>
-once per browser; if you declined, re-enable Zerem under System Settings → Privacy &amp;<br>
+once per browser; if you declined, re-enable Zerm under System Settings → Privacy &amp;<br>
 Security → Automation. Firefox and Zen are not supported.</p>
-<p><strong>The browser answered too late.</strong> Zerem waits at most half a second for the tab's URL.<br>
+<p><strong>The browser answered too late.</strong> Zerm waits at most half a second for the tab's URL.<br>
 A browser that is busy falls back to application triggers for that recording.</p>
 <p><strong>Check the website rule.</strong> A rule for <code class="notranslate">github.com/arcusis</code> matches projects under that path. It does not match <code class="notranslate">github.com/arcusis-tools</code>. Replace older keyword rules with a hostname and optional path. See <a href="power-mode.html">Power Mode</a>.</p>
 <p><strong>Order matters.</strong> The first enabled mode that matches wins. Move the specific mode<br>
 above the general one.</p>
 <h2>A Power Mode changed my global settings</h2>
-<p>It no longer can. Since Zerem 2.8.6 a Power Mode applies its choices only to dictations in<br>
+<p>It no longer can. Since Zerm 2.8.6 a Power Mode applies its choices only to dictations in<br>
 its own apps and websites, and every setting you have not changed shows <strong>Use global<br>
 setting</strong>. If a mode still uses a model or prompt you do not want, open it and set that<br>
 field back to <strong>Use global setting</strong>.</p>
@@ -161,7 +161,7 @@ character and can cost accuracy in a quiet room.</li>
 because its model could not download. Check your connection and retry the file.</li>
 <li><strong>The model is not downloaded, or needs an API key.</strong> The Model picker in Options lists<br>
 only models you can use; download one or add a key on the Models screen.</li>
-<li><strong>"This file type is not supported."</strong> Zerem needs an audio or video file. Convert<br>
+<li><strong>"This file type is not supported."</strong> Zerm needs an audio or video file. Convert<br>
 anything else first.</li>
 <li><strong>The queue is empty after relaunching.</strong> The queue is not kept between launches.<br>
 Finished transcripts are in History — use <strong>Open Transcript</strong>.</li>
@@ -199,7 +199,7 @@ transcripts will not bring them back. See <a href="privacy-retention.html">priva
 <a href="https://github.com/arcusis/Zerm/issues" rel="noopener noreferrer" target="_blank">github.com/arcusis/Zerm/issues</a> with:</p>
 <ul>
 <li>What you did, what you expected, and what happened instead.</li>
-<li>Your Zerem version, macOS version, and Mac model.</li>
+<li>Your Zerm version, macOS version, and Mac model.</li>
 <li>The model and provider you were using.</li>
 <li>The exported log, and a short screen recording if the problem is visual.</li>
 </ul>
@@ -214,7 +214,7 @@ anything you would rather not share before attaching them.</p>
       <div class="foot-inner">
         <div class="foot-brand">
           <img src="../icon.png" alt="" width="24" height="24" />
-          <span>Zerem</span>
+          <span>Zerm</span>
         </div>
         <nav class="foot-links" aria-label="Footer">
           <a href="../#download">Download</a>

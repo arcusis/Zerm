@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 
-import { esc, pageHero, releaseAssetUrl, releaseEntry, shell, updateDownloads } from "./build-site.mjs";
+import { esc, pageHero, productName, releaseAssetUrl, releaseEntry, shell, updateDownloads } from "./build-site.mjs";
 
 const DOCS = new URL("../docs/", import.meta.url);
 const read = (path) => readFileSync(new URL(path, DOCS), "utf8");
@@ -228,4 +228,11 @@ test("fallback downloads move together and reject incomplete or unpublished rele
   assert.throws(() => updateDownloads(html, { ...r, prerelease: true }), /stable release/);
   r.assets[0].url = "https://example.com/download.dmg";
   assert.throws(() => updateDownloads(html, r), /Missing or invalid download/);
+});
+
+test("generated pages name the product Zerm, including old release notes", () => {
+  assert.equal(productName("Zerem 2.9.0 and ZEREM"), "Zerm 2.9.0 and ZERM");
+  assert.equal(productName("zerem.arcusis.com Zeremy"), "zerem.arcusis.com Zeremy");
+  const html = releaseEntry(release({ name: "Zerem 2.9.0" }), "v2.8.8", "");
+  assert.ok(html.includes("<h2>2.9.0</h2>"));
 });

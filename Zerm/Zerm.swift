@@ -97,7 +97,7 @@ struct ZermApp: App {
                 alert.messageText = String(localized: "Storage Warning")
                 alert.informativeText = String(
                     localized:
-                        "Zerem couldn't access its storage location. Your transcriptions will not be saved between sessions."
+                        "Zerm couldn't access its storage location. Your transcriptions will not be saved between sessions."
                 )
                 alert.alertStyle = .warning
                 alert.addButton(withTitle: String(localized: "OK"))
@@ -421,7 +421,7 @@ struct ZermApp: App {
                             alert.messageText = String(localized: "Critical Storage Error")
                             alert.informativeText = String(
                                 localized:
-                                    "Zerem cannot initialize its storage system. The app cannot continue.\n\nPlease try reinstalling the app or contact support if the issue persists."
+                                    "Zerm cannot initialize its storage system. The app cannot continue.\n\nPlease try reinstalling the app or contact support if the issue persists."
                             )
                             alert.alertStyle = .critical
                             alert.addButton(withTitle: String(localized: "Quit"))

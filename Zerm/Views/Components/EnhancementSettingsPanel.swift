@@ -52,7 +52,7 @@ struct EnhancementSettingsPanel: View {
                             InfoTip(
                                 String(
                                     localized:
-                                        "Including clipboard text adds it to enhancement requests. Zerem does not save that captured text to disk, but the request can send it to your configured enhancement provider. Choose an on-device provider to keep it on your Mac."
+                                        "Including clipboard text adds it to enhancement requests. Zerm does not save that captured text to disk, but the request can send it to your configured enhancement provider. Choose an on-device provider to keep it on your Mac."
                                 ))
                         }
                     }
@@ -202,7 +202,7 @@ struct EnhancementSettingsPanel: View {
                         InfoTip(
                             String(
                                 localized:
-                                    "How long Enhanced output waits for the AI provider. If no response arrives in time, Zerem either pastes your original transcription or retries, up to 3 attempts. Instant + Refine uses its own short limit, because the text is already pasted."
+                                    "How long Enhanced output waits for the AI provider. If no response arrives in time, Zerm either pastes your original transcription or retries, up to 3 attempts. Instant + Refine uses its own short limit, because the text is already pasted."
                             ))
                     }
                 }

@@ -252,7 +252,7 @@ struct ConfigurationView: View {
                             InfoTip(
                                 String(
                                     localized:
-                                        "Matching is a substring test, not an exact one. Both the address you are on and the entry you type here are lowercased and stripped of \"https://\", \"http://\" and \"www.\" first, then Zerem checks whether the address contains your entry. So \"github.com\" matches every page on the site, and \"github.com/arcusis\" narrows it to one account. The first time this runs, macOS asks to let Zerem control your browser — that is how it reads the current address."
+                                        "Matching is a substring test, not an exact one. Both the address you are on and the entry you type here are lowercased and stripped of \"https://\", \"http://\" and \"www.\" first, then Zerm checks whether the address contains your entry. So \"github.com\" matches every page on the site, and \"github.com/arcusis\" narrows it to one account. The first time this runs, macOS asks to let Zerm control your browser — that is how it reads the current address."
                                 ),
                                 doc: .powerMode
                             )

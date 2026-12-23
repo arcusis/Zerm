@@ -24,7 +24,7 @@ enum CustomEndpointError: LocalizedError, Equatable {
         case .notFound:
             return String(
                 localized:
-                    "Nothing answered at this URL (HTTP 404/405). Zerem posts audio directly to it, so use the full transcription endpoint, usually ending in /v1/audio/transcriptions."
+                    "Nothing answered at this URL (HTTP 404/405). Zerm posts audio directly to it, so use the full transcription endpoint, usually ending in /v1/audio/transcriptions."
             )
         case .unsupportedMediaType:
             return String(

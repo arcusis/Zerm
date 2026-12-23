@@ -49,13 +49,13 @@ struct OnboardingPermissionsView: View {
         ),
         OnboardingPermission(
             title: "Microphone Selection",
-            description: "Select the audio input device you want to use with Zerem.",
+            description: "Select the audio input device you want to use with Zerm.",
             icon: "headphones",
             type: .audioDeviceSelection
         ),
         OnboardingPermission(
             title: "Accessibility Access",
-            description: "Allow Zerem to help you type anywhere in your Mac.",
+            description: "Allow Zerm to help you type anywhere in your Mac.",
             icon: "accessibility",
             type: .accessibility
         ),
@@ -67,7 +67,7 @@ struct OnboardingPermissionsView: View {
         ),
         OnboardingPermission(
             title: "Keyboard Shortcut",
-            description: "Set up a keyboard shortcut to quickly access Zerem from anywhere.",
+            description: "Set up a keyboard shortcut to quickly access Zerm from anywhere.",
             icon: "keyboard",
             type: .keyboardShortcut
         ),
@@ -130,7 +130,7 @@ struct OnboardingPermissionsView: View {
                                         InfoTip(
                                             String(
                                                 localized:
-                                                    "Screen Context reads on-screen text for enhancement. Zerem does not save that captured text to disk, but enhancement requests can send it to your configured enhancement provider. Choose an on-device provider to keep it on your Mac."
+                                                    "Screen Context reads on-screen text for enhancement. Zerm does not save that captured text to disk, but enhancement requests can send it to your configured enhancement provider. Choose an on-device provider to keep it on your Mac."
                                             ),
                                             learnMoreURL: Links.docString(.contextualAwareness)
                                         )

@@ -1,7 +1,7 @@
 ---
 title: Dictionary
 eyebrow: Accuracy
-summary: Teach Zerem the names, products and jargon that transcription models reliably get wrong.
+summary: Teach Zerm the names, products and jargon that transcription models reliably get wrong.
 ---
 
 Every speech model mishears the same category of word: proper nouns, product names,
@@ -16,16 +16,16 @@ matters.
 
 ## Vocabulary — spelling guidance
 
-A vocabulary entry is a word you tell Zerem to expect. The list is passed to the model as
+A vocabulary entry is a word you tell Zerm to expect. The list is passed to the model as
 guidance: when these words, or words that sound like them, appear in your speech, spell
 them exactly this way.
 
 Use it for names and terms whose *spelling* is the problem — colleagues' names, product
 names, libraries, medical or legal terms.
 
-Zerem uses vocabulary at three stages. For a specific phrase that must always change, use a word replacement.
+Zerm uses vocabulary at three stages. For a specific phrase that must always change, use a word replacement.
 
-- **During local cleanup**, Zerem checks up to 500 vocabulary entries for preferred spellings, even with Instant output. For example, adding `Zerem` can correct `Xerum` in dictation. Coding prompts also use built-in technical terms.
+- **During local cleanup**, Zerm checks up to 500 vocabulary entries for preferred spellings, even with Instant output. For example, adding `Zerm` can correct `Xerum` in dictation. Coding prompts also use built-in technical terms.
 - **By the speech model**, when the model supports it. Those models carry a
   **Uses Dictionary** badge — see [models](models.html). Nothing needs switching on.
 - **By [enhancement](enhancement.html)**, as spelling guidance, whenever it runs.
@@ -43,16 +43,16 @@ Use it when you know exactly what comes out and exactly what you want instead:
 
 | You say | You get |
 | --- | --- |
-| "my website link" | `https://zerem.arcusis.com/` |
-| "Voicing" or "Voice ink" | `Zerem` |
+| "my website link" | `https://zerm.arcusis.com/` |
+| "Voicing" or "Voice ink" | `Zerm` |
 | "em dash" | `—` |
 
 ### How matching works
 
-- **Case-insensitive.** "zerm", "Zerem", and "ZERM" all match.
+- **Case-insensitive.** "zerm", "Zerm", and "ZERM" all match.
 - **Whole words.** Matches respect word boundaries, with punctuation counting as a
   boundary, so a replacement for "ink" does not corrupt "thinking". For scripts that do
-  not space words, Zerem falls back to plain substring matching.
+  not space words, Zerm falls back to plain substring matching.
 - **Longest first.** When several rules could apply, the longest original is tried
   first, so a specific phrase beats a shorter overlapping one.
 - **Several originals, one replacement.** Separate the originals with commas — every
