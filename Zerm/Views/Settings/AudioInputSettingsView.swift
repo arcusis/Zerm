@@ -76,7 +76,7 @@ struct AudioInputSettingsView: View {
                     InfoTip(
                         String(
                             localized:
-                                "Keeps music and video at full headphone quality while dictating. If the chosen microphone is Bluetooth, Zerem records from the Mac's built-in microphone, or another connected non-Bluetooth microphone, without changing your system audio devices. With the lid closed the built-in microphone is off, so another microphone is needed."
+                                "Keeps music and video at full headphone quality while dictating. If the chosen microphone is Bluetooth, Zerm records from the Mac's built-in microphone, or another connected non-Bluetooth microphone, without changing your system audio devices. With the lid closed the built-in microphone is off, so another microphone is needed."
                         )
                     )
                 }
@@ -101,7 +101,7 @@ struct AudioInputSettingsView: View {
                 InfoTip(
                     String(
                         localized:
-                            "How Zerem picks the microphone to record from. System Default follows whatever macOS is set to, so it changes when you plug in headphones. Custom Device pins one microphone and always uses it. Prioritized keeps an ordered list and takes the first device that is actually plugged in — the right choice if you move between a desk mic and a laptop."
+                            "How Zerm picks the microphone to record from. System Default follows whatever macOS is set to, so it changes when you plug in headphones. Custom Device pins one microphone and always uses it. Prioritized keeps an ordered list and takes the first device that is actually plugged in — the right choice if you move between a desk mic and a laptop."
                     ),
                     doc: .audioInput
                 )
@@ -129,7 +129,7 @@ struct AudioInputSettingsView: View {
                 InfoTip(
                     String(
                         localized:
-                            "The microphone Zerem will record from. Zerem follows the macOS default unless Bluetooth media protection redirects a Bluetooth headset to a non-Bluetooth microphone. Switch to Custom Device if you want the preference pinned instead."
+                            "The microphone Zerm will record from. Zerm follows the macOS default unless Bluetooth media protection redirects a Bluetooth headset to a non-Bluetooth microphone. Switch to Custom Device if you want the preference pinned instead."
                     ),
                     doc: .audioInput
                 )
@@ -174,7 +174,7 @@ struct AudioInputSettingsView: View {
                     InfoTip(
                         String(
                             localized:
-                                "Pick the one microphone Zerem always records from. It stays selected even when macOS switches its own input, which keeps transcripts consistent if you have several devices connected. If the chosen device is unplugged, recording falls back to the system default."
+                                "Pick the one microphone Zerm always records from. It stays selected even when macOS switches its own input, which keeps transcripts consistent if you have several devices connected. If the chosen device is unplugged, recording falls back to the system default."
                         ),
                         doc: .audioInput
                     )
@@ -226,7 +226,7 @@ struct AudioInputSettingsView: View {
                     InfoTip(
                         String(
                             localized:
-                                "Your ranked list of microphones. Number 1 is used whenever it is connected, otherwise Zerem tries number 2, and so on. Use the up and down arrows to reorder, and the red minus to drop a device back to the available list."
+                                "Your ranked list of microphones. Number 1 is used whenever it is connected, otherwise Zerm tries number 2, and so on. Use the up and down arrows to reorder, and the red minus to drop a device back to the available list."
                         ),
                         doc: .audioInput
                     )
@@ -259,7 +259,7 @@ struct AudioInputSettingsView: View {
                 InfoTip(
                     String(
                         localized:
-                            "Microphones Zerem can see that are not yet in your priority list. Use the blue plus to add one — it joins the bottom of the list, and you can move it up from there."
+                            "Microphones Zerm can see that are not yet in your priority list. Use the blue plus to add one — it joins the bottom of the list, and you can move it up from there."
                     ),
                     doc: .audioInput
                 )

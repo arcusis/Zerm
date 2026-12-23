@@ -10,7 +10,7 @@ for (const feed of ["appcast.xml", "announcements.json"]) {
 for (const file of readdirSync("docs", { recursive: true })) {
   if (!file.endsWith(".html")) continue;
   const path = file.replace(/(^|\/)index\.html$/, "$1");
-  const target = "https://zerem.arcusis.com/" + path.split("/").map(encodeURIComponent).join("/");
+  const target = "https://zerm.arcusis.com/" + path.split("/").map(encodeURIComponent).join("/");
   const destination = join(output, file);
   mkdirSync(dirname(destination), { recursive: true });
   writeFileSync(destination, `<!doctype html>

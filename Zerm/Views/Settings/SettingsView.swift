@@ -387,7 +387,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Recording Feedback")
                 } footer: {
-                    Text("Choose sounds and audio behavior while Zerem records.")
+                    Text("Choose sounds and audio behavior while Zerm records.")
                 }
             }
 
@@ -435,7 +435,7 @@ struct SettingsView: View {
                             InfoTip(
                                 String(
                                     localized:
-                                        "Removes Zerem from the Dock and the app switcher, leaving only the menu bar icon. Everything keeps working; open this window again from the menu bar."
+                                        "Removes Zerm from the Dock and the app switcher, leaving only the menu bar icon. Everything keeps working; open this window again from the menu bar."
                                 ))
                         }
                     }
@@ -448,7 +448,7 @@ struct SettingsView: View {
                             InfoTip(
                                 String(
                                     localized:
-                                        "Starts Zerem automatically when you log in, so your dictation shortcut works without opening the app first."
+                                        "Starts Zerm automatically when you log in, so your dictation shortcut works without opening the app first."
                                 ))
                         }
                     }
@@ -517,7 +517,7 @@ struct SettingsView: View {
                         InfoTip(
                             String(
                                 localized:
-                                    "Shows the welcome and setup screens again the next time you launch Zerem. Your settings, prompts and history are left alone."
+                                    "Shows the welcome and setup screens again the next time you launch Zerm. Your settings, prompts and history are left alone."
                             ))
                     }
 
@@ -530,7 +530,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Launch & Updates")
                 } footer: {
-                    Text("Choose how Zerem starts and how it checks for updates.")
+                    Text("Choose how Zerm starts and how it checks for updates.")
                 }
             }
 
@@ -541,7 +541,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Storage Usage")
                 } footer: {
-                    Text("Current disk use for audio recordings still available to Zerem.")
+                    Text("Current disk use for audio recordings still available to Zerm.")
                 }
 
                 Section {
@@ -576,7 +576,7 @@ struct SettingsView: View {
                             InfoTip(
                                 String(
                                     localized:
-                                        "Writes a single file containing your settings, prompts, Power Modes, dictionary and custom models. Keep it as a backup or use it to set up Zerem the same way on another Mac. API keys are not included."
+                                        "Writes a single file containing your settings, prompts, Power Modes, dictionary and custom models. Keep it as a backup or use it to set up Zerm the same way on another Mac. API keys are not included."
                                 ))
                         }
                     }
@@ -652,7 +652,7 @@ struct SettingsView: View {
     private func shortcutConflict(for name: KeyboardShortcuts.Name) -> some View {
         if hasShortcutConflict(for: name) {
             Label(
-                "This shortcut is also assigned to another Zerem action.", systemImage: "exclamationmark.triangle.fill"
+                "This shortcut is also assigned to another Zerm action.", systemImage: "exclamationmark.triangle.fill"
             )
             .font(.caption)
             .foregroundStyle(.orange)

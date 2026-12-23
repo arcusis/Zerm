@@ -1,6 +1,6 @@
-# Contributing to Zerem
+# Contributing to Zerm
 
-Bug reports and feature requests are welcome in [GitHub Issues](https://github.com/arcusis/Zerm/issues/new/choose). Please search existing issues first. The project does not accept external pull requests. You can fork Zerem and build it for your own use under the [license](LICENSE).
+Bug reports and feature requests are welcome in [GitHub Issues](https://github.com/arcusis/Zerm/issues/new/choose). Please search existing issues first. The project does not accept external pull requests. You can fork Zerm and build it for your own use under the [license](LICENSE).
 
 Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
@@ -12,7 +12,7 @@ Use synthetic examples. Remove transcripts, clipboard contents, credentials, acc
 
 ## Local development
 
-Follow [Building Zerem](BUILDING.md) for prerequisites. Start with `make dev-app` for an isolated development build. Run `make test` for native tests and `make test-tools` for repository tooling. See the [engineering notebook](Notebook/_INDEX_Main.md) for subsystem notes and verification limits.
+Follow [Building Zerm](BUILDING.md) for prerequisites. Start with `make dev-app` for an isolated development build. Run `make test` for native tests and `make test-tools` for repository tooling. See the [engineering notebook](Notebook/_INDEX_Main.md) for subsystem notes and verification limits.
 
 Use `make lint-swift` to check Swift style and `make format-swift` to apply it. Both use Xcode’s `swift-format` with the repository configuration and skip the upstream Sherpa binding. The formatting baseline uses swift-format 6.4.4. Check `xcrun swift-format --version` if a different Xcode produces unrelated changes.
 

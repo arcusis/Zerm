@@ -676,7 +676,7 @@ struct ModelManagementView: View {
             InfoTip(
                 String(
                     localized:
-                        "Add a custom fine-tuned whisper model to use with Zerem. Select the downloaded .bin file."),
+                        "Add a custom fine-tuned whisper model to use with Zerm. Select the downloaded .bin file."),
                 learnMoreURL: Links.docString(.customLocalWhisperModels)
             )
             .help("Read more about custom local models")

@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Announcements — Zerem</title>
+    <title>Announcements — Zerm</title>
     <meta name="description" content="What the in-app banner is, where it comes from, and how to turn it off." />
     <meta name="theme-color" content="#071a12" />
-    <meta property="og:title" content="Announcements — Zerem" />
+    <meta property="og:title" content="Announcements — Zerm" />
     <meta property="og:description" content="What the in-app banner is, where it comes from, and how to turn it off." />
     <meta property="og:image" content="../icon.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -19,9 +19,9 @@
 
     <header class="topbar">
       <div class="topbar-inner">
-        <a class="brand" href="../" aria-label="Zerem home">
+        <a class="brand" href="../" aria-label="Zerm home">
           <img src="../icon.png" alt="" class="brand-logo" width="28" height="28" />
-          <span>Zerem</span>
+          <span>Zerm</span>
         </a>
         <nav class="topbar-nav" aria-label="Primary">
           <a href="../#models">Models</a>
@@ -45,20 +45,20 @@
         <p class="lede">What the in-app banner is, where it comes from, and how to turn it off.</p>
       </section>
       <section class="doc"><div class="prose">
-<p>Occasionally Zerem shows a small banner in the app: a release worth knowing about, a<br>
+<p>Occasionally Zerm shows a small banner in the app: a release worth knowing about, a<br>
 change in behaviour, or something that needs your attention. This page explains what<br>
 that is, because a notification appearing in a privacy-focused app deserves an<br>
 explanation rather than a dismissal button.</p>
 <p><img src="img/announcements.png" alt="An announcement banner" style="max-width: 100%;"></p>
 <h2>Where it comes from</h2>
-<p>Zerem fetches a small JSON file from this site — <code class="notranslate">zerem.arcusis.com</code> — a few<br>
+<p>Zerm fetches a small JSON file from this site — <code class="notranslate">zerm.arcusis.com</code> — a few<br>
 seconds after launch and every four hours thereafter.</p>
 <p>The file lists announcements, each with a title, a short description, an optional link,<br>
-and a start and end date. Zerem shows the first one that is currently active and that you<br>
+and a start and end date. Zerm shows the first one that is currently active and that you<br>
 have not already dismissed.</p>
 <h2>What is sent</h2>
 <p>Nothing. It is an ordinary GET for a static file on Cloudflare Workers. No identifier, no<br>
-usage data, no transcript content, no account — Zerem has no account system at all.</p>
+usage data, no transcript content, no account — Zerm has no account system at all.</p>
 <p>Serving the file means GitHub's servers see a request from your IP address, the same as<br>
 any web page you load. That is the entire footprint.</p>
 <h2>What is stored</h2>
@@ -70,7 +70,7 @@ hidden.</p>
 <p>You will still get release notes on the <a href="../changelog.html">changelog</a>, and update<br>
 checks are a separate setting.</p>
 <h2>Update checks</h2>
-<p>Zerem also checks for new versions through Sparkle, against a signed feed hosted here.<br>
+<p>Zerm also checks for new versions through Sparkle, against a signed feed hosted here.<br>
 That is <strong>Auto-check Updates</strong> in Settings, independent of announcements, and can be<br>
 switched off on its own.</p>
 <p>Every advertised update carries a signature that is verified before installation, and<br>
@@ -84,7 +84,7 @@ builds are served from GitHub Releases. Neither check sends anything about you.<
       <div class="foot-inner">
         <div class="foot-brand">
           <img src="../icon.png" alt="" width="24" height="24" />
-          <span>Zerem</span>
+          <span>Zerm</span>
         </div>
         <nav class="foot-links" aria-label="Footer">
           <a href="../#download">Download</a>

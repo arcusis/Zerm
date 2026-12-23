@@ -1,10 +1,10 @@
 ---
 title: Privacy and retention
 eyebrow: Privacy
-summary: What Zerem keeps, for how long, and which of the two auto-delete settings actually deletes what.
+summary: What Zerm keeps, for how long, and which of the two auto-delete settings actually deletes what.
 ---
 
-Zerem stores two different things after a recording or a
+Zerm stores two different things after a recording or a
 [transcribed file](transcribe-file.html), and they are governed by two different
 settings, both in Settings → Storage. Confusing them is the usual reason people find audio still on disk
 when they expected it gone, or history emptier than they wanted.
@@ -15,10 +15,10 @@ when they expected it gone, or history emptier than they wanted.
 - The **audio** — the recording itself, as a file in the app's Application Support
 folder.
 
-Both stay on your Mac. Neither is uploaded anywhere by Zerem.
+Both stay on your Mac. Neither is uploaded anywhere by Zerm.
 
 **Storage Usage** at the top of Settings → Storage & Backup shows the size and count of
-audio files still available to Zerem.
+audio files still available to Zerm.
 
 ![Retention settings](img/privacy-retention.png)
 
@@ -89,7 +89,7 @@ What is stored is one row per day of counts and durations. No transcript text, n
 nothing that could reconstruct what you said — which is why it stays safe to keep even
 when you are running zero retention.
 
-**Two caveats for long-time users.** Durable statistics started in Zerem 2.7. The upgrade
+**Two caveats for long-time users.** Durable statistics started in Zerm 2.7. The upgrade
 to 2.7 backfilled what it could from the transcripts that still existed, so anything an
 earlier retention sweep had already deleted could not be recovered — the all-time totals
 for those installs begin at that upgrade rather than at first launch. Read Aloud totals
@@ -118,7 +118,7 @@ keeps its own history of what you listened to, which you can clear from its page
 
 ## Local agent access
 
-By default, local agents cannot read Power Modes through Zerem’s configuration interface. Enabling [Local agent access](power-mode.html) lets processes under your account read settings, including app and website assignments. Zerem asks before each edit. This interface does not expose transcripts, prompts, or credentials.
+By default, local agents cannot read Power Modes through Zerm’s configuration interface. Enabling [Local agent access](power-mode.html) lets processes under your account read settings, including app and website assignments. Zerm asks before each edit. This interface does not expose transcripts, prompts, or credentials.
 
 ## What leaves your Mac
 

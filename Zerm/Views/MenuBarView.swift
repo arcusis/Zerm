@@ -148,7 +148,7 @@ struct MenuBarView: View {
 
             Divider()
 
-            Button("Quit Zerem") {
+            Button("Quit Zerm") {
                 NSApplication.shared.terminate(nil)
             }
         }

@@ -294,7 +294,7 @@ struct PromptEditorView: View {
                         InfoTip(
                             String(
                                 localized:
-                                    "Turn on for prompts that translate, answer or expand the text, such as writing an email. Otherwise Zerem discards a result that switches language or grows far longer than what you said, and keeps your original text."
+                                    "Turn on for prompts that translate, answer or expand the text, such as writing an email. Otherwise Zerm discards a result that switches language or grows far longer than what you said, and keeps your original text."
                             ))
                     }
                 }

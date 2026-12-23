@@ -8,7 +8,7 @@ import Foundation
 /// matching page has not been published.
 enum Links {
     /// The published site. Cloudflare Workers custom domain.
-    static let site = URL(string: "https://zerem.arcusis.com/")!
+    static let site = URL(string: "https://zerm.arcusis.com/")!
 
     static let repository = URL(string: "https://github.com/arcusis/Zerm")!
 

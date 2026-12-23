@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="./assets/logo.png" alt="Zerem logo" width="120" height="120" />
+  <img src="./assets/logo.png" alt="Zerm logo" width="120" height="120" />
 </p>
 
-<h1 align="center">Zerem</h1>
+<h1 align="center">Zerm</h1>
 
 <p align="center">
   Native macOS voice dictation, file transcription with speaker identification, read aloud, and auto-paste.
@@ -12,10 +12,10 @@
   <a href="https://github.com/arcusis/Zerm/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/arcusis/Zerm/ci.yml?branch=Production&label=ci"></a>
   <a href="https://github.com/arcusis/Zerm/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/arcusis/Zerm?include_prereleases&label=release"></a>
   <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPLv3-blue"></a>
-  <a href="https://zerem.arcusis.com/"><img alt="Website" src="https://img.shields.io/badge/website-zerem.arcusis.com-111111"></a>
+  <a href="https://zerm.arcusis.com/"><img alt="Website" src="https://img.shields.io/badge/website-zerm.arcusis.com-111111"></a>
 </p>
 
-Zerem is a native macOS application for turning speech into clean text quickly.
+Zerm is a native macOS application for turning speech into clean text quickly.
 It records from your microphone, transcribes with local and cloud engines,
 applies optional enhancement prompts, adapts to the active app or website
 through Power Mode, and pastes the result directly at your cursor. It also
@@ -24,13 +24,13 @@ selected text aloud.
 
 ## Attribution
 
-Zerem is based on the open-source project
+Zerm is based on the open-source project
 [VoiceInk](https://github.com/Beingpax/VoiceInk) by
 [Beingpax](https://github.com/Beingpax). VoiceInk provided the foundation for
 the native macOS app architecture, dictation workflow, transcription pipeline,
 Power Mode concept, model management, and many supporting services.
 
-Zerem is a modified GPLv3 derivative of VoiceInk. See [NOTICE](./NOTICE)
+Zerm is a modified GPLv3 derivative of VoiceInk. See [NOTICE](./NOTICE)
 for upstream credits and third-party licenses.
 
 ## Contents
@@ -64,21 +64,21 @@ Choose a model for each task. After downloading the required models, you can dic
 - **Vocabulary** — save preferred spellings and define explicit word replacements.
 - **Interface languages** — English and Hebrew.
 
-User documentation lives on the [website](https://zerem.arcusis.com/docs/).
+User documentation lives on the [website](https://zerm.arcusis.com/docs/).
 
 See the [project wiki](https://github.com/arcusis/Zerm/wiki) for architecture and subsystem docs.
 
 ### Dictation for coding agents
 
-In Enhancement, choose **Instant** and enable **Refine after pasting** to paste immediately and let AI edit in place. If Zerem cannot safely edit the original field, check History for the refinement. Choose **Enhanced** to wait for one final paste.
+In Enhancement, choose **Instant** and enable **Refine after pasting** to paste immediately and let AI edit in place. If Zerm cannot safely edit the original field, check History for the refinement. Choose **Enhanced** to wait for one final paste.
 
-In Power Modes, use the pencil to edit a mode and turn on **Token efficiency**. Local rules trim spoken introductions before paste. With AI enabled, Zerem also asks for a shorter instruction and rejects rewrites that fail its preservation checks. Review commands before sending. Use Vocabulary for preferred spellings and word replacements for explicit aliases.
+In Power Modes, use the pencil to edit a mode and turn on **Token efficiency**. Local rules trim spoken introductions before paste. With AI enabled, Zerm also asks for a shorter instruction and rejects rewrites that fail its preservation checks. Review commands before sending. Use Vocabulary for preferred spellings and word replacements for explicit aliases.
 
 ### Local Power Mode access
 
-Enable **Power Modes → … → Local agent access** only if you trust other processes in your login session. While enabled, they can read mode summaries, app identifiers, website rules, installed enhancement models and global output timing. Each write requires approval in Zerem. The interface excludes transcripts, prompts and credentials.
+Enable **Power Modes → … → Local agent access** only if you trust other processes in your login session. While enabled, they can read mode summaries, app identifiers, website rules, installed enhancement models and global output timing. Each write requires approval in Zerm. The interface excludes transcripts, prompts and credentials.
 
-With Zerem running, use the Swift command line tool from this checkout.
+With Zerm running, use the Swift command line tool from this checkout.
 
 ```sh
 scripts/zermctl.swift
@@ -93,13 +93,13 @@ For individual assignments use `addApps`, `removeApps`, `addWebsites`, and `remo
 {"action":"update","id":"<mode UUID>","addApps":["com.example.Editor"],"addWebsites":["github.com/arcusis"]}
 ```
 
-Use a hostname with an optional port and path. Website rules include subdomains and child paths. URLs with credentials, query strings or fragments are excluded from the bridge. Missing removals, duplicate assignments and conflicting edits reject the entire change. Review the previous and proposed settings in Zerem before applying.
+Use a hostname with an optional port and path. Website rules include subdomains and child paths. URLs with credentials, query strings or fragments are excluded from the bridge. Missing removals, duplicate assignments and conflicting edits reject the entire change. Review the previous and proposed settings in Zerm before applying.
 
 ## Install
 
 Download the latest macOS build from the
 [Releases](https://github.com/arcusis/Zerm/releases) page or the
-[project website](https://zerem.arcusis.com/).
+[project website](https://zerm.arcusis.com/).
 
 ## Requirements
 
@@ -140,12 +140,12 @@ For detailed local build notes, see [BUILDING.md](./BUILDING.md).
 
 ## Privacy
 
-Zerem is designed to make privacy boundaries explicit.
+Zerm is designed to make privacy boundaries explicit.
 
 - Local transcription paths keep audio on the device.
 - Cloud transcription and AI providers require user configuration before use.
 - History and stored request payloads should be treated carefully because they may contain dictated text.
-- Power Mode and screen-context features may require macOS permissions so Zerem can understand where the text is being inserted.
+- Power Mode and screen-context features may require macOS permissions so Zerm can understand where the text is being inserted.
 
 See [Notebook/Zerm Runtime Privacy Model.md](./Notebook/Zerm%20Runtime%20Privacy%20Model.md)
 for project notes on runtime privacy behavior.
@@ -164,10 +164,10 @@ Before opening a PR:
 
 ## License
 
-Zerem is licensed under the
+Zerm is licensed under the
 [GNU General Public License v3.0](./LICENSE).
 
-Because Zerem is derived from [VoiceInk](https://github.com/Beingpax/VoiceInk),
+Because Zerm is derived from [VoiceInk](https://github.com/Beingpax/VoiceInk),
 the GPLv3 license and upstream attribution are part of the public project
 identity. See [NOTICE](./NOTICE) for source attribution and modification notes.
 
@@ -175,9 +175,12 @@ Built by [Arcusis](https://arcusis.com), based on VoiceInk by Beingpax.
 
 ### Publish the website
 
-Cloudflare Workers serves [zerem.arcusis.com](https://zerem.arcusis.com/) from `docs/`.
-After regenerating pages, run `node --test scripts/build-site.test.mjs` and
+Cloudflare Workers serves [zerm.arcusis.com](https://zerm.arcusis.com/) from `docs/`.
+After regenerating pages, run `make test-tools` and
 `wrangler deploy --dry-run`. From an authenticated Arcusis deployment environment,
 run `wrangler deploy` and verify the homepage, `/appcast.xml` and `/announcements.json`.
+Zerm 2.9.0 reads its feeds from zerem.arcusis.com, so the Worker keeps that domain
+attached: it serves `/appcast.xml` and `/announcements.json` there directly and
+redirects every other path to zerm.arcusis.com (`worker/index.mjs`).
 Publish the Worker whenever release feeds change. Older installations use the
 compatibility feeds published by the Legacy links and updater feeds workflow.

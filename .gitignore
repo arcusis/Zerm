@@ -70,3 +70,6 @@ sparkle_eddsa_private.key
 Zerm-*.zip
 Zerm_*.zip
 Zerm_*.dmg
+
+# Wrangler local dev state
+.wrangler/

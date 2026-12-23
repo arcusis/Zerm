@@ -14,7 +14,7 @@ struct DiagnosticsSettingsView: View {
                 InfoTip(
                     String(
                         localized:
-                            "Writes a detailed record of what Zerem is doing to a file on this Mac. Turn it on only while reproducing a problem you want to report, then turn it off — the log grows quickly and can contain the text of your transcriptions."
+                            "Writes a detailed record of what Zerm is doing to a file on this Mac. Turn it on only while reproducing a problem you want to report, then turn it off — the log grows quickly and can contain the text of your transcriptions."
                     ),
                     doc: .commonIssues
                 )
@@ -64,7 +64,7 @@ struct DiagnosticsSettingsView: View {
                 InfoTip(
                     String(
                         localized:
-                            "Gathers Zerem's system log entries into one file you can attach to a bug report. This works whether or not Debug Logging is on, but the file is far more useful with it enabled."
+                            "Gathers Zerm's system log entries into one file you can attach to a bug report. This works whether or not Debug Logging is on, but the file is far more useful with it enabled."
                     ),
                     doc: .commonIssues
                 )

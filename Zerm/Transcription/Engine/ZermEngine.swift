@@ -372,7 +372,7 @@ class ZermEngine: NSObject, ObservableObject {
                 NotificationManager.shared.showNotification(
                     title: String(
                         localized:
-                            "Microphone access denied — enable Zerem in System Settings → Privacy & Security → Microphone"
+                            "Microphone access denied — enable Zerm in System Settings → Privacy & Security → Microphone"
                     ),
                     type: .error,
                     duration: 6.0,
@@ -431,7 +431,7 @@ class ZermEngine: NSObject, ObservableObject {
             self.invalidatePipelineRun()
             self.setState(.idle)
             NotificationManager.shared.showNotification(
-                title: String(localized: "Zerem recovered from a stuck state — try again"),
+                title: String(localized: "Zerm recovered from a stuck state — try again"),
                 type: .warning,
                 duration: 4.0
             )

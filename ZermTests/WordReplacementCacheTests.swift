@@ -9,13 +9,13 @@ struct WordReplacementCacheTests {
         let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         let container = try ModelContainer(for: WordReplacement.self, configurations: config)
         let context = ModelContext(container)
-        let rule = WordReplacement(originalText: "xerim, זרם", replacementText: "Zerem")
+        let rule = WordReplacement(originalText: "xerim, זרם", replacementText: "Zerm")
         context.insert(rule)
         try context.save()
         func apply(_ text: String) -> String {
             WordReplacementService.shared.applyReplacements(to: text, using: context)
         }
-        #expect(apply("Xerim זרם. בזרם xerims") == "Zerem Zerem. בזרם xerims")
+        #expect(apply("Xerim זרם. בזרם xerims") == "Zerm Zerm. בזרם xerims")
         rule.replacementText = "Updated"
         try context.save()
         #expect(apply("xerim!") == "Updated!")

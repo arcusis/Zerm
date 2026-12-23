@@ -4,7 +4,7 @@ eyebrow: Context
 summary: Change dictation settings automatically for the app you are in — or the website you are on — without touching your global settings.
 ---
 
-Use a different prompt in Mail and your code editor, or choose a language for one website. Zerem selects the matching mode when you start recording.
+Use a different prompt in Mail and your code editor, or choose a language for one website. Zerm selects the matching mode when you start recording.
 
 ## Edit and reorder modes
 
@@ -12,13 +12,13 @@ Click the pencil next to a mode to edit it. Drag the handle to change its positi
 
 ## Dictate a coding prompt
 
-Open your coding mode and turn on **Token efficiency**. Zerem trims spoken introductions before inserting the prompt, including in Instant mode. With enhancement enabled, it also asks the model to shorten the instruction. Review commands, paths, and constraints before sending. Leave Auto Send off if you want to review every prompt.
+Open your coding mode and turn on **Token efficiency**. Zerm trims spoken introductions before inserting the prompt, including in Instant mode. With enhancement enabled, it also asks the model to shorten the instruction. Review commands, paths, and constraints before sending. Leave Auto Send off if you want to review every prompt.
 
 ## Local agent access
 
 Open the **Power Modes** menu and enable **Local agent access** only if you trust other processes running under your account. While enabled, they can read mode summaries, app and website assignments, installed enhancement models, and output settings. The interface excludes transcripts, prompt text, and credentials.
 
-Ask a local agent to add a website to a mode or change its output timing. Check the proposed changes in Zerem and approve or decline them. Each edit needs approval. Turn access off in the same menu when finished.
+Ask a local agent to add a website to a mode or change its output timing. Check the proposed changes in Zerm and approve or decline them. Each edit needs approval. Turn access off in the same menu when finished.
 
 ## Global settings stay in charge
 
@@ -32,14 +32,14 @@ settings are decided once, when a recording starts, and stay fixed for that reco
 
 ## What triggers a mode
 
-Every mode can list applications, websites, or both. When you start a recording, Zerem
+Every mode can list applications, websites, or both. When you start a recording, Zerm
 resolves which mode applies in a fixed order:
 
 1. **Shortcut.** If you started the recording with a mode's own shortcut, that mode
    applies.
-2. **Website.** If the frontmost app is a supported browser, Zerem reads the URL of the
+2. **Website.** If the frontmost app is a supported browser, Zerm reads the URL of the
    active tab and looks for a mode whose website list matches it.
-3. **Application.** Otherwise — or if no website matched — Zerem looks for a mode whose
+3. **Application.** Otherwise — or if no website matched — Zerm looks for a mode whose
    application list contains the frontmost app.
 4. **Default.** If neither matched, the mode marked as default applies.
 
@@ -64,13 +64,13 @@ Use a hostname such as `github.com` or add a path to limit a mode to one project
 | `github.com/arcusis` | `github.com/arcusis/Zerm` | Yes |
 | `github.com/arcusis` | `github.com/arcusis-tools` | No |
 
-Zerem ignores a leading `www.` and trailing slashes. If you specify a port, it must match. Older free-form rules can still match part of an address. Replace short keywords with hostnames for more predictable results. The local agent interface accepts hostnames with optional ports and paths. Leave out credentials, queries, and fragments.
+Zerm ignores a leading `www.` and trailing slashes. If you specify a port, it must match. Older free-form rules can still match part of an address. Replace short keywords with hostnames for more predictable results. The local agent interface accepts hostnames with optional ports and paths. Leave out credentials, queries, and fragments.
 
 Reading the active tab's URL uses AppleScript, so macOS will ask for Automation
 permission for that browser the first time. Decline it and website triggers simply never
 match; application triggers keep working.
 
-Zerem waits at most half a second for the browser to answer, so recording is never held
+Zerm waits at most half a second for the browser to answer, so recording is never held
 up. A browser that answers later is treated as if no website matched.
 
 Supported browsers: Safari, Chrome, Edge, Brave, Arc, Opera, Vivaldi, Orion, and Yandex.
@@ -78,7 +78,7 @@ Supported browsers: Safari, Chrome, Edge, Brave, Arc, Opera, Vivaldi, Orion, and
 ## The default mode
 
 One mode can be marked as the default. It is what applies everywhere you have not
-configured something more specific. When you have no modes, Zerem creates **General**: the
+configured something more specific. When you have no modes, Zerm creates **General**: the
 default, with no triggers, using your global settings.
 
 ## Templates
@@ -136,7 +136,7 @@ See [AI enhancement](enhancement.html) and
 
 ### Advanced
 
-**Auto Send.** Choose Return, Shift + Return, or Command + Return. Zerem checks that the pasted text reached the focused field before pressing the key. If the field changes or the app cannot confirm insertion, check the destination and send manually. Some editors do not expose enough information to verify the paste.
+**Auto Send.** Choose Return, Shift + Return, or Command + Return. Zerm checks that the pasted text reached the focused field before pressing the key. If the field changes or the app cannot confirm insertion, check the destination and send manually. Some editors do not expose enough information to verify the paste.
 
 When Auto Send is enabled, Instant + Refine switches to Enhanced for that recording so refinement finishes before sending.
 
@@ -148,6 +148,6 @@ directly. ⌘1 through ⌘0 select enhancement prompts.
 
 ## Turning Power Mode off
 
-The master toggle in Settings will not switch off while any mode is still enabled — Zerem
+The master toggle in Settings will not switch off while any mode is still enabled — Zerm
 tells you to disable or remove the modes first, rather than silently keeping matching
 logic running behind a switch that reads off.

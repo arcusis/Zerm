@@ -274,7 +274,7 @@ struct WordReplacementInfoPopover: View {
                         Text("Replacement:")
                             .font(.caption)
                             .foregroundColor(.secondary)
-                        Text(verbatim: "https://zerem.arcusis.com/")
+                        Text(verbatim: "https://zerm.arcusis.com/")
                             .font(.callout)
                     }
                 }
@@ -300,7 +300,7 @@ struct WordReplacementInfoPopover: View {
                         Text("Replacement:")
                             .font(.caption)
                             .foregroundColor(.secondary)
-                        Text(verbatim: "Zerem")
+                        Text(verbatim: "Zerm")
                             .font(.callout)
                     }
                 }

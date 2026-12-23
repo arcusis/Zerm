@@ -110,7 +110,7 @@ again. Sparkle signing material and release notes are mandatory for a real run.
 2. Tag the reviewed revision and create a draft GitHub Release. Upload both assets using the exact filenames printed by the script.
 3. Run the Release workflow manually against the draft tag. It checks asset names, appcast metadata, project versions, ZIP length, Ed25519 signature, and archived bundle identity. The signature check uses the public key from the tagged project.
 4. Confirm the installer and update work on a test Mac before publishing. Publish the feed only after the referenced ZIP is available to users.
-5. After publication, deploy the updated site to Cloudflare and run **Legacy links and updater feeds** on Production. Confirm that both [current](https://zerem.arcusis.com/appcast.xml) and [legacy](https://arcusis.github.io/Zerm/appcast.xml) feeds serve the same signed archive. The legacy workflow keeps the previous feed in place on a push if the new ZIP is still private.
+5. After publication, deploy the updated site to Cloudflare and run **Legacy links and updater feeds** on Production. Confirm that the [current](https://zerm.arcusis.com/appcast.xml), [2.9.0](https://zerem.arcusis.com/appcast.xml) and [legacy](https://arcusis.github.io/Zerm/appcast.xml) feeds serve the same signed archive. The 2.9.0 feed host must answer `/appcast.xml` and `/announcements.json` with a 200, not a redirect. The legacy workflow keeps the previous feed in place on a push if the new ZIP is still private.
 
 ### Update the changelog
 

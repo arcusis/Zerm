@@ -1,10 +1,10 @@
 ---
 title: Keyboard shortcuts
 eyebrow: Reference
-summary: Every shortcut Zerem offers — global triggers, recorder controls, and the ones that are unset until you choose them.
+summary: Every shortcut Zerm offers — global triggers, recorder controls, and the ones that are unset until you choose them.
 ---
 
-Zerem is driven from the keyboard. Nothing here is fixed: almost every shortcut on this
+Zerm is driven from the keyboard. Nothing here is fixed: almost every shortcut on this
 page can be rebound, and most start unset so they cannot collide with what you already
 use.
 
@@ -21,7 +21,7 @@ You can configure two independent dictation shortcuts, **Shortcut 1** and
 
 A shortcut can be a **bare modifier key** — Right Option, Left Option, Right Command,
 Left Command, Right Control, Left Control, Right Shift, or Fn — held on its own. This is the reason
-Zerem feels quick: no chord to remember, just a key your other hand is not using.
+Zerm feels quick: no chord to remember, just a key your other hand is not using.
 
 Or choose **Custom** and record any combination you like.
 
@@ -33,14 +33,14 @@ Each shortcut has a mode:
 | Toggle | Press to start, press again to stop. |
 | Hybrid | A tap toggles; holding past half a second becomes push to talk. |
 
-For push to talk and hybrid holds, Zerem checks whether the trigger key is still down.
-If macOS misses its release event, Zerem detects the release and stops through the same
+For push to talk and hybrid holds, Zerm checks whether the trigger key is still down.
+If macOS misses its release event, Zerm detects the release and stops through the same
 recording finalization path. Toggle mode ignores this check because releasing its key is
 expected while dictation continues. The Permissions page reports when global keyboard
 monitoring is unavailable.
 
 **Fn is handled specially.** Pressing Fn together with another key — Fn+F1, Fn+F11,
-brightness, volume — cancels the recording trigger, so binding Zerem to Fn does not break
+brightness, volume — cancels the recording trigger, so binding Zerm to Fn does not break
 your function row.
 
 **Middle-Click Recording** starts and stops recording with the middle mouse button, with
@@ -92,5 +92,5 @@ that mode and starts recording in one press.
 
 ## System-wide
 
-Zerem registers Shortcuts actions, so dictation can be toggled from the Shortcuts app,
+Zerm registers Shortcuts actions, so dictation can be toggled from the Shortcuts app,
 Spotlight, or anything else that can run one.
