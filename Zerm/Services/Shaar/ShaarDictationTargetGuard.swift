@@ -6,8 +6,8 @@ import Foundation
 /// Lightweight, Sendable fingerprint of the focused editable field in Shaar.
 ///
 /// Chromium can hand back a fresh `AXUIElement` handle for the same DOM field across
-/// frames, so identity is evaluated using reliable AX properties (`role`, DOM identifier,
-/// and frame) rather than `CFEqual` alone.
+/// frames, so identity is evaluated using reliable AX properties (`AXDOMIdentifier`,
+/// `role`, and non-overlapping frame size difference) rather than `CFEqual` alone.
 struct ShaarFieldFingerprint: Equatable, Sendable {
     let role: String?
     let domIdentifier: String?
@@ -15,10 +15,11 @@ struct ShaarFieldFingerprint: Equatable, Sendable {
     let isEditable: Bool
 }
 
-/// Snapshot of the Shaar tab and focused field captured when dictation begins.
+/// Snapshot of the Shaar tab, URL, and focused field captured once when dictation begins.
 struct ShaarDictationTarget: Equatable, Sendable {
     let pid: pid_t
     let tabID: String?
+    let url: String?
     let field: ShaarFieldFingerprint?
 }
 
@@ -36,17 +37,18 @@ enum ShaarTargetCheckOutcome: Equatable, Sendable {
 }
 
 enum ShaarDictationTargetGuard {
+    static let startCaptureTimeout: TimeInterval = 0.35
     static let prePasteTimeout: TimeInterval = 0.15
     private static let axMessagingTimeout: Float = 0.15
-    private static let frameDriftTolerance: CGFloat = 24.0
+    private static let frameSizeTolerance: CGFloat = 24.0
     private static let domIdentifierAttribute = "AXDOMIdentifier"
 
-    /// Captures the active Shaar tab and focused field when dictation starts.
+    /// Captures the active Shaar tab, URL, and focused field ONCE when dictation starts.
     /// Returns `nil` immediately when Shaar is not the frontmost application.
     @MainActor
     static func captureStartTarget(
         client: ShaarLinkClient = .shared,
-        timeout: TimeInterval = prePasteTimeout
+        timeout: TimeInterval = startCaptureTimeout
     ) async -> ShaarDictationTarget? {
         guard let frontmost = NSWorkspace.shared.frontmostApplication,
             frontmost.bundleIdentifier == ShaarLinkClient.shaarBundleIdentifier
@@ -60,7 +62,12 @@ enum ShaarDictationTargetGuard {
         }
         let page = await client.currentPage(timeout: timeout)
         let field = await fieldTask.value
-        return ShaarDictationTarget(pid: pid, tabID: page?.tabID, field: field)
+        return ShaarDictationTarget(
+            pid: pid,
+            tabID: page?.tabID,
+            url: page?.url,
+            field: field
+        )
     }
 
     /// Re-checks whether Shaar is still on the same tab and field right before pasting.
@@ -92,12 +99,18 @@ enum ShaarDictationTargetGuard {
         )
     }
 
-    /// Pure comparison logic for unit testing and pre-paste gating.
+    /// Pure comparison logic following exact precedence:
+    /// (a) `tab_id` changed -> `.tabChanged` (do not paste, offer Copy).
+    /// (b) Same tab + both have non-empty `AXDOMIdentifier` -> DOM id decides first (even if role changed).
+    /// (c) Else compare `role` (both present and different -> `.fieldChanged`).
+    /// (d) Else frame counts as different ONLY if size clearly differs AND the two frames do NOT overlap.
+    /// (e) Everything else is `.uncertain` (paste as today).
     static func compare(
         start: ShaarDictationTarget,
         currentTabID: String?,
         currentField: ShaarFieldFingerprint?
     ) -> ShaarTargetCheckOutcome {
+        // (a) tab_id changed
         if let startTab = normalizedNonEmpty(start.tabID),
             let endTab = normalizedNonEmpty(currentTabID),
             startTab != endTab
@@ -109,10 +122,14 @@ enum ShaarDictationTargetGuard {
             return .uncertain
         }
 
-        if startField.isEditable && !endField.isEditable {
-            return .fieldChanged
+        // (b) Both sides have a non-empty AXDOMIdentifier -> DOM id decides first
+        let startDOM = normalizedNonEmpty(startField.domIdentifier)
+        let endDOM = normalizedNonEmpty(endField.domIdentifier)
+        if let startDOM, let endDOM {
+            return startDOM == endDOM ? .sameTarget : .fieldChanged
         }
 
+        // (c) Compare role when both present
         if let startRole = normalizedNonEmpty(startField.role),
             let endRole = normalizedNonEmpty(endField.role),
             startRole != endRole
@@ -120,21 +137,17 @@ enum ShaarDictationTargetGuard {
             return .fieldChanged
         }
 
-        let startDOM = normalizedNonEmpty(startField.domIdentifier)
-        let endDOM = normalizedNonEmpty(endField.domIdentifier)
-        if let startDOM, let endDOM {
-            return startDOM == endDOM ? .sameTarget : .fieldChanged
-        }
-
+        // (d) Frame counts as different ONLY if size clearly differs AND frames do NOT overlap
         if let startFrame = startField.frame, let endFrame = endField.frame {
-            let dx = abs(startFrame.midX - endFrame.midX)
-            let dy = abs(startFrame.midY - endFrame.midY)
-            if dx <= frameDriftTolerance && dy <= frameDriftTolerance {
-                return .sameTarget
+            let sizeClearlyDiffers =
+                abs(startFrame.width - endFrame.width) > frameSizeTolerance
+                || abs(startFrame.height - endFrame.height) > frameSizeTolerance
+            if sizeClearlyDiffers && !startFrame.intersects(endFrame) {
+                return .fieldChanged
             }
-            return .fieldChanged
         }
 
+        // (e) Everything else is uncertain -> paste as today
         return .uncertain
     }
 
@@ -158,9 +171,7 @@ enum ShaarDictationTargetGuard {
         }
 
         let role = AXTextAnchorCapture.copyString(element, kAXRoleAttribute)
-        let domID =
-            AXTextAnchorCapture.copyString(element, domIdentifierAttribute)
-            ?? AXTextAnchorCapture.copyString(element, kAXIdentifierAttribute)
+        let domID = AXTextAnchorCapture.copyString(element, domIdentifierAttribute)
         let frame = copyFrame(element)
         let isEditable =
             AXTextAnchorCapture.isSettable(element, kAXValueAttribute as String)

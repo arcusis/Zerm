@@ -41,7 +41,8 @@ class ZermEngine: NSObject, ObservableObject {
     private var pipelineTask: Task<Void, Never>?
     private var busyWatchdogTask: Task<Void, Never>?
     private var memoryPressureSource: DispatchSourceMemoryPressure?
-    private var shaarStartTarget: ShaarDictationTarget?
+    private var shaarStartTarget: (generation: Int, target: ShaarDictationTarget)?
+    private var activeShaarSessionGeneration = 0
 
     init(
         modelContext: ModelContext,
@@ -191,6 +192,8 @@ class ZermEngine: NSObject, ObservableObject {
         partialTranscript = ""
         invalidatePipelineRun()
         let sessionGeneration = dictationSession.begin(powerModeId: powerModeId)
+        activeShaarSessionGeneration = sessionGeneration
+        shaarStartTarget = nil
         setState(.starting)
 
         requestRecordPermission { [self] granted in
@@ -279,14 +282,27 @@ class ZermEngine: NSObject, ObservableObject {
                             // Resolving can wait on a browser. A recording that stopped or was
                             // replaced meanwhile must not be configured, given a streaming
                             // session, or have context captured for it.
-                            self.shaarStartTarget = await ShaarDictationTargetGuard.captureStartTarget()
+                            let capturedShaarStart = await ShaarDictationTargetGuard.captureStartTarget()
+                            guard self.activeShaarSessionGeneration == sessionGeneration,
+                                self.recordingState == .recording,
+                                !self.shouldCancelRecording
+                            else {
+                                self.logger.notice("toggleRecord: discarding stale Shaar target for ended session")
+                                return
+                            }
+                            if let capturedShaarStart {
+                                self.shaarStartTarget = (generation: sessionGeneration, target: capturedShaarStart)
+                            }
 
                             guard
                                 case .resolved(let powerMode) = await self.dictationSession.resolvePowerMode(
                                     for: sessionGeneration,
                                     isLive: { self.recordingState == .recording && !self.shouldCancelRecording },
                                     using: {
-                                        await ActiveWindowService.shared.resolveConfiguration(powerModeId: powerModeId)
+                                        await ActiveWindowService.shared.resolveConfiguration(
+                                            powerModeId: powerModeId,
+                                            prefetchedShaarTarget: capturedShaarStart
+                                        )
                                     }
                                 )
                             else {
@@ -775,7 +791,12 @@ class ZermEngine: NSObject, ObservableObject {
 
         let session = currentSession
         currentSession = nil
-        let capturedShaarTarget = shaarStartTarget
+        let capturedShaarTarget: ShaarDictationTarget? =
+            if let stored = shaarStartTarget, stored.generation == activeShaarSessionGeneration {
+                stored.target
+            } else {
+                nil
+            }
         shaarStartTarget = nil
         let runToken = pipelineRunToken
 

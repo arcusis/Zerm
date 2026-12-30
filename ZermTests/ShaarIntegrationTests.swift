@@ -7,7 +7,7 @@ import Testing
 @testable import Zerm
 
 struct ShaarIntegrationTests {
-    // MARK: - #448 Same-tab / same-field unit tests (all 3 cases + positive match)
+    // MARK: - #448 Same-tab / same-field precedence & relaxed frame scenarios
 
     @Test func tabChangedAbortsPasteAndOffersCopy() {
         let startField = ShaarFieldFingerprint(
@@ -16,7 +16,8 @@ struct ShaarIntegrationTests {
             frame: CGRect(x: 100, y: 200, width: 400, height: 80),
             isEditable: true
         )
-        let start = ShaarDictationTarget(pid: 42, tabID: "tab-1", field: startField)
+        let start = ShaarDictationTarget(
+            pid: 42, tabID: "tab-1", url: "https://example.com", field: startField)
 
         let outcome = ShaarDictationTargetGuard.compare(
             start: start,
@@ -28,125 +29,57 @@ struct ShaarIntegrationTests {
         #expect(outcome.shouldAbortPaste)
     }
 
-    @Test func sameTabClearlyDifferentFieldAbortsPaste() {
-        let startField = ShaarFieldFingerprint(
-            role: "AXTextField",
-            domIdentifier: "search-input",
-            frame: CGRect(x: 40, y: 60, width: 300, height: 32),
-            isEditable: true
+    @Test func sameTabDOMIdentifierDecidesFirstEvenIfRoleChanged() {
+        let start = ShaarDictationTarget(
+            pid: 42,
+            tabID: "tab-1",
+            url: "https://example.com",
+            field: ShaarFieldFingerprint(
+                role: "AXTextField",
+                domIdentifier: "composer-input",
+                frame: CGRect(x: 40, y: 60, width: 300, height: 32),
+                isEditable: true
+            )
         )
-        let start = ShaarDictationTarget(pid: 42, tabID: "tab-1", field: startField)
 
-        // Different DOM identifier
+        // Matching DOM ID wins even if role changed
+        let sameDOM = ShaarDictationTargetGuard.compare(
+            start: start,
+            currentTabID: "tab-1",
+            currentField: ShaarFieldFingerprint(
+                role: "AXTextArea",
+                domIdentifier: "composer-input",
+                frame: CGRect(x: 40, y: 500, width: 600, height: 240),
+                isEditable: true
+            )
+        )
+        #expect(sameDOM == .sameTarget)
+        #expect(!sameDOM.shouldAbortPaste)
+
+        // Different DOM ID aborts paste
         let differentDOM = ShaarDictationTargetGuard.compare(
             start: start,
             currentTabID: "tab-1",
             currentField: ShaarFieldFingerprint(
                 role: "AXTextField",
-                domIdentifier: "comment-body",
+                domIdentifier: "other-input",
                 frame: CGRect(x: 40, y: 60, width: 300, height: 32),
                 isEditable: true
             )
         )
         #expect(differentDOM == .fieldChanged)
         #expect(differentDOM.shouldAbortPaste)
-
-        // Different role
-        let differentRole = ShaarDictationTargetGuard.compare(
-            start: start,
-            currentTabID: "tab-1",
-            currentField: ShaarFieldFingerprint(
-                role: "AXTextArea",
-                domIdentifier: nil,
-                frame: CGRect(x: 40, y: 60, width: 300, height: 32),
-                isEditable: true
-            )
-        )
-        #expect(differentRole == .fieldChanged)
-        #expect(differentRole.shouldAbortPaste)
-
-        // Editable -> non-editable (clicked outside input)
-        let nonEditable = ShaarDictationTargetGuard.compare(
-            start: start,
-            currentTabID: "tab-1",
-            currentField: ShaarFieldFingerprint(
-                role: "AXTextField",
-                domIdentifier: "search-input",
-                frame: CGRect(x: 40, y: 60, width: 300, height: 32),
-                isEditable: false
-            )
-        )
-        #expect(nonEditable == .fieldChanged)
-        #expect(nonEditable.shouldAbortPaste)
-
-        // Far-away frame when DOM ID is unavailable
-        let movedField = ShaarDictationTargetGuard.compare(
-            start: ShaarDictationTarget(
-                pid: 42,
-                tabID: "tab-1",
-                field: ShaarFieldFingerprint(
-                    role: "AXTextField",
-                    domIdentifier: nil,
-                    frame: CGRect(x: 40, y: 60, width: 300, height: 32),
-                    isEditable: true
-                )
-            ),
-            currentTabID: "tab-1",
-            currentField: ShaarFieldFingerprint(
-                role: "AXTextField",
-                domIdentifier: nil,
-                frame: CGRect(x: 40, y: 420, width: 300, height: 32),
-                isEditable: true
-            )
-        )
-        #expect(movedField == .fieldChanged)
-        #expect(movedField.shouldAbortPaste)
     }
 
-    @Test func sameTabUncertainFieldFallsBackToPastingAsToday() {
+    @Test func sameTabRoleDifferenceWithoutDOMIDAbortsPaste() {
         let start = ShaarDictationTarget(
             pid: 42,
             tabID: "tab-1",
+            url: "https://example.com",
             field: ShaarFieldFingerprint(
-                role: "AXWebArea",
+                role: "AXTextField",
                 domIdentifier: nil,
-                frame: nil,
-                isEditable: true
-            )
-        )
-
-        // Sparse AX attributes (no DOM ID, no frame)
-        let sparseOutcome = ShaarDictationTargetGuard.compare(
-            start: start,
-            currentTabID: "tab-1",
-            currentField: ShaarFieldFingerprint(
-                role: "AXWebArea",
-                domIdentifier: nil,
-                frame: nil,
-                isEditable: true
-            )
-        )
-        #expect(sparseOutcome == .uncertain)
-        #expect(!sparseOutcome.shouldAbortPaste)
-
-        // Missing AX snapshot altogether
-        let missingAXOutcome = ShaarDictationTargetGuard.compare(
-            start: start,
-            currentTabID: "tab-1",
-            currentField: nil
-        )
-        #expect(missingAXOutcome == .uncertain)
-        #expect(!missingAXOutcome.shouldAbortPaste)
-    }
-
-    @Test func sameTabAndMatchingFieldAllowsPaste() {
-        let start = ShaarDictationTarget(
-            pid: 42,
-            tabID: "tab-1",
-            field: ShaarFieldFingerprint(
-                role: "AXTextArea",
-                domIdentifier: "reply-box",
-                frame: CGRect(x: 100, y: 200, width: 400, height: 80),
+                frame: CGRect(x: 40, y: 60, width: 300, height: 32),
                 isEditable: true
             )
         )
@@ -156,29 +89,393 @@ struct ShaarIntegrationTests {
             currentTabID: "tab-1",
             currentField: ShaarFieldFingerprint(
                 role: "AXTextArea",
-                domIdentifier: "reply-box",
-                frame: CGRect(x: 100, y: 210, width: 400, height: 95),
+                domIdentifier: nil,
+                frame: CGRect(x: 40, y: 60, width: 300, height: 32),
+                isEditable: true
+            )
+        )
+        #expect(outcome == .fieldChanged)
+        #expect(outcome.shouldAbortPaste)
+    }
+
+    @Test func sameTabNonOverlappingFrameWithClearlyDifferentSizeAbortsPaste() {
+        let start = ShaarDictationTarget(
+            pid: 42,
+            tabID: "tab-1",
+            url: "https://example.com",
+            field: ShaarFieldFingerprint(
+                role: "AXTextArea",
+                domIdentifier: nil,
+                frame: CGRect(x: 40, y: 40, width: 280, height: 32),
                 isEditable: true
             )
         )
 
-        #expect(outcome == .sameTarget)
+        let outcome = ShaarDictationTargetGuard.compare(
+            start: start,
+            currentTabID: "tab-1",
+            currentField: ShaarFieldFingerprint(
+                role: "AXTextArea",
+                domIdentifier: nil,
+                frame: CGRect(x: 40, y: 360, width: 640, height: 220),
+                isEditable: true
+            )
+        )
+        #expect(outcome == .fieldChanged)
+        #expect(outcome.shouldAbortPaste)
+    }
+
+    @Test func sameTabScrolledBy400ptStillPastes() {
+        let start = ShaarDictationTarget(
+            pid: 42,
+            tabID: "tab-1",
+            url: "https://example.com",
+            field: ShaarFieldFingerprint(
+                role: "AXTextArea",
+                domIdentifier: nil,
+                frame: CGRect(x: 100, y: 600, width: 500, height: 80),
+                isEditable: true
+            )
+        )
+
+        let outcome = ShaarDictationTargetGuard.compare(
+            start: start,
+            currentTabID: "tab-1",
+            currentField: ShaarFieldFingerprint(
+                role: "AXTextArea",
+                domIdentifier: nil,
+                frame: CGRect(x: 100, y: 200, width: 500, height: 80),
+                isEditable: true
+            )
+        )
+        #expect(outcome == .uncertain)
         #expect(!outcome.shouldAbortPaste)
     }
 
-    // MARK: - Persistent verified connection + reconnect re-verification
+    @Test func sameTabBoxGrownFromOneToSixLinesStillPastes() {
+        let start = ShaarDictationTarget(
+            pid: 42,
+            tabID: "tab-1",
+            url: "https://example.com",
+            field: ShaarFieldFingerprint(
+                role: "AXTextArea",
+                domIdentifier: nil,
+                frame: CGRect(x: 100, y: 700, width: 500, height: 32),
+                isEditable: true
+            )
+        )
 
-    @Test func persistentConnectionReusesVerifiedSocketAndReverifiesAfterDisconnect() async throws {
+        // Box grows upward/downward from 1 line (32pt) to 6 lines (160pt) while overlapping
+        let outcome = ShaarDictationTargetGuard.compare(
+            start: start,
+            currentTabID: "tab-1",
+            currentField: ShaarFieldFingerprint(
+                role: "AXTextArea",
+                domIdentifier: nil,
+                frame: CGRect(x: 100, y: 572, width: 500, height: 160),
+                isEditable: true
+            )
+        )
+        #expect(outcome == .uncertain)
+        #expect(!outcome.shouldAbortPaste)
+    }
+
+    @Test func sameTabWindowMovedStillPastes() {
+        let start = ShaarDictationTarget(
+            pid: 42,
+            tabID: "tab-1",
+            url: "https://example.com",
+            field: ShaarFieldFingerprint(
+                role: "AXTextField",
+                domIdentifier: nil,
+                frame: CGRect(x: 120, y: 180, width: 340, height: 36),
+                isEditable: true
+            )
+        )
+
+        let outcome = ShaarDictationTargetGuard.compare(
+            start: start,
+            currentTabID: "tab-1",
+            currentField: ShaarFieldFingerprint(
+                role: "AXTextField",
+                domIdentifier: nil,
+                frame: CGRect(x: 680, y: 420, width: 340, height: 36),
+                isEditable: true
+            )
+        )
+        #expect(outcome == .uncertain)
+        #expect(!outcome.shouldAbortPaste)
+    }
+
+    @Test func sameTabTwoEqualFieldsOneBelowTheOtherIsUncertainAndPastes() {
+        let start = ShaarDictationTarget(
+            pid: 42,
+            tabID: "tab-1",
+            url: "https://example.com",
+            field: ShaarFieldFingerprint(
+                role: "AXTextField",
+                domIdentifier: nil,
+                frame: CGRect(x: 100, y: 100, width: 320, height: 34),
+                isEditable: true
+            )
+        )
+
+        let outcome = ShaarDictationTargetGuard.compare(
+            start: start,
+            currentTabID: "tab-1",
+            currentField: ShaarFieldFingerprint(
+                role: "AXTextField",
+                domIdentifier: nil,
+                frame: CGRect(x: 100, y: 160, width: 320, height: 34),
+                isEditable: true
+            )
+        )
+        #expect(outcome == .uncertain)
+        #expect(!outcome.shouldAbortPaste)
+    }
+
+    // MARK: - Wire format, timeout keep-alive, id matching, reconnect & retries
+
+    @Test func decodesAuthoritativeShaarV1Envelopes() throws {
+        let pageJSON = Data(
+            #"{"version":1,"id":"req-1","ok":true,"result":{"page":{"tab_id":"550E8400-E29B-41D4-A716-446655440000","url":"https://example.com"}}}"#
+                .utf8
+        )
+        let pageEnv = try JSONDecoder().decode(
+            ShaarLinkClient.ResponseEnvelope<ShaarLinkClient.CurrentPageResult>.self,
+            from: pageJSON
+        )
+        #expect(pageEnv.version == 1)
+        #expect(pageEnv.id == "req-1")
+        #expect(pageEnv.ok)
+        #expect(
+            pageEnv.result?.page
+                == ShaarLinkClient.PageContext(
+                    tabID: "550E8400-E29B-41D4-A716-446655440000",
+                    url: "https://example.com"
+                )
+        )
+
+        let nullPageJSON = Data(#"{"version":1,"id":"req-2","ok":true,"result":{"page":null}}"#.utf8)
+        let nullEnv = try JSONDecoder().decode(
+            ShaarLinkClient.ResponseEnvelope<ShaarLinkClient.CurrentPageResult>.self,
+            from: nullPageJSON
+        )
+        #expect(nullEnv.ok)
+        #expect(nullEnv.result?.page == nil)
+
+        let spacesJSON = Data(
+            #"{"version":1,"id":"req-3","ok":true,"result":{"spaces":[{"id":"sp-1","name":"Work","profile_name":"Personal","is_selected":true}]}}"#
+                .utf8
+        )
+        let spacesEnv = try JSONDecoder().decode(
+            ShaarLinkClient.ResponseEnvelope<ShaarLinkClient.ListSpacesResult>.self,
+            from: spacesJSON
+        )
+        #expect(
+            spacesEnv.result?.spaces
+                == [
+                    ShaarLinkClient.SpaceInfo(
+                        id: "sp-1",
+                        name: "Work",
+                        profileName: "Personal",
+                        isSelected: true
+                    )
+                ]
+        )
+
+        let errorJSON = Data(
+            #"{"version":1,"id":"req-4","ok":false,"error":{"code":"no_window","message":"No active browser window"}}"#
+                .utf8
+        )
+        let errorEnv = try JSONDecoder().decode(
+            ShaarLinkClient.ResponseEnvelope<ShaarLinkClient.CurrentPageResult>.self,
+            from: errorJSON
+        )
+        #expect(!errorEnv.ok)
+        #expect(errorEnv.error == ShaarLinkClient.ErrorPayload(code: "no_window", message: "No active browser window"))
+    }
+
+    @Test func timeoutKeepsConnectionOpenAndSkipsLateMismatchedID() async throws {
+        let (tempDir, socketPath, serverFD) = try makeListeningSocket()
+        defer {
+            close(serverFD)
+            try? FileManager.default.removeItem(at: tempDir)
+        }
+
+        let serverTask = Task.detached {
+            let conn = accept(serverFD, nil, nil)
+            guard conn >= 0 else { return }
+            defer { close(conn) }
+
+            // Request 1: read request, wait past client timeout, then send late answer.
+            guard let req1 = Self.readRequest(fd: conn) else { return }
+            usleep(120_000)  // 120ms > 40ms client timeout
+            Self.sendPageResponse(fd: conn, id: req1.id, tabID: "stale-tab", url: "https://stale.example")
+
+            // Request 2: answer immediately on the SAME connection.
+            guard let req2 = Self.readRequest(fd: conn) else { return }
+            #expect(req2.version == 1)
+            #expect(req2.op == "current_page")
+            Self.sendPageResponse(fd: conn, id: req2.id, tabID: "fresh-tab", url: "https://fresh.example")
+        }
+        defer { serverTask.cancel() }
+
+        let verifyCount = OSAllocatedUnfairLock(initialState: 0)
+        let client = ShaarLinkClient(
+            socketPathProvider: { socketPath },
+            peerVerifier: { _ in
+                verifyCount.withLock { $0 += 1 }
+                return .allowed
+            }
+        )
+        defer { client.disconnect() }
+
+        client.triggerBackgroundConnect()
+        try await waitUntil { verifyCount.withLock { $0 } >= 1 }
+        try await Task.sleep(nanoseconds: 30_000_000)
+
+        // Request 1 times out, but connection stays open.
+        let timedOut = await client.currentPage(timeout: 0.04)
+        #expect(timedOut == nil)
+
+        // Wait for late response 1 to arrive in socket buffer.
+        try await Task.sleep(nanoseconds: 140_000_000)
+
+        // Request 2 skips stale id from request 1 and reads fresh response on the SAME connection.
+        let fresh = await client.currentPage(timeout: 0.5)
+        #expect(fresh == ShaarLinkClient.PageContext(tabID: "fresh-tab", url: "https://fresh.example"))
+        #expect(verifyCount.withLock { $0 } == 1)
+    }
+
+    @Test func persistentConnectionReverifiesAfterEOFAndHandlesLaunchRetries() async throws {
         let tempDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("zerm-shaar-link-test-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("zerm-shaar-retry-test-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: tempDir) }
 
         let socketPath = tempDir.appendingPathComponent("zerm-link.sock").path
-        let serverFD = socket(AF_UNIX, SOCK_STREAM, 0)
-        try #require(serverFD >= 0)
+        let verifyCount = OSAllocatedUnfairLock(initialState: 0)
+        let client = ShaarLinkClient(
+            socketPathProvider: { socketPath },
+            peerVerifier: { _ in
+                verifyCount.withLock { $0 += 1 }
+                return .allowed
+            },
+            launchRetryDelays: [0.03, 0.05, 0.05]
+        )
+        defer { client.disconnect() }
+
+        // Socket does not exist yet when Shaar launches; retry should pick it up once bound.
+        client.handleShaarLaunched()
+        try await Task.sleep(nanoseconds: 15_000_000)
+
+        let serverFD = try bindListeningSocket(at: socketPath)
         defer { close(serverFD) }
 
+        let serverTask = Task.detached {
+            let conn1 = accept(serverFD, nil, nil)
+            if conn1 >= 0 {
+                if let req = Self.readRequest(fd: conn1) {
+                    Self.sendPageResponse(fd: conn1, id: req.id, tabID: "tab-1", url: "https://one.example")
+                }
+                close(conn1)
+            }
+            let conn2 = accept(serverFD, nil, nil)
+            if conn2 >= 0 {
+                if let req = Self.readRequest(fd: conn2) {
+                    Self.sendPageResponse(fd: conn2, id: req.id, tabID: "tab-2", url: "https://two.example")
+                }
+                close(conn2)
+            }
+        }
+        defer { serverTask.cancel() }
+
+        try await waitUntil { verifyCount.withLock { $0 } >= 1 }
+        try await Task.sleep(nanoseconds: 30_000_000)
+
+        let page1 = await client.currentPage(timeout: 0.5)
+        #expect(page1 == ShaarLinkClient.PageContext(tabID: "tab-1", url: "https://one.example"))
+
+        // Hits EOF from closed conn1 -> drops socket -> reconnects and re-verifies.
+        let afterEOF = await client.currentPage(timeout: 0.5)
+        #expect(afterEOF == nil)
+
+        try await waitUntil { verifyCount.withLock { $0 } >= 2 }
+        try await Task.sleep(nanoseconds: 30_000_000)
+
+        let page2 = await client.currentPage(timeout: 0.5)
+        #expect(page2 == ShaarLinkClient.PageContext(tabID: "tab-2", url: "https://two.example"))
+        #expect(verifyCount.withLock { $0 } == 2)
+    }
+
+    @Test func disconnectDuringWaitingRequestStress1000Rounds() async throws {
+        let (tempDir, socketPath, serverFD) = try makeListeningSocket()
+        defer {
+            close(serverFD)
+            try? FileManager.default.removeItem(at: tempDir)
+        }
+
+        // Silent accept loop: accepts connections and holds them briefly without answering.
+        let stopServer = OSAllocatedUnfairLock(initialState: false)
+        let serverTask = Task.detached {
+            var pfd = pollfd(fd: serverFD, events: Int16(POLLIN), revents: 0)
+            while !stopServer.withLock({ $0 }) {
+                pfd.revents = 0
+                if poll(&pfd, 1, 20) > 0, (pfd.revents & Int16(POLLIN)) != 0 {
+                    let conn = accept(serverFD, nil, nil)
+                    if conn >= 0 {
+                        // Drain until client shuts down, then close.
+                        DispatchQueue.global().async {
+                            var buf = [UInt8](repeating: 0, count: 64)
+                            while recv(conn, &buf, buf.count, 0) > 0 {}
+                            close(conn)
+                        }
+                    }
+                }
+            }
+        }
+        defer {
+            stopServer.withLock { $0 = true }
+            serverTask.cancel()
+        }
+
+        let client = ShaarLinkClient(
+            socketPathProvider: { socketPath },
+            peerVerifier: { _ in .allowed },
+            launchRetryDelays: []
+        )
+        defer { client.disconnect() }
+
+        for _ in 0..<1_000 {
+            client.triggerBackgroundConnect()
+            async let waiting = client.currentPage(timeout: 0.05)
+            client.disconnect()
+            let result = await waiting
+            #expect(result == nil)
+        }
+    }
+
+    // MARK: - Helpers
+
+    private struct DecodedRequest {
+        let version: Int
+        let id: String
+        let op: String
+    }
+
+    private func makeListeningSocket() throws -> (URL, String, Int32) {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("zerm-shaar-link-test-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        let socketPath = tempDir.appendingPathComponent("zerm-link.sock").path
+        let fd = try bindListeningSocket(at: socketPath)
+        return (tempDir, socketPath, fd)
+    }
+
+    private func bindListeningSocket(at socketPath: String) throws -> Int32 {
+        let serverFD = socket(AF_UNIX, SOCK_STREAM, 0)
+        try #require(serverFD >= 0)
         var addr = sockaddr_un()
         addr.sun_family = sa_family_t(AF_UNIX)
         let bytes = Array(socketPath.utf8)
@@ -195,79 +492,34 @@ struct ShaarIntegrationTests {
             }
         }
         try #require(bindStatus == 0)
-        try #require(listen(serverFD, 4) == 0)
-
-        let serverQueue = DispatchQueue(label: "test.shaar.mock.server")
-        let serverTask = Task.detached {
-            // Connection 1: serve two requests on the same socket, then close to simulate Shaar quit/restart.
-            let conn1 = accept(serverFD, nil, nil)
-            if conn1 >= 0 {
-                Self.serveSingleRequest(fd: conn1, url: "https://example.com/one", tabID: "tab-1")
-                Self.serveSingleRequest(fd: conn1, url: "https://example.com/two", tabID: "tab-2")
-                close(conn1)
-            }
-            // Connection 2: serve one request after reconnect.
-            let conn2 = accept(serverFD, nil, nil)
-            if conn2 >= 0 {
-                Self.serveSingleRequest(fd: conn2, url: "https://example.com/three", tabID: "tab-3")
-                close(conn2)
-            }
-        }
-        defer { serverTask.cancel() }
-        _ = serverQueue
-
-        let verifyCount = OSAllocatedUnfairLock(initialState: 0)
-        let client = ShaarLinkClient(
-            socketPathProvider: { socketPath },
-            peerVerifier: { _ in
-                verifyCount.withLock { $0 += 1 }
-                return .allowed
-            }
-        )
-        defer { client.disconnect() }
-
-        client.triggerBackgroundConnect()
-        try await waitUntil { verifyCount.withLock { $0 } >= 1 }
-        // Give state update a brief moment after verifier returns.
-        try await Task.sleep(nanoseconds: 30_000_000)
-
-        let page1 = await client.currentPage(timeout: 0.5)
-        let page2 = await client.currentPage(timeout: 0.5)
-        #expect(page1 == ShaarLinkClient.PageContext(url: "https://example.com/one", tabID: "tab-1"))
-        #expect(page2 == ShaarLinkClient.PageContext(url: "https://example.com/two", tabID: "tab-2"))
-        // Peer verifier ran ONCE across both requests on the persistent connection.
-        #expect(verifyCount.withLock { $0 } == 1)
-
-        // Next call hits EOF from closed conn1, drops socket, and triggers background reconnect + re-verify.
-        let afterEOF = await client.currentPage(timeout: 0.5)
-        #expect(afterEOF == nil)
-
-        try await waitUntil { verifyCount.withLock { $0 } >= 2 }
-        try await Task.sleep(nanoseconds: 30_000_000)
-
-        let page3 = await client.currentPage(timeout: 0.5)
-        #expect(page3 == ShaarLinkClient.PageContext(url: "https://example.com/three", tabID: "tab-3"))
-        #expect(verifyCount.withLock { $0 } == 2)
+        try #require(listen(serverFD, 64) == 0)
+        return serverFD
     }
 
-    // MARK: - Helpers
-
-    private static func serveSingleRequest(fd: Int32, url: String, tabID: String) {
+    private static func readRequest(fd: Int32) -> DecodedRequest? {
         var buffer = Data()
         var chunk = [UInt8](repeating: 0, count: 1024)
         while !buffer.contains(0x0A) {
             let n = recv(fd, &chunk, chunk.count, 0)
-            guard n > 0 else { return }
+            guard n > 0 else { return nil }
             buffer.append(contentsOf: chunk[0..<n])
         }
         let line = Data(buffer.prefix { $0 != 0x0A })
-        let reqID =
-            (try? JSONSerialization.jsonObject(with: line) as? [String: Any])?["id"] as? String ?? ""
-        let response = "{\"v\":1,\"id\":\"\(reqID)\",\"ok\":true,\"url\":\"\(url)\",\"tab_id\":\"\(tabID)\"}\n"
-        let responseData = Data(response.utf8)
-        responseData.withUnsafeBytes { raw in
+        guard let obj = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
+            let version = obj["version"] as? Int,
+            let id = obj["id"] as? String,
+            let op = obj["op"] as? String
+        else { return nil }
+        return DecodedRequest(version: version, id: id, op: op)
+    }
+
+    private static func sendPageResponse(fd: Int32, id: String, tabID: String, url: String) {
+        let response =
+            "{\"version\":1,\"id\":\"\(id)\",\"ok\":true,\"result\":{\"page\":{\"tab_id\":\"\(tabID)\",\"url\":\"\(url)\"}}}\n"
+        let data = Data(response.utf8)
+        data.withUnsafeBytes { raw in
             guard let base = raw.baseAddress else { return }
-            _ = send(fd, base, responseData.count, 0)
+            _ = send(fd, base, data.count, 0)
         }
     }
 

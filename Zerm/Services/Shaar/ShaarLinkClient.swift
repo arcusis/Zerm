@@ -6,79 +6,127 @@ import os
 /// Persistent, mutually-authenticated Unix domain socket client for Shaar (`com.arcusis.browser`).
 ///
 /// Connects and verifies Shaar's Developer ID signature in the background when Shaar launches
-/// or activates so dictation start pays 0 ms for peer verification. If no verified connection
-/// is ready yet, queries return `nil` immediately and Zerm falls back to its existing behavior.
-/// On EOF, I/O error, or Shaar termination/relaunch, the socket is dropped and the next
-/// connection is re-verified before any byte is exchanged.
+/// or activates (with 1s, 3s, 10s post-launch retries) so dictation start pays 0 ms for peer
+/// verification. If no verified connection is ready yet, queries return `nil` immediately and
+/// Zerm falls back to its existing behavior.
+///
+/// Descriptor lifetime is strictly serialized on `ioQueue`: `disconnect()` only calls
+/// `shutdown(fd, SHUT_RDWR)` to wake any blocked `poll`/`recv`, and `close(fd)` runs
+/// exclusively on `ioQueue` once I/O exits, eliminating fd-reuse races.
 ///
 /// Active-tab URLs are never written to logs.
 final class ShaarLinkClient: @unchecked Sendable {
     static let shared = ShaarLinkClient()
     static let shaarBundleIdentifier = "com.arcusis.browser"
+    static let protocolVersion = 1
+    static let defaultLaunchRetryDelays: [TimeInterval] = [1.0, 3.0, 10.0]
 
-    struct PageContext: Equatable, Sendable {
-        let url: String?
-        let tabID: String?
-    }
+    struct PageContext: Equatable, Sendable, Decodable {
+        let tabID: String
+        let url: String
 
-    private struct RequestEnvelope: Encodable {
-        let v: Int = 1
-        let id: String
-        let method: String
-    }
-
-    private struct ResponseEnvelope: Decodable {
-        struct Payload: Decodable {
-            let url: String?
-            let tabID: String?
-
-            enum CodingKeys: String, CodingKey {
-                case url
-                case tabID = "tab_id"
-            }
+        enum CodingKeys: String, CodingKey {
+            case tabID = "tab_id"
+            case url
         }
+    }
 
-        let id: String?
-        let ok: Bool?
-        let url: String?
-        let tabID: String?
-        let result: Payload?
+    struct SpaceInfo: Equatable, Sendable, Decodable {
+        let id: String
+        let name: String
+        let profileName: String
+        let isSelected: Bool
 
         enum CodingKeys: String, CodingKey {
             case id
-            case ok
-            case url
-            case tabID = "tab_id"
-            case result
+            case name
+            case profileName = "profile_name"
+            case isSelected = "is_selected"
         }
     }
 
-    private struct ConnectionState {
-        var fd: Int32 = -1
-        var isConnecting = false
-        var readBuffer = Data()
-        var isMonitoring = false
-        var observers: [NSObjectProtocol] = []
+    struct ErrorPayload: Equatable, Sendable, Decodable {
+        let code: String
+        let message: String
     }
 
-    private let state = OSAllocatedUnfairLock(initialState: ConnectionState())
+    struct CurrentPageResult: Equatable, Sendable, Decodable {
+        let page: PageContext?
+    }
+
+    struct ListSpacesResult: Equatable, Sendable, Decodable {
+        let spaces: [SpaceInfo]
+    }
+
+    struct RequestEnvelope<Params: Encodable>: Encodable {
+        let version: Int = ShaarLinkClient.protocolVersion
+        let id: String
+        let op: String
+        let params: Params
+    }
+
+    struct EmptyParams: Encodable {}
+
+    struct ResponseEnvelope<ResultPayload: Decodable>: Decodable {
+        let version: Int
+        let id: String
+        let ok: Bool
+        let result: ResultPayload?
+        let error: ErrorPayload?
+    }
+
+    private struct ResponseHeader: Decodable {
+        let version: Int?
+        let id: String?
+        let ok: Bool?
+    }
+
+    private enum ReadLineOutcome {
+        case line(Data)
+        case timedOut
+        case connectionError
+    }
+
+    private enum WriteOutcome {
+        case written
+        case timedOut
+        case connectionError
+    }
+
+    /// Synchronized state for non-blocking checks and `shutdown()` wakeup.
+    /// `activeFD` ownership and `close(fd)` belong EXCLUSIVELY to `ioQueue`.
+    private struct SharedState {
+        var interruptibleFD: Int32 = -1
+        var isConnecting = false
+        var isMonitoring = false
+        var observers: [NSObjectProtocol] = []
+        var launchRetryTask: Task<Void, Never>?
+    }
+
+    private let state = OSAllocatedUnfairLock(initialState: SharedState())
     private let ioQueue = DispatchQueue(label: "com.arcusis.zerm.shaar-link", qos: .userInitiated)
+    private var ioActiveFD: Int32 = -1
+    private var ioReadBuffer = Data()
+
     private let socketPathProvider: @Sendable () -> String?
     private let peerVerifier: @Sendable (Int32) async -> ShaarPeerVerifier.Verdict
+    private let launchRetryDelays: [TimeInterval]
     private let logger = Logger(subsystem: "com.arcusis.zerm", category: "ShaarLinkClient")
 
     init(
         socketPathProvider: @escaping @Sendable () -> String? = { ShaarLinkClient.defaultSocketPath() },
         peerVerifier: @escaping @Sendable (Int32) async -> ShaarPeerVerifier.Verdict = { fd in
             await ShaarPeerVerifier.verify(fd: fd)
-        }
+        },
+        launchRetryDelays: [TimeInterval] = ShaarLinkClient.defaultLaunchRetryDelays
     ) {
         self.socketPathProvider = socketPathProvider
         self.peerVerifier = peerVerifier
+        self.launchRetryDelays = launchRetryDelays
     }
 
     deinit {
-        disconnect()
+        cancelLaunchRetries()
         let observers = state.withLock { state -> [NSObjectProtocol] in
             let current = state.observers
             state.observers.removeAll()
@@ -87,6 +135,19 @@ final class ShaarLinkClient: @unchecked Sendable {
         let center = NSWorkspace.shared.notificationCenter
         for observer in observers {
             center.removeObserver(observer)
+        }
+        let fdToWake = state.withLock { state -> Int32 in
+            let fd = state.interruptibleFD
+            state.interruptibleFD = -1
+            return fd
+        }
+        if fdToWake >= 0 {
+            _ = shutdown(fdToWake, SHUT_RDWR)
+        }
+        let remainingFD = ioActiveFD
+        ioActiveFD = -1
+        if remainingFD >= 0 {
+            close(remainingFD)
         }
     }
 
@@ -125,8 +186,7 @@ final class ShaarLinkClient: @unchecked Sendable {
             queue: nil
         ) { [weak self] notification in
             guard Self.isShaarNotification(notification) else { return }
-            self?.disconnect()
-            self?.triggerBackgroundConnect()
+            self?.handleShaarLaunched()
         }
         let activateObserver = center.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification,
@@ -142,6 +202,7 @@ final class ShaarLinkClient: @unchecked Sendable {
             queue: nil
         ) { [weak self] notification in
             guard Self.isShaarNotification(notification) else { return }
+            self?.cancelLaunchRetries()
             self?.disconnect()
         }
 
@@ -156,30 +217,58 @@ final class ShaarLinkClient: @unchecked Sendable {
         }
     }
 
-    /// Initiates a non-blocking background connect + peer verification if not already connected.
-    func triggerBackgroundConnect() {
-        let shouldConnect = state.withLock { state -> Bool in
-            guard state.fd < 0, !state.isConnecting else { return false }
-            state.isConnecting = true
-            return true
-        }
-        guard shouldConnect else { return }
+    /// Handles a Shaar launch by dropping any stale socket and retrying pre-connect after
+    /// 1s, 3s, and 10s (since Shaar's socket may not exist immediately on launch).
+    func handleShaarLaunched() {
+        disconnect()
+        cancelLaunchRetries()
 
-        Task.detached(priority: .utility) { [weak self] in
-            await self?.connectAndVerify()
+        let delays = launchRetryDelays
+        let retryTask = Task.detached(priority: .utility) { [weak self] in
+            guard let self else { return }
+            if await self.connectAndVerifyIfNeeded() {
+                return
+            }
+            for delay in delays {
+                guard !Task.isCancelled else { return }
+                let ns = UInt64(max(0, delay) * 1_000_000_000)
+                try? await Task.sleep(nanoseconds: ns)
+                guard !Task.isCancelled else { return }
+                if await self.connectAndVerifyIfNeeded() {
+                    return
+                }
+            }
+        }
+
+        state.withLock { state in
+            state.launchRetryTask = retryTask
         }
     }
 
-    /// Closes any active verified connection.
+    /// Initiates a non-blocking background connect + peer verification if not already connected.
+    func triggerBackgroundConnect() {
+        let alreadyConnected = state.withLock { $0.interruptibleFD >= 0 || $0.isConnecting }
+        guard !alreadyConnected else { return }
+
+        Task.detached(priority: .utility) { [weak self] in
+            _ = await self?.connectAndVerifyIfNeeded()
+        }
+    }
+
+    /// Signals any active connection to shut down without closing the descriptor off `ioQueue`.
+    ///
+    /// Only calls `shutdown(fd, SHUT_RDWR)` immediately; `close(fd)` runs exclusively on `ioQueue`
+    /// once any in-flight `poll`/`recv` exits, preventing fd-reuse races.
     func disconnect() {
-        let oldFD = state.withLock { state -> Int32 in
-            let current = state.fd
-            state.fd = -1
-            state.readBuffer.removeAll(keepingCapacity: false)
+        let fd = state.withLock { state -> Int32 in
+            let current = state.interruptibleFD
+            state.interruptibleFD = -1
             return current
         }
-        if oldFD >= 0 {
-            close(oldFD)
+        guard fd >= 0 else { return }
+        _ = shutdown(fd, SHUT_RDWR)
+        ioQueue.async { [weak self] in
+            self?.closeOnIOQueue(matching: fd)
         }
     }
 
@@ -188,14 +277,15 @@ final class ShaarLinkClient: @unchecked Sendable {
     /// Never blocks to establish a new connection on the dictation hot path: if no verified
     /// connection is ready yet, kicks off a background connect and returns `nil` immediately.
     func currentPage(timeout: TimeInterval) async -> PageContext? {
-        let hasConnection = state.withLock { $0.fd >= 0 }
+        let hasConnection = state.withLock { $0.interruptibleFD >= 0 }
         guard hasConnection else {
             triggerBackgroundConnect()
             return nil
         }
 
         let requestID = UUID().uuidString
-        guard let lineData = encodeRequest(RequestEnvelope(id: requestID, method: "current_page")) else {
+        let envelope = RequestEnvelope(id: requestID, op: "current_page", params: EmptyParams())
+        guard let lineData = encodeRequest(envelope) else {
             return nil
         }
 
@@ -205,12 +295,12 @@ final class ShaarLinkClient: @unchecked Sendable {
                     continuation.resume(returning: nil)
                     return
                 }
-                let result = self.performLineExchange(
+                let result: CurrentPageResult? = self.performExchangeOnIOQueue(
                     requestData: lineData,
                     expectedID: requestID,
                     timeout: timeout
                 )
-                continuation.resume(returning: result)
+                continuation.resume(returning: result?.page)
             }
         }
     }
@@ -222,30 +312,56 @@ final class ShaarLinkClient: @unchecked Sendable {
         return app?.bundleIdentifier == shaarBundleIdentifier
     }
 
-    private func connectAndVerify() async {
+    private func cancelLaunchRetries() {
+        let task = state.withLock { state -> Task<Void, Never>? in
+            let existing = state.launchRetryTask
+            state.launchRetryTask = nil
+            return existing
+        }
+        task?.cancel()
+    }
+
+    @discardableResult
+    private func connectAndVerifyIfNeeded() async -> Bool {
+        let shouldAttempt = state.withLock { state -> Bool in
+            if state.interruptibleFD >= 0 { return false }
+            guard !state.isConnecting else { return false }
+            state.isConnecting = true
+            return true
+        }
+        if !shouldAttempt {
+            return state.withLock { $0.interruptibleFD >= 0 }
+        }
         defer {
             state.withLock { $0.isConnecting = false }
         }
 
-        guard let socketPath = socketPathProvider(), !socketPath.isEmpty else { return }
-        guard let fd = Self.openConnectedUnixSocket(path: socketPath) else { return }
+        guard let socketPath = socketPathProvider(), !socketPath.isEmpty else { return false }
+        guard let fd = Self.openConnectedUnixSocket(path: socketPath) else { return false }
 
         let verdict = await peerVerifier(fd)
         guard verdict.isAllowed else {
             logger.error("Rejected Shaar link peer: \(String(describing: verdict), privacy: .public)")
             close(fd)
-            return
+            return false
         }
 
-        let previousFD = state.withLock { state -> Int32 in
-            let old = state.fd
-            state.fd = fd
-            state.readBuffer.removeAll(keepingCapacity: false)
-            return old
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            ioQueue.async { [weak self] in
+                defer { continuation.resume() }
+                guard let self else {
+                    close(fd)
+                    return
+                }
+                if self.ioActiveFD >= 0 {
+                    close(self.ioActiveFD)
+                }
+                self.ioActiveFD = fd
+                self.ioReadBuffer.removeAll(keepingCapacity: false)
+                self.state.withLock { $0.interruptibleFD = fd }
+            }
         }
-        if previousFD >= 0 {
-            close(previousFD)
-        }
+        return true
     }
 
     private static func openConnectedUnixSocket(path: String) -> Int32? {
@@ -289,62 +405,110 @@ final class ShaarLinkClient: @unchecked Sendable {
         return data
     }
 
-    private func performLineExchange(
-        requestData: Data,
-        expectedID: String,
-        timeout: TimeInterval
-    ) -> PageContext? {
-        let fd = state.withLock { $0.fd }
-        guard fd >= 0 else { return nil }
-
-        let deadline = Date().addingTimeInterval(max(timeout, 0.01))
-        guard writeAll(fd: fd, data: requestData, deadline: deadline) else {
-            handleConnectionFailure(failedFD: fd)
-            return nil
+    private func closeOnIOQueue(matching targetFD: Int32) {
+        dispatchPrecondition(condition: .onQueue(ioQueue))
+        guard ioActiveFD == targetFD, targetFD >= 0 else { return }
+        ioActiveFD = -1
+        ioReadBuffer.removeAll(keepingCapacity: false)
+        state.withLock { state in
+            if state.interruptibleFD == targetFD {
+                state.interruptibleFD = -1
+            }
         }
-
-        guard let responseLine = readLine(fd: fd, deadline: deadline) else {
-            handleConnectionFailure(failedFD: fd)
-            return nil
-        }
-
-        guard let envelope = try? JSONDecoder().decode(ResponseEnvelope.self, from: responseLine) else {
-            return nil
-        }
-        if let responseID = envelope.id, responseID != expectedID {
-            return nil
-        }
-        if envelope.ok == false {
-            return nil
-        }
-        let url = envelope.result?.url ?? envelope.url
-        let tabID = envelope.result?.tabID ?? envelope.tabID
-        return PageContext(url: url, tabID: tabID)
+        close(targetFD)
     }
 
-    private func handleConnectionFailure(failedFD: Int32) {
-        let closed = state.withLock { state -> Int32 in
-            guard state.fd == failedFD else { return -1 }
-            state.fd = -1
-            state.readBuffer.removeAll(keepingCapacity: false)
-            return failedFD
-        }
-        if closed >= 0 {
-            close(closed)
-        }
+    private func dropAndReconnectOnIOQueue(failedFD: Int32) {
+        dispatchPrecondition(condition: .onQueue(ioQueue))
+        closeOnIOQueue(matching: failedFD)
         triggerBackgroundConnect()
     }
 
-    private func writeAll(fd: Int32, data: Data, deadline: Date) -> Bool {
+    private func performExchangeOnIOQueue<ResultPayload: Decodable>(
+        requestData: Data,
+        expectedID: String,
+        timeout: TimeInterval
+    ) -> ResultPayload? {
+        dispatchPrecondition(condition: .onQueue(ioQueue))
+        let fd = ioActiveFD
+        guard fd >= 0 else { return nil }
+
+        let deadline = Date().addingTimeInterval(max(timeout, 0.01))
+        switch writeAllOnIOQueue(fd: fd, data: requestData, deadline: deadline) {
+        case .written:
+            break
+        case .timedOut:
+            // Keep connection open on timeout if no bytes were partially written.
+            return nil
+        case .connectionError:
+            dropAndReconnectOnIOQueue(failedFD: fd)
+            return nil
+        }
+
+        // Loop to skip late responses belonging to earlier timed-out request IDs.
+        while true {
+            switch readLineOnIOQueue(fd: fd, deadline: deadline) {
+            case .timedOut:
+                // Keep the persistent connection open on timeout; a late answer with an old id
+                // will be skipped by the next request.
+                return nil
+            case .connectionError:
+                dropAndReconnectOnIOQueue(failedFD: fd)
+                return nil
+            case .line(let line):
+                guard let header = try? JSONDecoder().decode(ResponseHeader.self, from: line),
+                    header.version == Self.protocolVersion,
+                    let responseID = header.id,
+                    !responseID.isEmpty,
+                    header.ok != nil
+                else {
+                    // Malformed framing or missing required id -> drop and re-verify on reconnect.
+                    dropAndReconnectOnIOQueue(failedFD: fd)
+                    return nil
+                }
+
+                if responseID != expectedID {
+                    // Stale response from a previous timed-out request; skip and wait for ours.
+                    continue
+                }
+
+                guard let envelope = try? JSONDecoder().decode(ResponseEnvelope<ResultPayload>.self, from: line) else {
+                    dropAndReconnectOnIOQueue(failedFD: fd)
+                    return nil
+                }
+                guard envelope.ok else {
+                    return nil
+                }
+                return envelope.result
+            }
+        }
+    }
+
+    private func writeAllOnIOQueue(fd: Int32, data: Data, deadline: Date) -> WriteOutcome {
+        dispatchPrecondition(condition: .onQueue(ioQueue))
         var sent = 0
         let total = data.count
         while sent < total {
             let remainingMs = Int32(max(0, deadline.timeIntervalSinceNow * 1000))
-            guard remainingMs > 0 else { return false }
+            guard remainingMs > 0 else {
+                return sent == 0 ? .timedOut : .connectionError
+            }
 
             var pfd = pollfd(fd: fd, events: Int16(POLLOUT), revents: 0)
             let ready = poll(&pfd, 1, remainingMs)
-            guard ready > 0, (pfd.revents & Int16(POLLOUT)) != 0 else { return false }
+            if ready == 0 {
+                return sent == 0 ? .timedOut : .connectionError
+            }
+            if ready < 0 {
+                if errno == EINTR { continue }
+                return .connectionError
+            }
+            if (pfd.revents & Int16(POLLERR | POLLHUP | POLLNVAL)) != 0 {
+                return .connectionError
+            }
+            guard (pfd.revents & Int16(POLLOUT)) != 0 else {
+                return .connectionError
+            }
 
             let written = data.withUnsafeBytes { raw -> Int in
                 guard let base = raw.baseAddress else { return -1 }
@@ -352,54 +516,60 @@ final class ShaarLinkClient: @unchecked Sendable {
             }
             if written <= 0 {
                 if errno == EINTR { continue }
-                return false
+                return .connectionError
             }
             sent += written
         }
-        return true
+        return .written
     }
 
-    private func readLine(fd: Int32, deadline: Date) -> Data? {
-        var buffer = state.withLock { state -> Data in
-            let existing = state.readBuffer
-            state.readBuffer.removeAll(keepingCapacity: true)
-            return existing
-        }
-
+    private func readLineOnIOQueue(fd: Int32, deadline: Date) -> ReadLineOutcome {
+        dispatchPrecondition(condition: .onQueue(ioQueue))
         let maxLineBytes = 64 * 1024
         var chunk = [UInt8](repeating: 0, count: 4096)
 
         while true {
-            if let newlineIndex = buffer.firstIndex(of: 0x0A) {
-                let line = Data(buffer[..<newlineIndex])
-                let remainderStart = buffer.index(after: newlineIndex)
-                let remainder = remainderStart < buffer.endIndex ? Data(buffer[remainderStart...]) : Data()
-                state.withLock { state in
-                    if state.fd == fd {
-                        state.readBuffer = remainder
-                    }
+            if let newlineIndex = ioReadBuffer.firstIndex(of: 0x0A) {
+                let line = Data(ioReadBuffer[..<newlineIndex])
+                let remainderStart = ioReadBuffer.index(after: newlineIndex)
+                if remainderStart < ioReadBuffer.endIndex {
+                    ioReadBuffer = Data(ioReadBuffer[remainderStart...])
+                } else {
+                    ioReadBuffer.removeAll(keepingCapacity: true)
                 }
-                return line
+                return .line(line)
             }
 
-            guard buffer.count < maxLineBytes else { return nil }
+            guard ioReadBuffer.count < maxLineBytes else {
+                return .connectionError
+            }
 
             let remainingMs = Int32(max(0, deadline.timeIntervalSinceNow * 1000))
-            guard remainingMs > 0 else { return nil }
+            guard remainingMs > 0 else {
+                return .timedOut
+            }
 
             var pfd = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
             let ready = poll(&pfd, 1, remainingMs)
-            guard ready > 0 else { return nil }
-            if (pfd.revents & Int16(POLLERR | POLLNVAL)) != 0 { return nil }
+            if ready == 0 {
+                return .timedOut
+            }
+            if ready < 0 {
+                if errno == EINTR { continue }
+                return .connectionError
+            }
+            if (pfd.revents & Int16(POLLERR | POLLNVAL)) != 0 {
+                return .connectionError
+            }
 
             let count = recv(fd, &chunk, chunk.count, 0)
             if count > 0 {
-                buffer.append(contentsOf: chunk[0..<count])
+                ioReadBuffer.append(contentsOf: chunk[0..<count])
             } else if count == 0 {
-                return nil  // EOF
+                return .connectionError  // EOF
             } else {
                 if errno == EINTR { continue }
-                return nil
+                return .connectionError
             }
         }
     }

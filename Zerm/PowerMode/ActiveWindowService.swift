@@ -24,7 +24,10 @@ class ActiveWindowService: ObservableObject {
     /// time. A match that arrives later is ignored: it must not reconfigure a recording whose
     /// transcription session was already built.
     @MainActor
-    func resolveConfiguration(powerModeId: UUID? = nil) async -> PowerModeConfig? {
+    func resolveConfiguration(
+        powerModeId: UUID? = nil,
+        prefetchedShaarTarget: ShaarDictationTarget? = nil
+    ) async -> PowerModeConfig? {
         let appConfiguration = resolveConfigurationWithoutURL(powerModeId: powerModeId)
         guard powerModeId == nil,
             let bundleIdentifier = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
@@ -33,6 +36,16 @@ class ActiveWindowService: ObservableObject {
         }
 
         if bundleIdentifier == ShaarLinkClient.shaarBundleIdentifier {
+            if let prefetchedShaarTarget {
+                if let url = prefetchedShaarTarget.url, !url.isEmpty {
+                    return PowerModeManager.configuration(
+                        forURL: url,
+                        in: PowerModeManager.shared.configurations
+                    ) ?? appConfiguration
+                }
+                return appConfiguration
+            }
+
             return await Self.configuration(
                 appConfiguration: appConfiguration,
                 configurations: PowerModeManager.shared.configurations,
