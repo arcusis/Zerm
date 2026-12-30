@@ -9,6 +9,7 @@ struct ReadAloudServiceTests {
         var received: [String] = []
         let provider = ReadAloudServiceProvider { text in
             received.append(text)
+            return nil
         }
 
         let serviceBoard = NSPasteboard.withUniqueName()
@@ -29,6 +30,7 @@ struct ReadAloudServiceTests {
         var received: [String] = []
         let provider = ReadAloudServiceProvider { text in
             received.append(text)
+            return nil
         }
 
         let serviceBoard = NSPasteboard.withUniqueName()
@@ -49,6 +51,7 @@ struct ReadAloudServiceTests {
         var received: [String] = []
         let provider = ReadAloudServiceProvider { text in
             received.append(text)
+            return nil
         }
 
         let emptyBoard = NSPasteboard.withUniqueName()
@@ -83,11 +86,12 @@ struct ReadAloudServiceTests {
 
         #expect(menuItem["default"] == "Read Aloud with Zerm")
         #expect(entry["NSPortName"] as? String == "Zerm")
+        #expect(entry["NSTimeout"] as? String == "3000")
         #expect(sendTypes.contains("NSStringPboardType"))
         #expect(sendTypes.contains("public.utf8-plain-text"))
     }
 
-    @Test @MainActor func speakFromServiceDoesNothingWhenReadAloudIsDisabled() {
+    @Test @MainActor func serviceReturnsClearErrorWhenReadAloudIsDisabled() {
         let defaults = UserDefaults.standard
         let previous = defaults.object(forKey: TTSSettings.Keys.enabled)
         defer {
@@ -100,7 +104,35 @@ struct ReadAloudServiceTests {
 
         defaults.set(false, forKey: TTSSettings.Keys.enabled)
         let controller = TTSController()
-        controller.speakFromService("Hello from service")
+        let provider = ReadAloudServiceProvider { text in
+            controller.speakFromService(text)
+        }
+
+        let serviceBoard = NSPasteboard.withUniqueName()
+        defer { serviceBoard.releaseGlobally() }
+        serviceBoard.clearContents()
+        serviceBoard.setString("Hello from service", forType: .string)
+
+        var errorMessage: NSString?
+        provider.readAloudService(serviceBoard, userData: nil, error: &errorMessage)
+
         #expect(!controller.isSpeaking)
+        #expect((errorMessage as String?)?.isEmpty == false)
+    }
+
+    @Test @MainActor func serviceReturnsClearErrorWhenDictationRefusesSession() {
+        let provider = ReadAloudServiceProvider { _ in
+            "Finish or cancel dictation before using Read Aloud"
+        }
+
+        let serviceBoard = NSPasteboard.withUniqueName()
+        defer { serviceBoard.releaseGlobally() }
+        serviceBoard.clearContents()
+        serviceBoard.setString("Hello while dictating", forType: .string)
+
+        var errorMessage: NSString?
+        provider.readAloudService(serviceBoard, userData: nil, error: &errorMessage)
+
+        #expect(errorMessage as String? == "Finish or cancel dictation before using Read Aloud")
     }
 }

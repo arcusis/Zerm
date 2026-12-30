@@ -46,6 +46,8 @@
 			<string>readAloudService</string>
 			<key>NSPortName</key>
 			<string>Zerm</string>
+			<key>NSTimeout</key>
+			<string>3000</string>
 			<key>NSSendTypes</key>
 			<array>
 				<string>NSStringPboardType</string>

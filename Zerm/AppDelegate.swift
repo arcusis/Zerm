@@ -36,7 +36,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             PowerModeAgentPort.shared.configure(enabled: UserDefaults.standard.bool(forKey: PowerModeAgentPort.key))
         }
         let serviceProvider = ReadAloudServiceProvider { [weak self] text in
-            self?.ttsController?.speakFromService(text)
+            guard let controller = self?.ttsController else {
+                return String(localized: "Read Aloud is unavailable right now.")
+            }
+            return controller.speakFromService(text)
         }
         self.readAloudServiceProvider = serviceProvider
         NSApplication.shared.servicesProvider = serviceProvider

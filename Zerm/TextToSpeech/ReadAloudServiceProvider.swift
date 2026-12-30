@@ -9,9 +9,10 @@ import Foundation
 final class ReadAloudServiceProvider: NSObject {
     private static let utf8PlainTextType = NSPasteboard.PasteboardType("public.utf8-plain-text")
 
-    private let onReadText: @MainActor (String) -> Void
+    /// Returns `nil` when playback started, or a user-facing error message when refused.
+    private let onReadText: @MainActor (String) -> String?
 
-    init(onReadText: @escaping @MainActor (String) -> Void) {
+    init(onReadText: @escaping @MainActor (String) -> String?) {
         self.onReadText = onReadText
         super.init()
     }
@@ -25,7 +26,9 @@ final class ReadAloudServiceProvider: NSObject {
             error.pointee = NSString(string: String(localized: "No text selected"))
             return
         }
-        onReadText(text)
+        if let failureMessage = onReadText(text) {
+            error.pointee = NSString(string: failureMessage)
+        }
     }
 
     static func extractText(from pboard: NSPasteboard) -> String? {
