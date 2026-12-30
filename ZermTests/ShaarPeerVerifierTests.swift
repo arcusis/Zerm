@@ -112,8 +112,12 @@ struct ShaarPeerVerifierTests {
         try #require(SecCodeCopySelf([], &selfCode) == errSecSuccess)
         let unwrappedSelf = try #require(selfCode)
 
+        var staticCode: SecStaticCode?
+        try #require(SecCodeCopyStaticCode(unwrappedSelf, [], &staticCode) == errSecSuccess)
+        let unwrappedStatic = try #require(staticCode)
+
         var designated: SecRequirement?
-        try #require(SecCodeCopyDesignatedRequirement(unwrappedSelf, [], &designated) == errSecSuccess)
+        try #require(SecCodeCopyDesignatedRequirement(unwrappedStatic, [], &designated) == errSecSuccess)
         let unwrappedReq = try #require(designated)
 
         var requirementCFString: CFString?

@@ -50,6 +50,36 @@ final class ShaarLinkClient: @unchecked Sendable {
         let message: String
     }
 
+    enum RequestID: Equatable, Hashable, Sendable, Codable {
+        case int(Int)
+        case string(String)
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.singleValueContainer()
+            if let intVal = try? container.decode(Int.self) {
+                self = .int(intVal)
+            } else if let strVal = try? container.decode(String.self), !strVal.isEmpty {
+                self = .string(strVal)
+            } else {
+                throw DecodingError.typeMismatch(
+                    RequestID.self,
+                    DecodingError.Context(
+                        codingPath: decoder.codingPath,
+                        debugDescription: "Expected integer or non-empty string request id"
+                    )
+                )
+            }
+        }
+
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.singleValueContainer()
+            switch self {
+            case .int(let value): try container.encode(value)
+            case .string(let value): try container.encode(value)
+            }
+        }
+    }
+
     struct CurrentPageResult: Equatable, Sendable, Decodable {
         let page: PageContext?
     }
@@ -58,18 +88,53 @@ final class ShaarLinkClient: @unchecked Sendable {
         let spaces: [SpaceInfo]
     }
 
+    struct SwitchSpaceResult: Equatable, Sendable, Decodable {
+        let spaceID: String
+
+        enum CodingKeys: String, CodingKey {
+            case spaceID = "space_id"
+        }
+    }
+
+    struct OpenURLResult: Equatable, Sendable, Decodable {
+        let tabID: String
+
+        enum CodingKeys: String, CodingKey {
+            case tabID = "tab_id"
+        }
+    }
+
+    struct EmptyResult: Equatable, Sendable, Decodable {}
+
     struct RequestEnvelope<Params: Encodable>: Encodable {
         let version: Int = ShaarLinkClient.protocolVersion
-        let id: String
+        let id: RequestID
         let op: String
-        let params: Params
+        let params: Params?
+
+        init(id: RequestID, op: String, params: Params? = nil) {
+            self.id = id
+            self.op = op
+            self.params = params
+        }
     }
 
     struct EmptyParams: Encodable {}
 
+    struct SwitchSpaceParams: Encodable {
+        let spaceID: String
+        enum CodingKeys: String, CodingKey {
+            case spaceID = "space_id"
+        }
+    }
+
+    struct OpenURLParams: Encodable {
+        let url: String
+    }
+
     struct ResponseEnvelope<ResultPayload: Decodable>: Decodable {
         let version: Int
-        let id: String
+        let id: RequestID?
         let ok: Bool
         let result: ResultPayload?
         let error: ErrorPayload?
@@ -77,7 +142,7 @@ final class ShaarLinkClient: @unchecked Sendable {
 
     private struct ResponseHeader: Decodable {
         let version: Int?
-        let id: String?
+        let id: RequestID?
         let ok: Bool?
     }
 
@@ -283,8 +348,8 @@ final class ShaarLinkClient: @unchecked Sendable {
             return nil
         }
 
-        let requestID = UUID().uuidString
-        let envelope = RequestEnvelope(id: requestID, op: "current_page", params: EmptyParams())
+        let requestID = RequestID.string(UUID().uuidString)
+        let envelope = RequestEnvelope<EmptyParams>(id: requestID, op: "current_page")
         guard let lineData = encodeRequest(envelope) else {
             return nil
         }
@@ -426,7 +491,7 @@ final class ShaarLinkClient: @unchecked Sendable {
 
     private func performExchangeOnIOQueue<ResultPayload: Decodable>(
         requestData: Data,
-        expectedID: String,
+        expectedID: RequestID,
         timeout: TimeInterval
     ) -> ResultPayload? {
         dispatchPrecondition(condition: .onQueue(ioQueue))
@@ -459,7 +524,6 @@ final class ShaarLinkClient: @unchecked Sendable {
                 guard let header = try? JSONDecoder().decode(ResponseHeader.self, from: line),
                     header.version == Self.protocolVersion,
                     let responseID = header.id,
-                    !responseID.isEmpty,
                     header.ok != nil
                 else {
                     // Malformed framing or missing required id -> drop and re-verify on reconnect.

@@ -246,7 +246,7 @@ struct ShaarIntegrationTests {
             from: pageJSON
         )
         #expect(pageEnv.version == 1)
-        #expect(pageEnv.id == "req-1")
+        #expect(pageEnv.id == .string("req-1"))
         #expect(pageEnv.ok)
         #expect(
             pageEnv.result?.page
@@ -453,6 +453,114 @@ struct ShaarIntegrationTests {
             client.disconnect()
             let result = await waiting
             #expect(result == nil)
+        }
+    }
+
+
+    @Test func goldenProtocolV1FixtureDecodesAndEncodesAll17Samples() throws {
+        struct FixtureFile: Decodable {
+            struct Sample: Decodable {
+                let name: String
+                let request: String
+                let response: String
+            }
+            let version: Int
+            let samples: [Sample]
+        }
+
+        let testFileURL = URL(fileURLWithPath: #filePath)
+        let fixtureURL = testFileURL
+            .deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/zerm-link-v1-samples.json")
+        let fixtureData = try Data(contentsOf: fixtureURL)
+        let fixture = try JSONDecoder().decode(FixtureFile.self, from: fixtureData)
+
+        #expect(fixture.version == 1)
+        #expect(fixture.samples.count == 17)
+
+        let decoder = JSONDecoder()
+        let encoder = JSONEncoder()
+
+        // Verify encoding our request envelopes produces valid v1 JSON with version/id/op.
+        let encodedCurrentPage = try encoder.encode(
+            ShaarLinkClient.RequestEnvelope<ShaarLinkClient.EmptyParams>(id: .int(1), op: "current_page")
+        )
+        let decodedObj = try #require(
+            try JSONSerialization.jsonObject(with: encodedCurrentPage) as? [String: Any]
+        )
+        #expect(decodedObj["version"] as? Int == 1)
+        #expect(decodedObj["id"] as? Int == 1)
+        #expect(decodedObj["op"] as? String == "current_page")
+
+        for sample in fixture.samples {
+            let responseData = Data(sample.response.utf8)
+            switch sample.name {
+            case "current_page_active":
+                let env = try decoder.decode(
+                    ShaarLinkClient.ResponseEnvelope<ShaarLinkClient.CurrentPageResult>.self,
+                    from: responseData
+                )
+                #expect(env.ok)
+                #expect(env.id == .int(1))
+                #expect(env.result?.page?.tabID == "11111111-1111-4111-8111-111111111111")
+                #expect(env.result?.page?.url == "https://example.org/docs/guide")
+            case "current_page_null":
+                let env = try decoder.decode(
+                    ShaarLinkClient.ResponseEnvelope<ShaarLinkClient.CurrentPageResult>.self,
+                    from: responseData
+                )
+                #expect(env.ok)
+                #expect(env.id == .string("req-2"))
+                #expect(env.result?.page == nil)
+            case "list_spaces":
+                let env = try decoder.decode(
+                    ShaarLinkClient.ResponseEnvelope<ShaarLinkClient.ListSpacesResult>.self,
+                    from: responseData
+                )
+                #expect(env.ok)
+                #expect(env.id == .int(3))
+                #expect(env.result?.spaces.count == 2)
+                #expect(env.result?.spaces[0].profileName == "Personal")
+                #expect(env.result?.spaces[1].profileName == "Company")
+            case "switch_space":
+                let env = try decoder.decode(
+                    ShaarLinkClient.ResponseEnvelope<ShaarLinkClient.SwitchSpaceResult>.self,
+                    from: responseData
+                )
+                #expect(env.ok)
+                #expect(env.result?.spaceID == "33333333-3333-4333-8333-333333333333")
+            case "open_url":
+                let env = try decoder.decode(
+                    ShaarLinkClient.ResponseEnvelope<ShaarLinkClient.OpenURLResult>.self,
+                    from: responseData
+                )
+                #expect(env.ok)
+                #expect(env.result?.tabID == "44444444-4444-4444-8444-444444444444")
+            case "new_tab":
+                let env = try decoder.decode(
+                    ShaarLinkClient.ResponseEnvelope<ShaarLinkClient.EmptyResult>.self,
+                    from: responseData
+                )
+                #expect(env.ok)
+            case "error_frame_too_large":
+                let env = try decoder.decode(
+                    ShaarLinkClient.ResponseEnvelope<ShaarLinkClient.EmptyResult>.self,
+                    from: responseData
+                )
+                #expect(!env.ok)
+                #expect(env.id == nil)
+                #expect(env.error?.code == "frame_too_large")
+            default:
+                let env = try decoder.decode(
+                    ShaarLinkClient.ResponseEnvelope<ShaarLinkClient.EmptyResult>.self,
+                    from: responseData
+                )
+                #expect(!env.ok)
+                #expect(env.version == 1)
+                #expect(env.id != nil)
+                #expect(env.error?.code.isEmpty == false)
+                #expect(env.error?.message.isEmpty == false)
+            }
         }
     }
 

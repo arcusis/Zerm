@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "samples": [
+    {
+      "name": "current_page_active",
+      "request": "{\"version\":1,\"id\":1,\"op\":\"current_page\"}",
+      "response": "{\"version\":1,\"id\":1,\"ok\":true,\"result\":{\"page\":{\"tab_id\":\"11111111-1111-4111-8111-111111111111\",\"url\":\"https://example.org/docs/guide\"}}}"
+    },
+    {
+      "name": "current_page_null",
+      "request": "{\"version\":1,\"id\":\"req-2\",\"op\":\"current_page\"}",
+      "response": "{\"version\":1,\"id\":\"req-2\",\"ok\":true,\"result\":{\"page\":null}}"
+    },
+    {
+      "name": "list_spaces",
+      "request": "{\"version\":1,\"id\":3,\"op\":\"list_spaces\"}",
+      "response": "{\"version\":1,\"id\":3,\"ok\":true,\"result\":{\"spaces\":[{\"id\":\"22222222-2222-4222-8222-222222222222\",\"name\":\"Work\",\"profile_name\":\"Personal\",\"is_selected\":true},{\"id\":\"33333333-3333-4333-8333-333333333333\",\"name\":\"Work\",\"profile_name\":\"Company\",\"is_selected\":false}]}}"
+    },
+    {
+      "name": "switch_space",
+      "request": "{\"version\":1,\"id\":4,\"op\":\"switch_space\",\"params\":{\"space_id\":\"33333333-3333-4333-8333-333333333333\"}}",
+      "response": "{\"version\":1,\"id\":4,\"ok\":true,\"result\":{\"space_id\":\"33333333-3333-4333-8333-333333333333\"}}"
+    },
+    {
+      "name": "open_url",
+      "request": "{\"version\":1,\"id\":5,\"op\":\"open_url\",\"params\":{\"url\":\"https://arcusis.com/docs\"}}",
+      "response": "{\"version\":1,\"id\":5,\"ok\":true,\"result\":{\"tab_id\":\"44444444-4444-4444-8444-444444444444\"}}"
+    },
+    {
+      "name": "new_tab",
+      "request": "{\"version\":1,\"id\":6,\"op\":\"new_tab\"}",
+      "response": "{\"version\":1,\"id\":6,\"ok\":true,\"result\":{}}"
+    },
+    {
+      "name": "dictation_start_unavailable",
+      "request": "{\"version\":1,\"id\":7,\"op\":\"dictation_start\"}",
+      "response": "{\"version\":1,\"id\":7,\"ok\":false,\"error\":{\"code\":\"unavailable\",\"message\":\"Dictation audio ducking is not available in this version of Shaar.\"}}"
+    },
+    {
+      "name": "dictation_end_unavailable",
+      "request": "{\"version\":1,\"id\":8,\"op\":\"dictation_end\"}",
+      "response": "{\"version\":1,\"id\":8,\"ok\":false,\"error\":{\"code\":\"unavailable\",\"message\":\"Dictation audio ducking is not available in this version of Shaar.\"}}"
+    },
+    {
+      "name": "error_unsupported_version",
+      "request": "{\"version\":2,\"id\":9,\"op\":\"list_spaces\"}",
+      "response": "{\"version\":1,\"id\":9,\"ok\":false,\"error\":{\"code\":\"unsupported_version\",\"message\":\"Unsupported protocol version.\"}}"
+    },
+    {
+      "name": "error_unknown_op",
+      "request": "{\"version\":1,\"id\":10,\"op\":\"unknown_command\"}",
+      "response": "{\"version\":1,\"id\":10,\"ok\":false,\"error\":{\"code\":\"unknown_op\",\"message\":\"Unknown operation.\"}}"
+    },
+    {
+      "name": "error_invalid_json",
+      "request": "{\"id\":11,\"broken\":true}",
+      "response": "{\"version\":1,\"id\":11,\"ok\":false,\"error\":{\"code\":\"invalid_json\",\"message\":\"Malformed JSON request.\"}}"
+    },
+    {
+      "name": "error_invalid_params",
+      "request": "{\"version\":1,\"id\":12,\"op\":\"switch_space\",\"params\":{\"space_id\":\"not-a-uuid\"}}",
+      "response": "{\"version\":1,\"id\":12,\"ok\":false,\"error\":{\"code\":\"invalid_params\",\"message\":\"Valid space_id UUID is required.\"}}"
+    },
+    {
+      "name": "error_invalid_url",
+      "request": "{\"version\":1,\"id\":13,\"op\":\"open_url\",\"params\":{\"url\":\"file:///etc/passwd\"}}",
+      "response": "{\"version\":1,\"id\":13,\"ok\":false,\"error\":{\"code\":\"invalid_url\",\"message\":\"Only valid http and https URLs are allowed.\"}}"
+    },
+    {
+      "name": "error_space_not_found",
+      "request": "{\"version\":1,\"id\":14,\"op\":\"switch_space\",\"params\":{\"space_id\":\"55555555-5555-4555-8555-555555555555\"}}",
+      "response": "{\"version\":1,\"id\":14,\"ok\":false,\"error\":{\"code\":\"space_not_found\",\"message\":\"Space not found.\"}}"
+    },
+    {
+      "name": "error_frame_too_large",
+      "request": "{\"version\":1,\"id\":15,\"op\":\"open_url\",\"params\":{\"url\":\"https://example.org/oversize\"}}",
+      "response": "{\"version\":1,\"ok\":false,\"error\":{\"code\":\"frame_too_large\",\"message\":\"Request exceeds maximum line size.\"}}"
+    },
+    {
+      "name": "error_busy",
+      "request": "{\"version\":1,\"id\":16,\"op\":\"current_page\"}",
+      "response": "{\"version\":1,\"id\":16,\"ok\":false,\"error\":{\"code\":\"busy\",\"message\":\"Too many concurrent connections.\"}}"
+    },
+    {
+      "name": "error_unavailable",
+      "request": "{\"version\":1,\"id\":17,\"op\":\"new_tab\"}",
+      "response": "{\"version\":1,\"id\":17,\"ok\":false,\"error\":{\"code\":\"unavailable\",\"message\":\"Shaar is unavailable.\"}}"
+    }
+  ]
+}
