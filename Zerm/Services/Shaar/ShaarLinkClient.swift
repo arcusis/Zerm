@@ -320,6 +320,12 @@ final class ShaarLinkClient: @unchecked Sendable {
         }
     }
 
+    #if DEBUG
+        var isConnectedForTesting: Bool {
+            state.withLock { $0.interruptibleFD >= 0 }
+        }
+    #endif
+
     /// Signals any active connection to shut down without closing the descriptor off `ioQueue`.
     ///
     /// Only calls `shutdown(fd, SHUT_RDWR)` immediately; `close(fd)` runs exclusively on `ioQueue`

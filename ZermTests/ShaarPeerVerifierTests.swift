@@ -132,12 +132,13 @@ struct ShaarPeerVerifierTests {
     }
 
     @Test func liveVerifierRejectsAdHocSignedHelperClaimingShaarBundleIdentifier() async throws {
-        let tempDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("zerm-shaar-peer-test-\(UUID().uuidString)", isDirectory: true)
+        let shortID = String(UUID().uuidString.prefix(8))
+        let tempDir = URL(fileURLWithPath: "/tmp/zerm-pv-\(shortID)", isDirectory: true)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: tempDir) }
 
-        let socketURL = tempDir.appendingPathComponent("test.sock")
+        // Keep path well under macOS's 104-byte sockaddr_un.sun_path limit.
+        let socketURL = tempDir.appendingPathComponent("t.sock")
         let sourceURL = tempDir.appendingPathComponent("peer.c")
         let helperURL = tempDir.appendingPathComponent("peer-helper")
 
@@ -164,16 +165,16 @@ struct ShaarPeerVerifierTests {
         try cSource.write(to: sourceURL, atomically: true, encoding: .utf8)
 
         let compile = try runProcess(
-            "/usr/bin/clang",
-            arguments: ["-O0", sourceURL.path, "-o", helperURL.path]
+            "/usr/bin/xcrun",
+            arguments: ["--sdk", "macosx", "clang", "-O0", sourceURL.path, "-o", helperURL.path]
         )
-        try #require(compile.status == 0)
+        try #require(compile.status == 0, "clang failed: \(compile.stderr)")
 
         let sign = try runProcess(
             "/usr/bin/codesign",
             arguments: ["--force", "--sign", "-", "--identifier", "com.arcusis.browser", helperURL.path]
         )
-        try #require(sign.status == 0)
+        try #require(sign.status == 0, "codesign failed: \(sign.stderr)")
 
         let serverFD = socket(AF_UNIX, SOCK_STREAM, 0)
         try #require(serverFD >= 0)
@@ -202,6 +203,7 @@ struct ShaarPeerVerifierTests {
         let helper = Process()
         helper.executableURL = helperURL
         helper.arguments = [socketURL.path]
+        helper.environment = Self.sanitizedChildEnvironment()
         try helper.run()
         defer {
             if helper.isRunning { helper.terminate() }
@@ -253,20 +255,27 @@ struct ShaarPeerVerifierTests {
             #expect(!releaseScript.contains("-DDEBUG"))
         }
 
-        let sdk = try runProcess("/usr/bin/xcrun", arguments: ["--sdk", "macosx", "--show-sdk-path"])
-        try #require(sdk.status == 0)
-        let sdkPath = sdk.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
+        #if arch(arm64)
+            let targetTriple = "arm64-apple-macos15.0"
+        #else
+            let targetTriple = "x86_64-apple-macos15.0"
+        #endif
 
         // Counter-check: source-only Release (+LOCAL_BUILD) compile succeeds.
         let sourceOnly = try runProcess(
-            "/usr/bin/swiftc",
-            arguments: ["-typecheck", "-sdk", sdkPath, "-DLOCAL_BUILD", verifierURL.path]
+            "/usr/bin/xcrun",
+            arguments: [
+                "--sdk", "macosx", "swiftc", "-typecheck",
+                "-target", targetTriple,
+                "-DLOCAL_BUILD",
+                verifierURL.path,
+            ]
         )
-        #expect(sourceOnly.status == 0)
+        #expect(sourceOnly.status == 0, "Source-only Release typecheck failed: \(sourceOnly.stderr)")
 
         // Negative probe: compiling WITHOUT -DDEBUG (even with -DLOCAL_BUILD) must fail and name debugCheck.
-        let tempDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("zerm-release-guard-\(UUID().uuidString)", isDirectory: true)
+        let shortID = String(UUID().uuidString.prefix(8))
+        let tempDir = URL(fileURLWithPath: "/tmp/zerm-rg-\(shortID)", isDirectory: true)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: tempDir) }
 
@@ -280,11 +289,17 @@ struct ShaarPeerVerifierTests {
         try probeSource.write(to: probeURL, atomically: true, encoding: .utf8)
 
         let probeResult = try runProcess(
-            "/usr/bin/swiftc",
-            arguments: ["-typecheck", "-sdk", sdkPath, "-DLOCAL_BUILD", verifierURL.path, probeURL.path]
+            "/usr/bin/xcrun",
+            arguments: [
+                "--sdk", "macosx", "swiftc", "-typecheck",
+                "-target", targetTriple,
+                "-DLOCAL_BUILD",
+                verifierURL.path,
+                probeURL.path,
+            ]
         )
         #expect(probeResult.status != 0)
-        #expect(probeResult.stderr.contains("debugCheck"))
+        #expect(probeResult.stderr.contains("debugCheck"), "Expected debugCheck in stderr: \(probeResult.stderr)")
     }
 
     // MARK: - Helpers
@@ -295,10 +310,25 @@ struct ShaarPeerVerifierTests {
         let stderr: String
     }
 
+    /// Strips Xcode test-host DYLD_* / XCTest* variables so spawned developer tools
+    /// (`xcrun`, `swiftc`, `clang`, `codesign`) and test helpers run cleanly.
+    private static func sanitizedChildEnvironment() -> [String: String] {
+        var env: [String: String] = [
+            "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
+            "HOME": NSHomeDirectory(),
+            "TMPDIR": "/tmp",
+        ]
+        if let developerDir = ProcessInfo.processInfo.environment["DEVELOPER_DIR"] {
+            env["DEVELOPER_DIR"] = developerDir
+        }
+        return env
+    }
+
     private func runProcess(_ executable: String, arguments: [String]) throws -> ProcessResult {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
+        process.environment = Self.sanitizedChildEnvironment()
         let outPipe = Pipe()
         let errPipe = Pipe()
         process.standardOutput = outPipe

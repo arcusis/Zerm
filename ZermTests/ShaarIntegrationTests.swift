@@ -303,6 +303,7 @@ struct ShaarIntegrationTests {
             try? FileManager.default.removeItem(at: tempDir)
         }
 
+        let lateSent = OSAllocatedUnfairLock(initialState: false)
         let serverTask = Task.detached {
             let conn = accept(serverFD, nil, nil)
             guard conn >= 0 else { return }
@@ -310,8 +311,9 @@ struct ShaarIntegrationTests {
 
             // Request 1: read request, wait past client timeout, then send late answer.
             guard let req1 = Self.readRequest(fd: conn) else { return }
-            usleep(120_000)  // 120ms > 40ms client timeout
+            usleep(180_000)  // 180ms > 50ms client timeout
             Self.sendPageResponse(fd: conn, id: req1.id, tabID: "stale-tab", url: "https://stale.example")
+            lateSent.withLock { $0 = true }
 
             // Request 2: answer immediately on the SAME connection.
             guard let req2 = Self.readRequest(fd: conn) else { return }
@@ -332,15 +334,14 @@ struct ShaarIntegrationTests {
         defer { client.disconnect() }
 
         client.triggerBackgroundConnect()
-        try await waitUntil { verifyCount.withLock { $0 } >= 1 }
-        try await Task.sleep(nanoseconds: 30_000_000)
+        try await waitUntil { client.isConnectedForTesting }
 
         // Request 1 times out, but connection stays open.
-        let timedOut = await client.currentPage(timeout: 0.04)
+        let timedOut = await client.currentPage(timeout: 0.05)
         #expect(timedOut == nil)
 
-        // Wait for late response 1 to arrive in socket buffer.
-        try await Task.sleep(nanoseconds: 140_000_000)
+        // Wait deterministically for late response 1 to be written to the socket.
+        try await waitUntil { lateSent.withLock { $0 } }
 
         // Request 2 skips stale id from request 1 and reads fresh response on the SAME connection.
         let fresh = await client.currentPage(timeout: 0.5)
@@ -349,12 +350,12 @@ struct ShaarIntegrationTests {
     }
 
     @Test func persistentConnectionReverifiesAfterEOFAndHandlesLaunchRetries() async throws {
-        let tempDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("zerm-shaar-retry-test-\(UUID().uuidString)", isDirectory: true)
+        let shortID = String(UUID().uuidString.prefix(8))
+        let tempDir = URL(fileURLWithPath: "/tmp/zerm-rt-\(shortID)", isDirectory: true)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: tempDir) }
 
-        let socketPath = tempDir.appendingPathComponent("zerm-link.sock").path
+        let socketPath = tempDir.appendingPathComponent("s.sock").path
         let verifyCount = OSAllocatedUnfairLock(initialState: 0)
         let client = ShaarLinkClient(
             socketPathProvider: { socketPath },
@@ -391,8 +392,7 @@ struct ShaarIntegrationTests {
         }
         defer { serverTask.cancel() }
 
-        try await waitUntil { verifyCount.withLock { $0 } >= 1 }
-        try await Task.sleep(nanoseconds: 30_000_000)
+        try await waitUntil { client.isConnectedForTesting }
 
         let page1 = await client.currentPage(timeout: 0.5)
         #expect(page1 == ShaarLinkClient.PageContext(tabID: "tab-1", url: "https://one.example"))
@@ -401,8 +401,7 @@ struct ShaarIntegrationTests {
         let afterEOF = await client.currentPage(timeout: 0.5)
         #expect(afterEOF == nil)
 
-        try await waitUntil { verifyCount.withLock { $0 } >= 2 }
-        try await Task.sleep(nanoseconds: 30_000_000)
+        try await waitUntil { verifyCount.withLock { $0 } >= 2 && client.isConnectedForTesting }
 
         let page2 = await client.currentPage(timeout: 0.5)
         #expect(page2 == ShaarLinkClient.PageContext(tabID: "tab-2", url: "https://two.example"))
@@ -416,20 +415,20 @@ struct ShaarIntegrationTests {
             try? FileManager.default.removeItem(at: tempDir)
         }
 
-        // Silent accept loop: accepts connections and holds them briefly without answering.
+        // Silent accept loop: accepts connections and keeps a bounded ring of fds without spawning threads.
         let stopServer = OSAllocatedUnfairLock(initialState: false)
         let serverTask = Task.detached {
+            var openConns: [Int32] = []
+            defer { openConns.forEach { close($0) } }
             var pfd = pollfd(fd: serverFD, events: Int16(POLLIN), revents: 0)
             while !stopServer.withLock({ $0 }) {
                 pfd.revents = 0
-                if poll(&pfd, 1, 20) > 0, (pfd.revents & Int16(POLLIN)) != 0 {
+                if poll(&pfd, 1, 10) > 0, (pfd.revents & Int16(POLLIN)) != 0 {
                     let conn = accept(serverFD, nil, nil)
                     if conn >= 0 {
-                        // Drain until client shuts down, then close.
-                        DispatchQueue.global().async {
-                            var buf = [UInt8](repeating: 0, count: 64)
-                            while recv(conn, &buf, buf.count, 0) > 0 {}
-                            close(conn)
+                        openConns.append(conn)
+                        if openConns.count > 16 {
+                            close(openConns.removeFirst())
                         }
                     }
                 }
@@ -449,7 +448,7 @@ struct ShaarIntegrationTests {
 
         for _ in 0..<1_000 {
             client.triggerBackgroundConnect()
-            async let waiting = client.currentPage(timeout: 0.05)
+            async let waiting = client.currentPage(timeout: 0.02)
             client.disconnect()
             let result = await waiting
             #expect(result == nil)
@@ -573,10 +572,10 @@ struct ShaarIntegrationTests {
     }
 
     private func makeListeningSocket() throws -> (URL, String, Int32) {
-        let tempDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("zerm-shaar-link-test-\(UUID().uuidString)", isDirectory: true)
+        let shortID = String(UUID().uuidString.prefix(8))
+        let tempDir = URL(fileURLWithPath: "/tmp/zerm-lk-\(shortID)", isDirectory: true)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        let socketPath = tempDir.appendingPathComponent("zerm-link.sock").path
+        let socketPath = tempDir.appendingPathComponent("s.sock").path
         let fd = try bindListeningSocket(at: socketPath)
         return (tempDir, socketPath, fd)
     }
