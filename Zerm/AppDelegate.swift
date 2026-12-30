@@ -4,6 +4,8 @@ import SwiftUI
 class AppDelegate: NSObject, NSApplicationDelegate {
     weak var menuBarManager: MenuBarManager?
     weak var fileTranscriptionQueue: FileTranscriptionQueue?
+    weak var ttsController: TTSController?
+    private var readAloudServiceProvider: ReadAloudServiceProvider?
     private var hasFinishedLaunching = false
     private var receivedFilesDuringLaunch = false
 
@@ -33,6 +35,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             MetricKitReporter.shared.start()
             PowerModeAgentPort.shared.configure(enabled: UserDefaults.standard.bool(forKey: PowerModeAgentPort.key))
         }
+        let serviceProvider = ReadAloudServiceProvider { [weak self] text in
+            self?.ttsController?.speakFromService(text)
+        }
+        self.readAloudServiceProvider = serviceProvider
+        NSApplication.shared.servicesProvider = serviceProvider
+
         hasFinishedLaunching = true
         if receivedFilesDuringLaunch {
             // Files opened Zerm: show them over the launch activation policy just applied.
