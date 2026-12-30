@@ -51,7 +51,7 @@ enum ShaarPeerVerifier {
 
     #if DEBUG
         /// Test-only hook for exercising custom requirements in unit tests.
-        /// Compiled out of all Release builds (never gated on `LOCAL_BUILD`).
+        /// Compiled out of all Release builds.
         static func debugCheck(
             fd: Int32,
             requirement: String,
