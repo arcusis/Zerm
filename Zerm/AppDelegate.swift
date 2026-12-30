@@ -32,6 +32,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             menuBarManager?.applyActivationPolicy()
             MetricKitReporter.shared.start()
             PowerModeAgentPort.shared.configure(enabled: UserDefaults.standard.bool(forKey: PowerModeAgentPort.key))
+            ShaarLinkClient.shared.startMonitoring()
         }
         hasFinishedLaunching = true
         if receivedFilesDuringLaunch {

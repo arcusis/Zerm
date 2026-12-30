@@ -60,6 +60,7 @@ class TranscriptionPipeline {
         audioURL: URL,
         dictationSession: DictationSessionConfiguration,
         transcriptionSession: TranscriptionSession?,
+        shaarStartTarget: ShaarDictationTarget? = nil,
         onStateChange: @escaping (RecordingState) -> Void,
         shouldCancel: @escaping @MainActor @Sendable () -> Bool,
         isRunStillValid: @escaping @MainActor @Sendable () -> Bool = { true },
@@ -328,6 +329,41 @@ class TranscriptionPipeline {
             }
             let appendSpace = UserDefaults.standard.bool(forKey: "AppendTrailingSpace")
             let pastedText = textToPaste + (appendSpace ? " " : "")
+
+            let shaarTargetOutcome: ShaarTargetCheckOutcome
+            if let shaarStartTarget {
+                shaarTargetOutcome = await ShaarDictationTargetGuard.verifyBeforePaste(
+                    start: shaarStartTarget,
+                    timeout: ShaarDictationTargetGuard.prePasteTimeout
+                )
+            } else {
+                shaarTargetOutcome = .uncertain
+            }
+
+            if shaarTargetOutcome.shouldAbortPaste {
+                let message =
+                    shaarTargetOutcome == .tabChanged
+                    ? String(localized: "Active Shaar tab changed — transcript not pasted")
+                    : String(localized: "Active field changed — transcript not pasted")
+                NotificationManager.shared.showNotification(
+                    title: message,
+                    type: .warning,
+                    duration: 6.0,
+                    actionButton: (
+                        label: String(localized: "Copy"),
+                        action: {
+                            _ = ClipboardManager.copyToClipboard(pastedText)
+                        }
+                    )
+                )
+                SoundManager.shared.playStopSound()
+                if isRunStillValid() {
+                    await onDismiss()
+                } else {
+                    await onCleanup()
+                }
+                return
+            }
 
             let autoSend = dictationSession.powerMode?.autoSendKey ?? .none
             let anchorSnapshot: AXTextAnchorCapture.PrePasteSnapshot?
