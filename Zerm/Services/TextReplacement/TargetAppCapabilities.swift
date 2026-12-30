@@ -105,6 +105,7 @@ actor TargetAppCapabilities {
 
     private static let browserBundleIDs: Set<String> = [
         "com.apple.Safari",
+        "com.arcusis.browser",
         "com.brave.Browser",
         "com.google.Chrome",
         "com.google.Chrome.beta",

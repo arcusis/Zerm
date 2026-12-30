@@ -41,6 +41,7 @@ class ZermEngine: NSObject, ObservableObject {
     private var pipelineTask: Task<Void, Never>?
     private var busyWatchdogTask: Task<Void, Never>?
     private var memoryPressureSource: DispatchSourceMemoryPressure?
+    private var shaarStartTarget: ShaarDictationTarget?
 
     init(
         modelContext: ModelContext,
@@ -278,6 +279,8 @@ class ZermEngine: NSObject, ObservableObject {
                             // Resolving can wait on a browser. A recording that stopped or was
                             // replaced meanwhile must not be configured, given a streaming
                             // session, or have context captured for it.
+                            self.shaarStartTarget = await ShaarDictationTargetGuard.captureStartTarget()
+
                             guard
                                 case .resolved(let powerMode) = await self.dictationSession.resolvePowerMode(
                                     for: sessionGeneration,
@@ -772,6 +775,8 @@ class ZermEngine: NSObject, ObservableObject {
 
         let session = currentSession
         currentSession = nil
+        let capturedShaarTarget = shaarStartTarget
+        shaarStartTarget = nil
         let runToken = pipelineRunToken
 
         // Refine and Read Aloud queue on the same on-device model actor. Read Aloud is
@@ -785,6 +790,7 @@ class ZermEngine: NSObject, ObservableObject {
             audioURL: audioURL,
             dictationSession: dictationSession,
             transcriptionSession: session,
+            shaarStartTarget: capturedShaarTarget,
             onStateChange: { [weak self] state in
                 guard let self, self.pipelineRunToken == runToken else { return }
                 self.setState(state)

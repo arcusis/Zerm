@@ -6,6 +6,10 @@ import Testing
 @testable import Zerm
 
 struct ShaarPeerVerifierTests {
+    @Test func defaultTimeoutIsOneSecond() {
+        #expect(ShaarPeerVerifier.defaultTimeout == 1.0)
+    }
+
     @Test func rejectsInvalidFileDescriptors() async {
         let negative = await ShaarPeerVerifier.verify(fd: -1)
         #expect(negative == .rejected(.invalidDescriptor))
@@ -155,17 +159,17 @@ struct ShaarPeerVerifierTests {
         """
         try cSource.write(to: sourceURL, atomically: true, encoding: .utf8)
 
-        let compileStatus = try runProcess(
+        let compile = try runProcess(
             "/usr/bin/clang",
             arguments: ["-O0", sourceURL.path, "-o", helperURL.path]
         )
-        try #require(compileStatus == 0)
+        try #require(compile.status == 0)
 
-        let signStatus = try runProcess(
+        let sign = try runProcess(
             "/usr/bin/codesign",
             arguments: ["--force", "--sign", "-", "--identifier", "com.arcusis.browser", helperURL.path]
         )
-        try #require(signStatus == 0)
+        try #require(sign.status == 0)
 
         let serverFD = socket(AF_UNIX, SOCK_STREAM, 0)
         try #require(serverFD >= 0)
@@ -245,7 +249,18 @@ struct ShaarPeerVerifierTests {
             #expect(!releaseScript.contains("-DDEBUG"))
         }
 
-        // Verify that compiling ShaarPeerVerifier.swift WITHOUT -DDEBUG does not expose debugCheck.
+        let sdk = try runProcess("/usr/bin/xcrun", arguments: ["--sdk", "macosx", "--show-sdk-path"])
+        try #require(sdk.status == 0)
+        let sdkPath = sdk.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        // Counter-check: source-only Release (+LOCAL_BUILD) compile succeeds.
+        let sourceOnly = try runProcess(
+            "/usr/bin/swiftc",
+            arguments: ["-typecheck", "-sdk", sdkPath, "-DLOCAL_BUILD", verifierURL.path]
+        )
+        #expect(sourceOnly.status == 0)
+
+        // Negative probe: compiling WITHOUT -DDEBUG (even with -DLOCAL_BUILD) must fail and name debugCheck.
         let tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("zerm-release-guard-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
@@ -260,38 +275,34 @@ struct ShaarPeerVerifierTests {
         """
         try probeSource.write(to: probeURL, atomically: true, encoding: .utf8)
 
-        let sdkPath = try runProcessOutput("/usr/bin/xcrun", arguments: ["--sdk", "macosx", "--show-sdk-path"])
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let statusWithoutDebug = try runProcess(
+        let probeResult = try runProcess(
             "/usr/bin/swiftc",
             arguments: ["-typecheck", "-sdk", sdkPath, "-DLOCAL_BUILD", verifierURL.path, probeURL.path]
         )
-        #expect(statusWithoutDebug != 0)
+        #expect(probeResult.status != 0)
+        #expect(probeResult.stderr.contains("debugCheck"))
     }
 
     // MARK: - Helpers
 
-    private func runProcess(_ executable: String, arguments: [String]) throws -> Int32 {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: executable)
-        process.arguments = arguments
-        process.standardOutput = Pipe()
-        process.standardError = Pipe()
-        try process.run()
-        process.waitUntilExit()
-        return process.terminationStatus
+    private struct ProcessResult {
+        let status: Int32
+        let stdout: String
+        let stderr: String
     }
 
-    private func runProcessOutput(_ executable: String, arguments: [String]) throws -> String {
+    private func runProcess(_ executable: String, arguments: [String]) throws -> ProcessResult {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
-        let out = Pipe()
-        process.standardOutput = out
-        process.standardError = Pipe()
+        let outPipe = Pipe()
+        let errPipe = Pipe()
+        process.standardOutput = outPipe
+        process.standardError = errPipe
         try process.run()
         process.waitUntilExit()
-        let data = out.fileHandleForReading.readDataToEndOfFile()
-        return String(data: data, encoding: .utf8) ?? ""
+        let stdout = String(data: outPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        let stderr = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        return ProcessResult(status: process.terminationStatus, stdout: stdout, stderr: stderr)
     }
 }

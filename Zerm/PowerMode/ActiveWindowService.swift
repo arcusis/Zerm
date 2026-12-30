@@ -27,9 +27,28 @@ class ActiveWindowService: ObservableObject {
     func resolveConfiguration(powerModeId: UUID? = nil) async -> PowerModeConfig? {
         let appConfiguration = resolveConfigurationWithoutURL(powerModeId: powerModeId)
         guard powerModeId == nil,
-            let bundleIdentifier = NSWorkspace.shared.frontmostApplication?.bundleIdentifier,
-            let browserType = BrowserType.allCases.first(where: { $0.bundleIdentifier == bundleIdentifier })
+            let bundleIdentifier = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         else {
+            return appConfiguration
+        }
+
+        if bundleIdentifier == ShaarLinkClient.shaarBundleIdentifier {
+            return await Self.configuration(
+                appConfiguration: appConfiguration,
+                configurations: PowerModeManager.shared.configurations,
+                waitLimit: Self.browserURLWaitLimit,
+                lookupURL: {
+                    guard let url = await ShaarLinkClient.shared.currentPage(timeout: 0.35)?.url,
+                        !url.isEmpty
+                    else {
+                        throw BrowserURLError.noActiveTab
+                    }
+                    return url
+                }
+            )
+        }
+
+        guard let browserType = BrowserType.allCases.first(where: { $0.bundleIdentifier == bundleIdentifier }) else {
             return appConfiguration
         }
 
