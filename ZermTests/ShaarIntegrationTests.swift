@@ -475,7 +475,7 @@ struct ShaarIntegrationTests {
         let fixture = try JSONDecoder().decode(FixtureFile.self, from: fixtureData)
 
         #expect(fixture.version == 1)
-        #expect(fixture.samples.count == 17)
+        #expect(fixture.samples.count == 18)
 
         let decoder = JSONDecoder()
         let encoder = JSONEncoder()
@@ -535,7 +535,7 @@ struct ShaarIntegrationTests {
                 )
                 #expect(env.ok)
                 #expect(env.result?.tabID == "44444444-4444-4444-8444-444444444444")
-            case "new_tab":
+            case "new_tab", "dictation_start", "dictation_ping", "dictation_end":
                 let env = try decoder.decode(
                     ShaarLinkClient.ResponseEnvelope<ShaarLinkClient.EmptyResult>.self,
                     from: responseData
