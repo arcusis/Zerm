@@ -253,6 +253,7 @@ final class MediaController: ObservableObject, @unchecked Sendable {
     private func startDuckKeepalive(generation: Int) {
         let intervalNs = UInt64(max(0.05, duckKeepaliveInterval) * 1_000_000_000)
         let client = shaarDuckingClient
+        let confirmTimeout = shaarConfirmTimeout
         let keepalive = Task { [weak self] in
             while !Task.isCancelled {
                 do {
@@ -265,7 +266,30 @@ final class MediaController: ObservableObject, @unchecked Sendable {
                     $0.generation == generation && $0.didDuckShaar
                 }
                 guard stillActive else { return }
-                _ = await client.pingDictationDucking(timeout: 0.5)
+
+                // If another app starts playing mid-dictation, fall back to muting the Mac.
+                if self.audioProcessInspector.classifyActiveOutput() == .otherApps {
+                    self.fallbackToSystemMuteMidDictation(generation: generation)
+                    _ = await client.endDictationDucking(timeout: 0.5)
+                    return
+                }
+
+                let pingOK = await client.pingDictationDucking(timeout: 0.5)
+                if pingOK { continue }
+
+                // Failed ping recovery: retry dictation_start once; if that also fails,
+                // fall back to muting the Mac as today so dictation stays protected.
+                guard !Task.isCancelled else { return }
+                let stillDucking = self.state.withLock {
+                    $0.generation == generation && $0.didDuckShaar
+                }
+                guard stillDucking else { return }
+
+                let restarted = await client.startDictationDucking(timeout: confirmTimeout)
+                if restarted { continue }
+
+                self.fallbackToSystemMuteMidDictation(generation: generation)
+                return
             }
         }
         state.withLock { state in
@@ -275,6 +299,42 @@ final class MediaController: ObservableObject, @unchecked Sendable {
             }
             state.duckKeepaliveTask?.cancel()
             state.duckKeepaliveTask = keepalive
+        }
+    }
+
+    /// Transitions an active Shaar-ducked dictation to normal system mute (e.g. if another app
+    /// starts playing mid-dictation or Shaar stops answering pings). `unmuteSystemAudio()` will
+    /// restore the system output when dictation ends.
+    private func fallbackToSystemMuteMidDictation(generation: Int) {
+        let shouldProceed = state.withLock { state -> Bool in
+            guard state.generation == generation, state.didDuckShaar else { return false }
+            state.didDuckShaar = false
+            return true
+        }
+        guard shouldProceed else { return }
+
+        guard let deviceID = getDefaultOutputDevice() else { return }
+        if isSystemAudioMuted(deviceID) {
+            state.withLock { state in
+                guard state.generation == generation else { return }
+                state.wasAudioMutedBeforeRecording = !state.didMuteAudio
+                if !state.didMuteAudio {
+                    state.didMuteAudio = false
+                }
+            }
+            return
+        }
+
+        let success = setSystemMuted(true, on: deviceID)
+        let raced = state.withLock { state -> Bool in
+            guard state.generation == generation else { return success }
+            state.didMuteAudio = success
+            state.mutedDeviceID = success ? deviceID : nil
+            state.wasAudioMutedBeforeRecording = false
+            return false
+        }
+        if raced {
+            _ = setSystemMuted(false, on: deviceID)
         }
     }
 

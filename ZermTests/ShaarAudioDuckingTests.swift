@@ -35,6 +35,9 @@ struct ShaarAudioDuckingTests {
             ) == .shaarOnly
         )
 
+        // Also covers the CoreAudio AudioDeviceStart post-pause delay window: directly after
+        // pausing another player (e.g. Spotify), `kAudioProcessPropertyIsRunningOutput` can
+        // remain true briefly, so classifying as `.otherApps` safely falls back to system mute.
         #expect(
             CoreAudioProcessInspector.classify(
                 activeOutputBundleIDs: ["com.arcusis.browser", "com.spotify.client"],
@@ -266,6 +269,81 @@ struct ShaarAudioDuckingTests {
         #expect(muteSpy.muteCalls.isEmpty)
     }
 
+    @Test func failedPingRetriesStartAndFallsBackToSystemMuteIfRetryFails() async throws {
+        // First start succeeds; ping fails; retry start also fails -> falls back to system mute.
+        let fakeClient = FakeDuckingClient(startResults: [true, false], pingResults: [false])
+        let muteSpy = FakeSystemMuteSpy()
+        let controller = MediaController(
+            isSystemMuteEnabled: true,
+            audioResumptionDelay: 0.0,
+            skipMuteWithHeadphones: false,
+            audioProcessInspector: FixedProcessInspector(.shaarOnly),
+            shaarDuckingClient: fakeClient,
+            duckKeepaliveInterval: 0.05,
+            headphonesCheck: { false },
+            systemMuteAdapter: muteSpy.adapter
+        )
+
+        #expect(await controller.muteSystemAudio())
+        #expect(muteSpy.muteCalls.isEmpty)
+
+        try await waitUntil { muteSpy.muteCalls == [true] }
+        #expect(fakeClient.events == ["start", "ping", "start"])
+
+        await controller.unmuteSystemAudio()
+        #expect(muteSpy.muteCalls == [true, false])
+    }
+
+    @Test func failedPingRecoversWhenRetryStartSucceeds() async throws {
+        // First start succeeds; first ping fails; retry start succeeds -> stays ducked, no system mute.
+        let fakeClient = FakeDuckingClient(startResults: [true, true], pingResults: [false, true])
+        let muteSpy = FakeSystemMuteSpy()
+        let controller = MediaController(
+            isSystemMuteEnabled: true,
+            audioResumptionDelay: 0.0,
+            skipMuteWithHeadphones: false,
+            audioProcessInspector: FixedProcessInspector(.shaarOnly),
+            shaarDuckingClient: fakeClient,
+            duckKeepaliveInterval: 0.05,
+            headphonesCheck: { false },
+            systemMuteAdapter: muteSpy.adapter
+        )
+
+        #expect(await controller.muteSystemAudio())
+        try await waitUntil { fakeClient.events.filter({ $0 == "start" }).count == 2 }
+        #expect(muteSpy.muteCalls.isEmpty)
+
+        await controller.unmuteSystemAudio()
+        #expect(fakeClient.events.last == "end")
+        #expect(muteSpy.muteCalls.isEmpty)
+    }
+
+    @Test func otherAppStartingMidDictationFallsBackToSystemMuteAndUnmutesAtEnd() async throws {
+        let inspector = MutableProcessInspector(.shaarOnly)
+        let fakeClient = FakeDuckingClient(startResult: true)
+        let muteSpy = FakeSystemMuteSpy()
+        let controller = MediaController(
+            isSystemMuteEnabled: true,
+            audioResumptionDelay: 0.0,
+            skipMuteWithHeadphones: false,
+            audioProcessInspector: inspector,
+            shaarDuckingClient: fakeClient,
+            duckKeepaliveInterval: 0.05,
+            headphonesCheck: { false },
+            systemMuteAdapter: muteSpy.adapter
+        )
+
+        #expect(await controller.muteSystemAudio())
+        #expect(muteSpy.muteCalls.isEmpty)
+
+        // Another app starts playing mid-dictation -> next keepalive tick mutes the Mac.
+        inspector.set(.otherApps)
+        try await waitUntil { muteSpy.muteCalls == [true] }
+
+        await controller.unmuteSystemAudio()
+        #expect(muteSpy.muteCalls == [true, false])
+    }
+
     // MARK: - Helpers
 
     private struct FixedProcessInspector: AudioProcessInspecting {
@@ -274,27 +352,62 @@ struct ShaarAudioDuckingTests {
         func classifyActiveOutput() -> AudioPlaybackSources { value }
     }
 
+    private final class MutableProcessInspector: AudioProcessInspecting, @unchecked Sendable {
+        private let lock: OSAllocatedUnfairLock<AudioPlaybackSources>
+        init(_ initial: AudioPlaybackSources) {
+            self.lock = OSAllocatedUnfairLock(initialState: initial)
+        }
+        func set(_ next: AudioPlaybackSources) { lock.withLock { $0 = next } }
+        func classifyActiveOutput() -> AudioPlaybackSources { lock.withLock { $0 } }
+    }
+
     private final class FakeDuckingClient: ShaarDuckingClient, @unchecked Sendable {
-        let startResult: Bool
-        private let lock = OSAllocatedUnfairLock(initialState: [String]())
+        private struct State {
+            var events: [String] = []
+            var startResults: [Bool]
+            var pingResults: [Bool]
+        }
+        private let lock: OSAllocatedUnfairLock<State>
 
-        init(startResult: Bool) { self.startResult = startResult }
+        init(startResult: Bool) {
+            self.lock = OSAllocatedUnfairLock(
+                initialState: State(startResults: [startResult], pingResults: [true])
+            )
+        }
 
-        var events: [String] { lock.withLock { $0 } }
+        init(startResults: [Bool], pingResults: [Bool]) {
+            self.lock = OSAllocatedUnfairLock(
+                initialState: State(startResults: startResults, pingResults: pingResults)
+            )
+        }
+
+        var events: [String] { lock.withLock { $0.events } }
 
         func startDictationDucking(timeout: TimeInterval) async -> Bool {
-            lock.withLock { $0.append("start") }
-            return startResult
+            lock.withLock { state in
+                state.events.append("start")
+                if state.startResults.count > 1 {
+                    return state.startResults.removeFirst()
+                }
+                return state.startResults.first ?? false
+            }
         }
 
         func pingDictationDucking(timeout: TimeInterval) async -> Bool {
-            lock.withLock { $0.append("ping") }
-            return true
+            lock.withLock { state in
+                state.events.append("ping")
+                if state.pingResults.count > 1 {
+                    return state.pingResults.removeFirst()
+                }
+                return state.pingResults.first ?? true
+            }
         }
 
         func endDictationDucking(timeout: TimeInterval) async -> Bool {
-            lock.withLock { $0.append("end") }
-            return true
+            lock.withLock { state in
+                state.events.append("end")
+                return true
+            }
         }
     }
 
