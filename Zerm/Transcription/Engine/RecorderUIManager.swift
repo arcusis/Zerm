@@ -177,6 +177,30 @@ class RecorderUIManager: ObservableObject {
         }
     }
 
+    /// Starts or stops a Shaar Voice Command recording session using the mini recorder UI.
+    func toggleVoiceCommandRecorder() async {
+        guard let engine = engine else { return }
+        logger.notice(
+            "toggleVoiceCommandRecorder called – visible=\(self.isMiniRecorderVisible, privacy: .public), state=\(String(describing: engine.recordingState), privacy: .public)"
+        )
+
+        if isReadAloudActive {
+            onCancelSpeaking?()
+            return
+        }
+
+        if isMiniRecorderVisible {
+            if engine.recordingState == .recording && engine.isVoiceCommandSession {
+                await engine.toggleVoiceCommand()
+            } else if engine.recordingState != .recording {
+                await cancelRecording()
+            }
+        } else {
+            await MainActor.run { isMiniRecorderVisible = true }
+            await engine.toggleVoiceCommand()
+        }
+    }
+
     func dismissMiniRecorder() async {
         guard let engine = engine, recorder != nil else { return }
         logger.notice(
@@ -217,6 +241,8 @@ class RecorderUIManager: ObservableObject {
                 engine.recordingState = .busy
             }
         }
+
+        engine.resetVoiceCommandSession()
 
         // Cancel and release any active streaming session to prevent resource leaks.
         if !wasRecording {

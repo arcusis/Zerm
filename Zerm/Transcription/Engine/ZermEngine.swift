@@ -13,6 +13,7 @@ class ZermEngine: NSObject, ObservableObject {
         }
     }
     @Published var shouldCancelRecording = false
+    @Published private(set) var isVoiceCommandSession = false
     var partialTranscript: String = ""
     var currentSession: TranscriptionSession?
     /// The configuration of the recording in progress, resolved when it started, and the choices
@@ -98,12 +99,41 @@ class ZermEngine: NSObject, ObservableObject {
         case .recording:
             await stopRecordingAndTranscribe()
         case .idle:
+            isVoiceCommandSession = false
             await startRecording(powerModeId: powerModeId)
         default:
             logger.notice(
                 "toggleRecord ignored while lifecycle is busy (state=\(String(describing: self.recordingState), privacy: .public))"
             )
         }
+    }
+
+    /// Starts or stops a dedicated Shaar Voice Command recording session.
+    /// Normal dictation never enters this mode, and voice command sessions never paste or save to history.
+    func toggleVoiceCommand() async {
+        logger.notice(
+            "toggleVoiceCommand called – state=\(String(describing: self.recordingState), privacy: .public), voiceCmd=\(self.isVoiceCommandSession, privacy: .public)"
+        )
+
+        switch recordingState {
+        case .recording:
+            guard isVoiceCommandSession else {
+                logger.notice("toggleVoiceCommand ignored while normal dictation is active")
+                return
+            }
+            await stopRecordingAndTranscribe()
+        case .idle:
+            isVoiceCommandSession = true
+            await startRecording(powerModeId: nil)
+        default:
+            logger.notice(
+                "toggleVoiceCommand ignored while lifecycle is busy (state=\(String(describing: self.recordingState), privacy: .public))"
+            )
+        }
+    }
+
+    func resetVoiceCommandSession() {
+        isVoiceCommandSession = false
     }
 
     /// Stops capture, then transcribes and pastes, or keeps the audio in History when the
@@ -118,9 +148,17 @@ class ZermEngine: NSObject, ObservableObject {
         if let recordedFile {
             let inspection = RecordingAudioStore.inspect(recordedFile)
             if shouldCancelRecording {
+                let wasVoiceCommand = isVoiceCommandSession
+                isVoiceCommandSession = false
                 invalidatePipelineRun()
                 currentSession?.cancel()
                 currentSession = nil
+                if wasVoiceCommand {
+                    try? FileManager.default.removeItem(at: recordedFile)
+                    setState(.idle)
+                    await cleanupResources()
+                    return
+                }
                 if let inspection, inspection.hasAudio {
                     persistPreservedRecording(
                         file: recordedFile,
@@ -131,17 +169,22 @@ class ZermEngine: NSObject, ObservableObject {
                 setState(.idle)
                 await cleanupResources()
             } else if let inspection, inspection.hasAudio {
-                let transcription = Transcription(
-                    text: "",
-                    duration: inspection.duration,
-                    audioFileURL: recordedFile.absoluteString,
-                    transcriptionStatus: .pending
-                )
-                modelContext.insert(transcription)
-                try? modelContext.save()
-                NotificationCenter.default.post(name: .transcriptionCreated, object: transcription)
+                if isVoiceCommandSession {
+                    isVoiceCommandSession = false
+                    await runVoiceCommandPipeline(audioURL: recordedFile)
+                } else {
+                    let transcription = Transcription(
+                        text: "",
+                        duration: inspection.duration,
+                        audioFileURL: recordedFile.absoluteString,
+                        transcriptionStatus: .pending
+                    )
+                    modelContext.insert(transcription)
+                    try? modelContext.save()
+                    NotificationCenter.default.post(name: .transcriptionCreated, object: transcription)
 
-                await runPipeline(on: transcription, audioURL: recordedFile)
+                    await runPipeline(on: transcription, audioURL: recordedFile)
+                }
             } else {
                 let fileBytes = inspection?.byteCount ?? 0
                 logger.error(
@@ -282,32 +325,38 @@ class ZermEngine: NSObject, ObservableObject {
                             // Resolving can wait on a browser. A recording that stopped or was
                             // replaced meanwhile must not be configured, given a streaming
                             // session, or have context captured for it.
-                            let capturedShaarStart = await ShaarDictationTargetGuard.captureStartTarget()
-                            guard self.activeShaarSessionGeneration == sessionGeneration,
-                                self.recordingState == .recording,
-                                !self.shouldCancelRecording
-                            else {
-                                self.logger.notice("toggleRecord: discarding stale Shaar target for ended session")
-                                return
-                            }
-                            if let capturedShaarStart {
-                                self.shaarStartTarget = (generation: sessionGeneration, target: capturedShaarStart)
-                            }
+                            let powerMode: PowerModeConfig?
+                            if self.isVoiceCommandSession {
+                                powerMode = nil
+                            } else {
+                                let capturedShaarStart = await ShaarDictationTargetGuard.captureStartTarget()
+                                guard self.activeShaarSessionGeneration == sessionGeneration,
+                                    self.recordingState == .recording,
+                                    !self.shouldCancelRecording
+                                else {
+                                    self.logger.notice("toggleRecord: discarding stale Shaar target for ended session")
+                                    return
+                                }
+                                if let capturedShaarStart {
+                                    self.shaarStartTarget = (generation: sessionGeneration, target: capturedShaarStart)
+                                }
 
-                            guard
-                                case .resolved(let powerMode) = await self.dictationSession.resolvePowerMode(
-                                    for: sessionGeneration,
-                                    isLive: { self.recordingState == .recording && !self.shouldCancelRecording },
-                                    using: {
-                                        await ActiveWindowService.shared.resolveConfiguration(
-                                            powerModeId: powerModeId,
-                                            prefetchedShaarTarget: capturedShaarStart
-                                        )
-                                    }
-                                )
-                            else {
-                                self.logger.notice("toggleRecord: recording ended while its Power Mode resolved")
-                                return
+                                guard
+                                    case .resolved(let resolvedPowerMode) = await self.dictationSession.resolvePowerMode(
+                                        for: sessionGeneration,
+                                        isLive: { self.recordingState == .recording && !self.shouldCancelRecording },
+                                        using: {
+                                            await ActiveWindowService.shared.resolveConfiguration(
+                                                powerModeId: powerModeId,
+                                                prefetchedShaarTarget: capturedShaarStart
+                                            )
+                                        }
+                                    )
+                                else {
+                                    self.logger.notice("toggleRecord: recording ended while its Power Mode resolved")
+                                    return
+                                }
+                                powerMode = resolvedPowerMode
                             }
                             PowerModeManager.shared.setActiveConfiguration(powerMode)
                             guard
@@ -834,6 +883,75 @@ class ZermEngine: NSObject, ObservableObject {
         shouldCancelRecording = false
         if pipelineRunToken == runToken, recordingState != .idle {
             setState(.idle)
+        }
+    }
+
+    private func runVoiceCommandPipeline(audioURL: URL) async {
+        defer {
+            try? FileManager.default.removeItem(at: audioURL)
+        }
+
+        guard let dictationSession = self.dictationSession.takeConfiguration(fallback: fallbackDictationSession) else {
+            await cleanupResources()
+            await recorderUIManager?.dismissMiniRecorder()
+            setState(.idle)
+            return
+        }
+
+        let session = currentSession
+        currentSession = nil
+        shaarStartTarget = nil
+        let runToken = pipelineRunToken
+
+        let result = await pipeline.transcribeForVoiceCommand(
+            audioURL: audioURL,
+            dictationSession: dictationSession,
+            transcriptionSession: session,
+            shouldCancel: { [weak self] in
+                guard let self else { return true }
+                return self.shouldCancelRecording || self.pipelineRunToken != runToken
+            },
+            isRunStillValid: { [weak self] in
+                guard let self else { return false }
+                return self.pipelineRunToken == runToken && !self.shouldCancelRecording
+            }
+        )
+
+        await cleanupResources()
+        if pipelineRunToken == runToken {
+            await recorderUIManager?.dismissMiniRecorder()
+        }
+
+        shouldCancelRecording = false
+        if pipelineRunToken == runToken, recordingState != .idle {
+            setState(.idle)
+        }
+
+        switch result {
+        case .success(let transcript):
+            let outcome = await ShaarVoiceCommandExecutor.shared.execute(transcript: transcript)
+            switch outcome {
+            case .executed(let action):
+                NotificationManager.shared.showNotification(
+                    title: action.localizedMessage(),
+                    type: .success,
+                    duration: 2.5
+                )
+            case .failed(let error):
+                NotificationManager.shared.showNotification(
+                    title: error.localizedMessage(),
+                    type: .error,
+                    duration: 4.5
+                )
+            }
+        case .failure(let error):
+            if !(error is CancellationError) {
+                NotificationManager.shared.showNotification(
+                    title: TranscriptionPipeline.describeTranscriptionFailure(error),
+                    type: .error,
+                    duration: 4.5
+                )
+            }
         }
     }
 
