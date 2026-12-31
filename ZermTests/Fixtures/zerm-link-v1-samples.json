@@ -32,14 +32,19 @@
       "response": "{\"version\":1,\"id\":6,\"ok\":true,\"result\":{}}"
     },
     {
-      "name": "dictation_start_unavailable",
+      "name": "dictation_start",
       "request": "{\"version\":1,\"id\":7,\"op\":\"dictation_start\"}",
-      "response": "{\"version\":1,\"id\":7,\"ok\":false,\"error\":{\"code\":\"unavailable\",\"message\":\"Dictation audio ducking is not available in this version of Shaar.\"}}"
+      "response": "{\"version\":1,\"id\":7,\"ok\":true,\"result\":{}}"
     },
     {
-      "name": "dictation_end_unavailable",
+      "name": "dictation_ping",
+      "request": "{\"version\":1,\"id\":18,\"op\":\"dictation_ping\"}",
+      "response": "{\"version\":1,\"id\":18,\"ok\":true,\"result\":{}}"
+    },
+    {
+      "name": "dictation_end",
       "request": "{\"version\":1,\"id\":8,\"op\":\"dictation_end\"}",
-      "response": "{\"version\":1,\"id\":8,\"ok\":false,\"error\":{\"code\":\"unavailable\",\"message\":\"Dictation audio ducking is not available in this version of Shaar.\"}}"
+      "response": "{\"version\":1,\"id\":8,\"ok\":true,\"result\":{}}"
     },
     {
       "name": "error_unsupported_version",

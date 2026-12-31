@@ -15,7 +15,14 @@ import os
 /// exclusively on `ioQueue` once I/O exits, eliminating fd-reuse races.
 ///
 /// Active-tab URLs are never written to logs.
-final class ShaarLinkClient: @unchecked Sendable {
+/// Protocol for dictation audio-ducking RPCs over the verified Shaar local link (#449).
+protocol ShaarDuckingClient: Sendable {
+    func startDictationDucking(timeout: TimeInterval) async -> Bool
+    func pingDictationDucking(timeout: TimeInterval) async -> Bool
+    func endDictationDucking(timeout: TimeInterval) async -> Bool
+}
+
+final class ShaarLinkClient: ShaarDuckingClient, @unchecked Sendable {
     static let shared = ShaarLinkClient()
     static let shaarBundleIdentifier = "com.arcusis.browser"
     static let protocolVersion = 1
@@ -372,6 +379,53 @@ final class ShaarLinkClient: @unchecked Sendable {
                     timeout: timeout
                 )
                 continuation.resume(returning: result?.page)
+            }
+        }
+    }
+
+    /// Notifies Shaar that dictation has started on speakers so Shaar can duck its own tabs.
+    ///
+    /// Returns `true` only if Shaar confirms `ok: true` within `timeout`; otherwise returns
+    /// `false` so Zerm falls back to system mute immediately.
+    func startDictationDucking(timeout: TimeInterval = 0.25) async -> Bool {
+        await sendEmptyOp("dictation_start", timeout: timeout)
+    }
+
+    /// Sends a keepalive ping (every 2s during dictation) to refresh Shaar's 5s failsafe timer.
+    func pingDictationDucking(timeout: TimeInterval = 0.5) async -> Bool {
+        await sendEmptyOp("dictation_ping", timeout: timeout)
+    }
+
+    /// Notifies Shaar that dictation ended so Shaar restores its ducked tabs immediately.
+    func endDictationDucking(timeout: TimeInterval = 0.5) async -> Bool {
+        await sendEmptyOp("dictation_end", timeout: timeout)
+    }
+
+    private func sendEmptyOp(_ op: String, timeout: TimeInterval) async -> Bool {
+        let hasConnection = state.withLock { $0.interruptibleFD >= 0 }
+        guard hasConnection else {
+            triggerBackgroundConnect()
+            return false
+        }
+
+        let requestID = RequestID.string(UUID().uuidString)
+        let envelope = RequestEnvelope<EmptyParams>(id: requestID, op: op)
+        guard let lineData = encodeRequest(envelope) else {
+            return false
+        }
+
+        return await withCheckedContinuation { continuation in
+            ioQueue.async { [weak self] in
+                guard let self else {
+                    continuation.resume(returning: false)
+                    return
+                }
+                let result: EmptyResult? = self.performExchangeOnIOQueue(
+                    requestData: lineData,
+                    expectedID: requestID,
+                    timeout: timeout
+                )
+                continuation.resume(returning: result != nil)
             }
         }
     }

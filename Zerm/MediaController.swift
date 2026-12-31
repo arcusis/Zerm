@@ -5,20 +5,31 @@ import os
 final class MediaController: ObservableObject, @unchecked Sendable {
 
     static let shared = MediaController()
+    static let defaultShaarConfirmTimeout: TimeInterval = 0.25
+    static let defaultDuckKeepaliveInterval: TimeInterval = 2.0
 
-    /// Mute bookkeeping, guarded as one unit.
+    struct SystemMuteAdapter: Sendable {
+        let getDefaultOutputDevice: @Sendable () -> AudioDeviceID?
+        let isSystemAudioMuted: @Sendable (AudioDeviceID) -> Bool
+        let setSystemMuted: @Sendable (Bool, AudioDeviceID) -> Bool
+    }
+
+    /// Mute & Shaar ducking bookkeeping, guarded as one unit.
     ///
     /// `generation` is what makes a late mute safe to ignore: every start/stop bumps
     /// it, so a mute scheduled behind the start sound can tell whether the recording
     /// it belonged to is still the current one before touching system volume.
     private struct MuteState {
         var didMuteAudio = false
+        /// True when Shaar confirmed dictation ducking and system audio was left unmuted (#449).
+        var didDuckShaar = false
         /// The output Zerm muted. Unmuting targets it, not whatever the default output is by then,
         /// so switching outputs mid-recording cannot leave the old one muted.
         var mutedDeviceID: AudioDeviceID?
         var wasAudioMutedBeforeRecording = false
         var unmuteTask: Task<Void, Never>?
         var muteTask: Task<Void, Never>?
+        var duckKeepaliveTask: Task<Void, Never>?
         var generation = 0
 
         /// Invalidates in-flight work and returns the new generation.
@@ -33,32 +44,95 @@ final class MediaController: ObservableObject, @unchecked Sendable {
     // under the Swift 6 language mode) because nothing stops a suspension point
     // from landing between them.
     private let state = OSAllocatedUnfairLock(initialState: MuteState())
+    private let persistDefaults: Bool
+    private let audioProcessInspector: any AudioProcessInspecting
+    private let shaarDuckingClient: any ShaarDuckingClient
+    private let shaarConfirmTimeout: TimeInterval
+    private let duckKeepaliveInterval: TimeInterval
+    private let headphonesCheck: (@Sendable () -> Bool)?
+    private let systemMuteAdapter: SystemMuteAdapter?
 
-    @Published var isSystemMuteEnabled: Bool = UserDefaults.standard.bool(forKey: "isSystemMuteEnabled") {
-        didSet { UserDefaults.standard.set(isSystemMuteEnabled, forKey: "isSystemMuteEnabled") }
-    }
-
-    @Published var audioResumptionDelay: Double = UserDefaults.standard.double(forKey: "audioResumptionDelay") {
-        didSet { UserDefaults.standard.set(audioResumptionDelay, forKey: "audioResumptionDelay") }
-    }
-
-    @Published var skipMuteWithHeadphones: Bool = UserDefaults.standard.bool(forKey: "SkipMuteWithHeadphones") {
-        didSet { UserDefaults.standard.set(skipMuteWithHeadphones, forKey: "SkipMuteWithHeadphones") }
-    }
-
-    private init() {}
-
-    /// Cancels any deferred mute so a quick cancel cannot leave the system muted
-    /// after a late start-sound completion. Call from stop/cancel paths.
-    func cancelPendingMute() {
-        state.withLock { state in
-            state.muteTask?.cancel()
-            state.muteTask = nil
-            _ = state.nextGeneration()
+    @Published var isSystemMuteEnabled: Bool {
+        didSet {
+            if persistDefaults {
+                UserDefaults.standard.set(isSystemMuteEnabled, forKey: "isSystemMuteEnabled")
+            }
         }
     }
 
-    /// Mutes system audio immediately (decoupled from start-sound playback).
+    @Published var audioResumptionDelay: Double {
+        didSet {
+            if persistDefaults {
+                UserDefaults.standard.set(audioResumptionDelay, forKey: "audioResumptionDelay")
+            }
+        }
+    }
+
+    @Published var skipMuteWithHeadphones: Bool {
+        didSet {
+            if persistDefaults {
+                UserDefaults.standard.set(skipMuteWithHeadphones, forKey: "SkipMuteWithHeadphones")
+            }
+        }
+    }
+
+    private init() {
+        self.persistDefaults = true
+        self.audioProcessInspector = CoreAudioProcessInspector()
+        self.shaarDuckingClient = ShaarLinkClient.shared
+        self.shaarConfirmTimeout = Self.defaultShaarConfirmTimeout
+        self.duckKeepaliveInterval = Self.defaultDuckKeepaliveInterval
+        self.headphonesCheck = nil
+        self.systemMuteAdapter = nil
+        self.isSystemMuteEnabled = UserDefaults.standard.bool(forKey: "isSystemMuteEnabled")
+        self.audioResumptionDelay = UserDefaults.standard.double(forKey: "audioResumptionDelay")
+        self.skipMuteWithHeadphones = UserDefaults.standard.bool(forKey: "SkipMuteWithHeadphones")
+    }
+
+    /// Testable initializer with injectable CoreAudio inspector, Shaar link client, and mute adapter.
+    init(
+        isSystemMuteEnabled: Bool = true,
+        audioResumptionDelay: Double = 0.0,
+        skipMuteWithHeadphones: Bool = false,
+        audioProcessInspector: any AudioProcessInspecting = CoreAudioProcessInspector(),
+        shaarDuckingClient: any ShaarDuckingClient = ShaarLinkClient.shared,
+        shaarConfirmTimeout: TimeInterval = MediaController.defaultShaarConfirmTimeout,
+        duckKeepaliveInterval: TimeInterval = MediaController.defaultDuckKeepaliveInterval,
+        headphonesCheck: (@Sendable () -> Bool)? = nil,
+        systemMuteAdapter: SystemMuteAdapter? = nil
+    ) {
+        self.persistDefaults = false
+        self.audioProcessInspector = audioProcessInspector
+        self.shaarDuckingClient = shaarDuckingClient
+        self.shaarConfirmTimeout = shaarConfirmTimeout
+        self.duckKeepaliveInterval = duckKeepaliveInterval
+        self.headphonesCheck = headphonesCheck
+        self.systemMuteAdapter = systemMuteAdapter
+        self.isSystemMuteEnabled = isSystemMuteEnabled
+        self.audioResumptionDelay = audioResumptionDelay
+        self.skipMuteWithHeadphones = skipMuteWithHeadphones
+    }
+
+    /// Cancels any deferred mute or active Shaar ducking so a quick cancel cannot leave the
+    /// system muted or Shaar ducked after a late start-sound completion. Call from stop/cancel paths.
+    func cancelPendingMute() {
+        let shouldEndDucking = state.withLock { state -> Bool in
+            state.muteTask?.cancel()
+            state.muteTask = nil
+            state.duckKeepaliveTask?.cancel()
+            state.duckKeepaliveTask = nil
+            let wasDucked = state.didDuckShaar
+            state.didDuckShaar = false
+            _ = state.nextGeneration()
+            return wasDucked
+        }
+        if shouldEndDucking {
+            let client = shaarDuckingClient
+            Task { _ = await client.endDictationDucking(timeout: 0.5) }
+        }
+    }
+
+    /// Mutes system audio (or asks Shaar to duck its own tabs if only Shaar is playing).
     func muteSystemAudio() async -> Bool {
         guard isSystemMuteEnabled else { return false }
 
@@ -67,6 +141,8 @@ final class MediaController: ObservableObject, @unchecked Sendable {
             state.unmuteTask = nil
             state.muteTask?.cancel()
             state.muteTask = nil
+            state.duckKeepaliveTask?.cancel()
+            state.duckKeepaliveTask = nil
             return state.nextGeneration()
         }
 
@@ -81,6 +157,8 @@ final class MediaController: ObservableObject, @unchecked Sendable {
             state.unmuteTask?.cancel()
             state.unmuteTask = nil
             state.muteTask?.cancel()
+            state.duckKeepaliveTask?.cancel()
+            state.duckKeepaliveTask = nil
             return state.nextGeneration()
         }
 
@@ -104,9 +182,39 @@ final class MediaController: ObservableObject, @unchecked Sendable {
         if skipMuteWithHeadphones, isOutputOnHeadphones() {
             state.withLock { state in
                 state.didMuteAudio = false
+                state.didDuckShaar = false
                 state.wasAudioMutedBeforeRecording = false
             }
             return false
+        }
+
+        // #449: When only Shaar is playing audio on speakers, ask Shaar to duck its own tabs
+        // over the local link and leave the system volume alone. If Shaar does not confirm
+        // quickly, fall through and mute system audio as today.
+        if audioProcessInspector.classifyActiveOutput() == .shaarOnly {
+            let confirmed = await shaarDuckingClient.startDictationDucking(
+                timeout: shaarConfirmTimeout
+            )
+            if confirmed {
+                let claimed = state.withLock { state -> Bool in
+                    guard state.generation == generation else { return false }
+                    state.didDuckShaar = true
+                    state.didMuteAudio = false
+                    state.mutedDeviceID = nil
+                    state.wasAudioMutedBeforeRecording = false
+                    return true
+                }
+                if claimed {
+                    startDuckKeepalive(generation: generation)
+                    return true
+                } else {
+                    // Recording was cancelled while awaiting Shaar confirmation — restore immediately.
+                    _ = await shaarDuckingClient.endDictationDucking(timeout: 0.5)
+                    return false
+                }
+            }
+            // Re-check generation after awaiting before falling back to system mute.
+            guard state.withLock({ $0.generation == generation }) else { return false }
         }
 
         guard let deviceID = getDefaultOutputDevice() else { return false }
@@ -119,6 +227,7 @@ final class MediaController: ObservableObject, @unchecked Sendable {
                 if !state.didMuteAudio {
                     state.didMuteAudio = false
                 }
+                state.didDuckShaar = false
             }
             return true
         }
@@ -130,6 +239,7 @@ final class MediaController: ObservableObject, @unchecked Sendable {
             // Only claim mute ownership while this generation is still current.
             guard state.generation == generation else { return success }
             state.didMuteAudio = success
+            state.didDuckShaar = false
             state.mutedDeviceID = success ? deviceID : nil
             return false
         }
@@ -140,15 +250,47 @@ final class MediaController: ObservableObject, @unchecked Sendable {
         return success
     }
 
+    private func startDuckKeepalive(generation: Int) {
+        let intervalNs = UInt64(max(0.05, duckKeepaliveInterval) * 1_000_000_000)
+        let client = shaarDuckingClient
+        let keepalive = Task { [weak self] in
+            while !Task.isCancelled {
+                do {
+                    try await Task.sleep(nanoseconds: intervalNs)
+                } catch {
+                    return
+                }
+                guard let self, !Task.isCancelled else { return }
+                let stillActive = self.state.withLock {
+                    $0.generation == generation && $0.didDuckShaar
+                }
+                guard stillActive else { return }
+                _ = await client.pingDictationDucking(timeout: 0.5)
+            }
+        }
+        state.withLock { state in
+            guard state.generation == generation, state.didDuckShaar else {
+                keepalive.cancel()
+                return
+            }
+            state.duckKeepaliveTask?.cancel()
+            state.duckKeepaliveTask = keepalive
+        }
+    }
+
     func unmuteSystemAudio() async {
         guard isSystemMuteEnabled else { return }
 
         let delay = audioResumptionDelay
-        let (mutedDeviceID, myGeneration) = state.withLock { state -> (AudioDeviceID?, Int) in
+        let (mutedDeviceID, shouldEndDucking, myGeneration) = state.withLock {
+            state -> (AudioDeviceID?, Bool, Int) in
             state.muteTask?.cancel()
             state.muteTask = nil
+            state.duckKeepaliveTask?.cancel()
+            state.duckKeepaliveTask = nil
             let shouldUnmute = state.didMuteAudio && !state.wasAudioMutedBeforeRecording
-            return (shouldUnmute ? state.mutedDeviceID : nil, state.nextGeneration())
+            let shouldEndDuck = state.didDuckShaar
+            return (shouldUnmute ? state.mutedDeviceID : nil, shouldEndDuck, state.nextGeneration())
         }
 
         let task = Task { [weak self] in
@@ -159,11 +301,15 @@ final class MediaController: ObservableObject, @unchecked Sendable {
             guard let self, !Task.isCancelled else { return }
             guard self.state.withLock({ $0.generation == myGeneration }) else { return }
 
+            if shouldEndDucking {
+                _ = await self.shaarDuckingClient.endDictationDucking(timeout: 0.5)
+            }
             if let mutedDeviceID {
                 _ = self.setSystemMuted(false, on: mutedDeviceID)
             }
             self.state.withLock { state in
                 state.didMuteAudio = false
+                state.didDuckShaar = false
                 state.mutedDeviceID = nil
             }
         }
@@ -176,12 +322,18 @@ final class MediaController: ObservableObject, @unchecked Sendable {
     /// USB device that also exposes an input stream (a headset). Anything else — internal or
     /// external speakers, output-only USB DACs, HDMI, AirPlay — is assumed to play into the room.
     func isOutputOnHeadphones() -> Bool {
+        if let headphonesCheck {
+            return headphonesCheck()
+        }
         guard let deviceID = getDefaultOutputDevice() else { return false }
         return AudioOutputRoute.currentConsideringUserConfirmation(for: deviceID) == .headphones
     }
 
     private func getDefaultOutputDevice() -> AudioDeviceID? {
-        AudioObjectProperty.uint32(
+        if let systemMuteAdapter {
+            return systemMuteAdapter.getDefaultOutputDevice()
+        }
+        return AudioObjectProperty.uint32(
             AudioObjectID(kAudioObjectSystemObject),
             selector: kAudioHardwarePropertyDefaultOutputDevice
         )
@@ -206,6 +358,9 @@ final class MediaController: ObservableObject, @unchecked Sendable {
     }
 
     private func isSystemAudioMuted(_ deviceID: AudioDeviceID) -> Bool {
+        if let systemMuteAdapter {
+            return systemMuteAdapter.isSystemAudioMuted(deviceID)
+        }
         // Check any mutable element — if the master element is muted, or every
         // channel is muted, consider the device muted.
         return muteableElements(for: deviceID).contains { element in
@@ -219,6 +374,9 @@ final class MediaController: ObservableObject, @unchecked Sendable {
     }
 
     private func setSystemMuted(_ muted: Bool, on deviceID: AudioDeviceID) -> Bool {
+        if let systemMuteAdapter {
+            return systemMuteAdapter.setSystemMuted(muted, deviceID)
+        }
         let elements = muteableElements(for: deviceID)
         guard !elements.isEmpty else { return false }
 
