@@ -201,6 +201,28 @@ struct SettingsView: View {
                     }
                     shortcutConflict(for: .retryLastTranscription)
 
+                    if ShaarInstallation.shouldShowVoiceCommandShortcut() {
+                        LabeledContent {
+                            KeyboardShortcuts.Recorder(for: .shaarVoiceCommand) { _ in
+                                shortcutRefresh += 1
+                            }
+                            .controlSize(.small)
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text("Shaar Voice Commands")
+                                InfoTip(
+                                    String(
+                                        localized:
+                                            "Starts a voice command for Shaar (switch Space, open website, or open a new tab). Normal dictation is never treated as a command."
+                                    ),
+                                    doc: .shortcuts
+                                )
+                            }
+                        }
+                        .accessibilityIdentifier("settings-shortcut-shaar-voice-command")
+                        shortcutConflict(for: .shaarVoiceCommand)
+                    }
+
                     // Custom Cancel - hierarchical
                     ExpandableSettingsRow(
                         isExpanded: $isCustomCancelExpanded,
@@ -673,6 +695,7 @@ struct SettingsView: View {
             .cancelRecorder,
             .toggleEnhancement,
             .readSelectedTextAloud,
+            .shaarVoiceCommand,
         ]
 
         return otherNames.contains { otherName in
@@ -695,6 +718,7 @@ struct SettingsView: View {
             .cancelRecorder,
         ]
         for name in names { KeyboardShortcuts.setShortcut(nil, for: name) }
+        KeyboardShortcuts.reset(.shaarVoiceCommand)
 
         isCustomCancelEnabled = false
         shortcutRefresh += 1

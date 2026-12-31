@@ -92,6 +92,7 @@ struct EnhancementShortcutsView: View {
             .retryLastTranscription,
             .cancelRecorder,
             .readSelectedTextAloud,
+            .shaarVoiceCommand,
         ].contains { KeyboardShortcuts.getShortcut(for: $0) == shortcut }
     }
 }

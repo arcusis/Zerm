@@ -22,7 +22,17 @@ protocol ShaarDuckingClient: Sendable {
     func endDictationDucking(timeout: TimeInterval) async -> Bool
 }
 
-final class ShaarLinkClient: ShaarDuckingClient, @unchecked Sendable {
+/// Command transport abstraction over `ShaarLinkClient` so voice command execution can be unit-tested
+/// without sockets or launching Shaar.
+protocol ShaarLinkCommandTransport: Sendable {
+    func ensureConnected() async -> Bool
+    func listSpaces(timeout: TimeInterval) async -> [ShaarLinkClient.SpaceInfo]?
+    func switchSpace(id: String, timeout: TimeInterval) async -> Bool
+    func openURL(_ url: String, timeout: TimeInterval) async -> Bool
+    func newTab(timeout: TimeInterval) async -> Bool
+}
+
+final class ShaarLinkClient: ShaarDuckingClient, ShaarLinkCommandTransport, @unchecked Sendable {
     static let shared = ShaarLinkClient()
     static let shaarBundleIdentifier = "com.arcusis.browser"
     static let protocolVersion = 1
@@ -355,6 +365,64 @@ final class ShaarLinkClient: ShaarDuckingClient, @unchecked Sendable {
     /// Never blocks to establish a new connection on the dictation hot path: if no verified
     /// connection is ready yet, kicks off a background connect and returns `nil` immediately.
     func currentPage(timeout: TimeInterval) async -> PageContext? {
+        let result: CurrentPageResult? = await performRequest(
+            op: "current_page",
+            params: Optional<EmptyParams>.none,
+            timeout: timeout
+        )
+        return result?.page
+    }
+
+    /// Establishes and peer-verifies a connection to Shaar if not already connected.
+    func ensureConnected() async -> Bool {
+        await connectAndVerifyIfNeeded()
+    }
+
+    /// Lists all Spaces in Shaar over the verified persistent connection.
+    func listSpaces(timeout: TimeInterval = 2.0) async -> [SpaceInfo]? {
+        let result: ListSpacesResult? = await performRequest(
+            op: "list_spaces",
+            params: Optional<EmptyParams>.none,
+            timeout: timeout
+        )
+        return result?.spaces
+    }
+
+    /// Switches Shaar to the Space identified by `id`.
+    func switchSpace(id: String, timeout: TimeInterval = 2.0) async -> Bool {
+        let result: SwitchSpaceResult? = await performRequest(
+            op: "switch_space",
+            params: SwitchSpaceParams(spaceID: id),
+            timeout: timeout
+        )
+        return result?.spaceID == id
+    }
+
+    /// Opens an `http` or `https` URL in Shaar.
+    func openURL(_ url: String, timeout: TimeInterval = 2.0) async -> Bool {
+        let result: OpenURLResult? = await performRequest(
+            op: "open_url",
+            params: OpenURLParams(url: url),
+            timeout: timeout
+        )
+        return result != nil
+    }
+
+    /// Opens a new tab in Shaar.
+    func newTab(timeout: TimeInterval = 2.0) async -> Bool {
+        let result: EmptyResult? = await performRequest(
+            op: "new_tab",
+            params: Optional<EmptyParams>.none,
+            timeout: timeout
+        )
+        return result != nil
+    }
+
+    private func performRequest<Params: Encodable, ResultPayload: Decodable>(
+        op: String,
+        params: Params?,
+        timeout: TimeInterval
+    ) async -> ResultPayload? {
         let hasConnection = state.withLock { $0.interruptibleFD >= 0 }
         guard hasConnection else {
             triggerBackgroundConnect()
@@ -362,7 +430,7 @@ final class ShaarLinkClient: ShaarDuckingClient, @unchecked Sendable {
         }
 
         let requestID = RequestID.string(UUID().uuidString)
-        let envelope = RequestEnvelope<EmptyParams>(id: requestID, op: "current_page")
+        let envelope = RequestEnvelope<Params>(id: requestID, op: op, params: params)
         guard let lineData = encodeRequest(envelope) else {
             return nil
         }
@@ -373,12 +441,12 @@ final class ShaarLinkClient: ShaarDuckingClient, @unchecked Sendable {
                     continuation.resume(returning: nil)
                     return
                 }
-                let result: CurrentPageResult? = self.performExchangeOnIOQueue(
+                let result: ResultPayload? = self.performExchangeOnIOQueue(
                     requestData: lineData,
                     expectedID: requestID,
                     timeout: timeout
                 )
-                continuation.resume(returning: result?.page)
+                continuation.resume(returning: result)
             }
         }
     }
