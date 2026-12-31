@@ -68,6 +68,31 @@ final class TTSController: ObservableObject {
         await synthesizeAndPlay(text, mode: .exact, generation: generation)
     }
 
+    /// macOS Services ("Read Aloud with Zerm") entry point. Respects the user's configured
+    /// reading mode, language routing, and mutual exclusion with active dictation.
+    /// Returns `nil` when playback started, or a clear user-facing error message when refused.
+    @discardableResult
+    func speakFromService(_ text: String) -> String? {
+        guard TTSSettings.isEnabled else {
+            return String(localized: "Read Aloud is turned off in Zerm.")
+        }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            return String(localized: "No text selected")
+        }
+        if let rm = recorderUIManager, !rm.canStartSpeaking {
+            return String(localized: "Finish or cancel dictation before using Read Aloud")
+        }
+        if isSpeaking {
+            stop()
+        }
+        guard let generation = startSession() else {
+            return String(localized: "Finish or cancel dictation before using Read Aloud")
+        }
+        task = Task { await self.synthesizeAndPlay(trimmed, mode: TTSSettings.readingMode, generation: generation) }
+        return nil
+    }
+
     /// Reserves the recorder widget and shows the "Preparing…" state immediately.
     private func startSession() -> Int? {
         if let rm = recorderUIManager, !rm.canStartSpeaking {

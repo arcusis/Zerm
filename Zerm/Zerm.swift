@@ -229,6 +229,7 @@ struct ZermApp: App {
 
         appDelegate.menuBarManager = menuBarManager
         appDelegate.fileTranscriptionQueue = fileTranscriptionQueue
+        appDelegate.ttsController = ttsController
 
         // Ensure no lingering recording state from previous runs
         if !uiTestConfiguration.isEnabled {
