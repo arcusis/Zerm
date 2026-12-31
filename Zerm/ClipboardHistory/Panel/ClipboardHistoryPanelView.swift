@@ -39,6 +39,9 @@ struct ClipboardHistoryPanelView: View {
                     - (model.isSidebarCollapsed ? 0 : 1))
             VStack(spacing: 0) {
                 listToolbar(availableWidth: width)
+                if let errorMessage = model.errorMessage {
+                    errorBanner(errorMessage)
+                }
                 HStack(spacing: 0) {
                     if !model.isSidebarCollapsed {
                         sidebar.frame(width: sidebarWidth)
@@ -114,13 +117,11 @@ struct ClipboardHistoryPanelView: View {
             if tracksSystemClipboard { currentClipboardHash = currentPasteboardHash() }
         }
         .sheet(isPresented: $model.isTextEditorVisible) { textEditor }
-        .alert(
-            "Clipboard History Error",
-            isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })
-        ) {
-            Button("OK") { model.errorMessage = nil }
-        } message: {
-            Text(verbatim: model.errorMessage ?? "")
+        .task(id: model.errorMessage) {
+            guard let message = model.errorMessage else { return }
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled, model.errorMessage == message else { return }
+            model.errorMessage = nil
         }
         .confirmationDialog(
             "Clear Clipboard History?", isPresented: $model.isClearConfirmationVisible, titleVisibility: .visible
@@ -134,6 +135,34 @@ struct ClipboardHistoryPanelView: View {
             ClipboardPanelKeyFocusObserver {
                 if !model.isCommandPaletteVisible { searchFocused = true }
             }.frame(width: 0, height: 0))
+    }
+
+    private func errorBanner(_ message: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.caption)
+                .foregroundStyle(.red)
+                .accessibilityHidden(true)
+            Text(verbatim: message)
+                .font(.caption)
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button {
+                model.errorMessage = nil
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Dismiss Error"))
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 28)
+        .background(Color.red.opacity(0.1))
+        .overlay(alignment: .bottom) { Divider() }
     }
 
     private var sidebar: some View {

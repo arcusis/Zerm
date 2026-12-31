@@ -169,4 +169,217 @@ final class ClipboardPanelWindowRegressionTests: XCTestCase {
         XCTAssertFalse(controller.model === model)
         controller.close()
     }
+
+    private func makeTestStore() throws -> (UserDefaults, String, URL, ClipboardHistoryStore) {
+        let suiteName = "ClipboardPanelWindowRegressionTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+            UUID().uuidString, isDirectory: true)
+        let store = try ClipboardHistoryStore(
+            directoryURL: directory, keyData: Data(repeating: 7, count: 32), defaults: defaults)
+        return (defaults, suiteName, directory, store)
+    }
+
+    func testErrorAndAttachedSheetSurviveResignKeyAndCleanUpOnReopen() async throws {
+        let (defaults, suiteName, directory, store) = try makeTestStore()
+        defer {
+            defaults.removePersistentDomain(forName: suiteName)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let controller = ClipboardHistoryPanelController(defaults: defaults)
+        controller.show(store: store, frontmostApplication: nil, present: false)
+        let panel = try XCTUnwrap(controller.panel)
+        let model = try XCTUnwrap(controller.model)
+
+        let sheet = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 200, height: 100),
+            styleMask: [.titled],
+            backing: .buffered,
+            defer: true
+        )
+        model.errorMessage = "Could not paste into target app"
+        panel.testAttachedSheet = sheet
+
+        controller.windowDidResignKey(Notification(name: NSWindow.didResignKeyNotification, object: panel))
+        XCTAssertEqual(panel.orderOutCount, 0, "Resigning key while a sheet is attached must not close the panel")
+
+        controller.close()
+        XCTAssertNil(panel.attachedSheet)
+        XCTAssertNil(model.errorMessage)
+        XCTAssertEqual(panel.endedSheets.count, 1)
+
+        // Even if stale sheet/error state somehow existed before show(), show() clears it.
+        panel.testAttachedSheet = sheet
+        model.errorMessage = "Stale error"
+        controller.show(store: store, frontmostApplication: nil, present: false)
+        XCTAssertNil(panel.attachedSheet)
+        XCTAssertNil(model.errorMessage)
+        XCTAssertFalse(model.isClearConfirmationVisible)
+        XCTAssertFalse(model.isTextEditorVisible)
+        controller.close()
+    }
+
+    func testClearConfirmationSurvivesResignKeyAndCleansUpOnCloseAndReopen() async throws {
+        let (defaults, suiteName, directory, store) = try makeTestStore()
+        defer {
+            defaults.removePersistentDomain(forName: suiteName)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let controller = ClipboardHistoryPanelController(defaults: defaults)
+        controller.show(store: store, frontmostApplication: nil, present: false)
+        let panel = try XCTUnwrap(controller.panel)
+        let model = try XCTUnwrap(controller.model)
+
+        model.isClearConfirmationVisible = true
+        controller.windowDidResignKey(Notification(name: NSWindow.didResignKeyNotification, object: panel))
+        XCTAssertEqual(panel.orderOutCount, 0, "Resigning key while Clear confirmation is visible must not close panel")
+
+        let sheet = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 200, height: 100),
+            styleMask: [.titled],
+            backing: .buffered,
+            defer: true
+        )
+        panel.testAttachedSheet = sheet
+        controller.windowDidResignKey(Notification(name: NSWindow.didResignKeyNotification, object: panel))
+        XCTAssertEqual(panel.orderOutCount, 0)
+
+        controller.close()
+        XCTAssertNil(panel.attachedSheet)
+        XCTAssertFalse(model.isClearConfirmationVisible)
+
+        model.isClearConfirmationVisible = true
+        model.isTextEditorVisible = true
+        controller.show(store: store, frontmostApplication: nil, present: false)
+        XCTAssertNil(panel.attachedSheet)
+        XCTAssertFalse(model.isClearConfirmationVisible)
+        XCTAssertFalse(model.isTextEditorVisible)
+        controller.close()
+    }
+
+    func testRapidShortcutTogglesTwentyTimesStayCleanAndUsable() async throws {
+        let (defaults, suiteName, directory, store) = try makeTestStore()
+        defer {
+            defaults.removePersistentDomain(forName: suiteName)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let item = try XCTUnwrap(
+            ClipboardItem.capture(
+                representations: [
+                    ClipboardRepresentation(type: "public.utf8-plain-text", data: Data("Reusable item".utf8))
+                ],
+                sourceApp: ClipboardSourceApp(bundleIdentifier: "test.panel", name: "Panel Test")
+            ))
+        _ = try await store.captureBatch([item])
+
+        let controller = ClipboardHistoryPanelController(defaults: defaults)
+        for index in 0..<20 {
+            controller.show(store: store, frontmostApplication: NSRunningApplication.current, present: false)
+            let panel = try XCTUnwrap(controller.panel)
+            let model = try XCTUnwrap(controller.model)
+            if index.isMultiple(of: 3) {
+                model.errorMessage = "Transient error \(index)"
+                panel.testAttachedSheet = NSWindow(
+                    contentRect: NSRect(x: 0, y: 0, width: 160, height: 80),
+                    styleMask: [.titled],
+                    backing: .buffered,
+                    defer: true
+                )
+            } else if index.isMultiple(of: 5) {
+                model.isClearConfirmationVisible = true
+            }
+            controller.close()
+            XCTAssertNil(panel.attachedSheet)
+            XCTAssertNil(model.errorMessage)
+            XCTAssertFalse(model.isClearConfirmationVisible)
+            XCTAssertFalse(model.isTextEditorVisible)
+        }
+
+        controller.show(store: store, frontmostApplication: NSRunningApplication.current, present: false)
+        let panel = try XCTUnwrap(controller.panel)
+        let model = try XCTUnwrap(controller.model)
+        await model.loadItems()
+        XCTAssertNil(panel.attachedSheet)
+        XCTAssertNil(model.errorMessage)
+        XCTAssertFalse(model.isClearConfirmationVisible)
+        XCTAssertEqual(model.items.count, 1)
+        controller.close()
+    }
+
+    func testEscapeDismissesConfirmationAndErrorBeforeClosingPanel() async throws {
+        let (defaults, suiteName, directory, store) = try makeTestStore()
+        defer {
+            defaults.removePersistentDomain(forName: suiteName)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let controller = ClipboardHistoryPanelController(defaults: defaults)
+        controller.show(store: store, frontmostApplication: nil, present: false)
+        let panel = try XCTUnwrap(controller.panel)
+        let model = try XCTUnwrap(controller.model)
+
+        let sheet = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 200, height: 100),
+            styleMask: [.titled],
+            backing: .buffered,
+            defer: true
+        )
+        model.isClearConfirmationVisible = true
+        panel.testAttachedSheet = sheet
+        model.errorMessage = "Paste target unavailable"
+
+        XCTAssertTrue(controller.handleEscape())
+        XCTAssertFalse(model.isClearConfirmationVisible)
+        XCTAssertNil(panel.attachedSheet)
+        XCTAssertEqual(panel.orderOutCount, 0, "First Escape should dismiss confirmation, not close panel")
+
+        XCTAssertTrue(controller.handleEscape())
+        XCTAssertNil(model.errorMessage)
+        XCTAssertEqual(panel.orderOutCount, 0, "Second Escape should dismiss error banner, not close panel")
+
+        XCTAssertTrue(controller.handleEscape())
+        XCTAssertEqual(panel.orderOutCount, 1, "Third Escape should close the panel")
+    }
+
+    func testWaitForTargetActivationPollsUntilTargetBecomesFrontmost() async throws {
+        var polls = 0
+        let activated = try await ClipboardHistoryPanelController.waitForTargetActivation(
+            targetProcessIdentifier: 4242,
+            timeoutNanoseconds: 200_000_000,
+            pollIntervalNanoseconds: 5_000_000,
+            isTargetTerminated: { false },
+            frontmostProcessIdentifier: {
+                polls += 1
+                return polls >= 4 ? 4242 : 1111
+            }
+        )
+        XCTAssertTrue(activated)
+        XCTAssertEqual(polls, 4)
+    }
+
+    func testWaitForTargetActivationAbortsWhenAnotherAppStaysFrontmost() async throws {
+        let activated = try await ClipboardHistoryPanelController.waitForTargetActivation(
+            targetProcessIdentifier: 4242,
+            timeoutNanoseconds: 40_000_000,
+            pollIntervalNanoseconds: 10_000_000,
+            isTargetTerminated: { false },
+            frontmostProcessIdentifier: { 9999 }
+        )
+        XCTAssertFalse(activated)
+    }
+
+    func testWaitForTargetActivationAbortsImmediatelyIfTargetTerminates() async throws {
+        var polls = 0
+        let activated = try await ClipboardHistoryPanelController.waitForTargetActivation(
+            targetProcessIdentifier: 4242,
+            timeoutNanoseconds: 200_000_000,
+            pollIntervalNanoseconds: 10_000_000,
+            isTargetTerminated: { polls >= 1 },
+            frontmostProcessIdentifier: {
+                polls += 1
+                return 1111
+            }
+        )
+        XCTAssertFalse(activated)
+        XCTAssertEqual(polls, 1)
+    }
 }

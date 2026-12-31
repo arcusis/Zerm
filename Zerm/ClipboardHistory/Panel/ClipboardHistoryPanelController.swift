@@ -43,6 +43,7 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
             self.storeFeedStoreID = nil
         }
         if let panel, panel.isVisible {
+            dismissTransientPresentations(in: panel)
             panel.makeKeyAndOrderFront(nil)
             return
         }
@@ -56,6 +57,7 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
             storeFeedStoreID = store.feedStoreID
         }
         if panel?.isVisible == true {
+            dismissTransientPresentations(in: panel)
             if present { panel?.makeKeyAndOrderFront(nil) }
             return
         }
@@ -74,9 +76,7 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
             panel = newPanel
         }
         guard let panel, let model else { return }
-        model.isCommandPaletteVisible = false
-        model.commandQuery = ""
-        model.commandSelectionID = nil
+        dismissTransientPresentations(in: panel)
         model.presentationID += 1
         if present {
             position(panel)
@@ -89,19 +89,51 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
     func close() {
         removeKeyMonitor()
         closeQuickLookIfNeeded()
-        model?.isCommandPaletteVisible = false
-        model?.commandQuery = ""
-        model?.commandSelectionID = nil
+        dismissTransientPresentations()
         panel?.orderOut(nil)
     }
 
     private func discardPresentation() {
         removeKeyMonitor()
         closeQuickLookIfNeeded()
+        dismissTransientPresentations()
         panel?.delegate = nil
         panel?.orderOut(nil)
         panel = nil
         model = nil
+    }
+
+    private var hasAttachedSheet: Bool {
+        panel?.attachedSheet != nil || !(panel?.sheets.isEmpty ?? true)
+    }
+
+    private var shouldKeepOpenOnResignKey: Bool {
+        isShowingQuickLook
+            || isPasting
+            || hasAttachedSheet
+            || model?.isTextEditorVisible == true
+            || model?.isClearConfirmationVisible == true
+    }
+
+    private func dismissAttachedSheets(in targetPanel: NSPanel?) {
+        guard let targetPanel else { return }
+        while let sheet = targetPanel.attachedSheet {
+            targetPanel.endSheet(sheet, returnCode: .cancel)
+            if targetPanel.attachedSheet === sheet { break }
+        }
+        for sheet in targetPanel.sheets {
+            targetPanel.endSheet(sheet, returnCode: .cancel)
+        }
+    }
+
+    private func dismissTransientPresentations(in targetPanel: NSPanel? = nil) {
+        dismissAttachedSheets(in: targetPanel ?? panel)
+        model?.errorMessage = nil
+        model?.isClearConfirmationVisible = false
+        model?.isTextEditorVisible = false
+        model?.isCommandPaletteVisible = false
+        model?.commandQuery = ""
+        model?.commandSelectionID = nil
     }
 
     private func disposePanel() {
@@ -132,6 +164,7 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
             close()
             return
         }
+        model.errorMessage = nil
         isPasting = true
         Task { @MainActor in
             defer { isPasting = false }
@@ -140,8 +173,12 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
                 guard let target, !target.isTerminated else { throw ClipboardHistoryError.targetUnavailable }
                 if !model.isPinned { panel?.orderOut(nil) }
                 target.activate(options: [])
-                try await Task.sleep(nanoseconds: 120_000_000)
-                guard NSWorkspace.shared.frontmostApplication?.processIdentifier == target.processIdentifier else {
+                let targetActivated = try await Self.waitForTargetActivation(
+                    targetProcessIdentifier: target.processIdentifier,
+                    isTargetTerminated: { target.isTerminated },
+                    frontmostProcessIdentifier: { NSWorkspace.shared.frontmostApplication?.processIdentifier }
+                )
+                guard targetActivated else {
                     throw ClipboardHistoryError.targetUnavailable
                 }
                 if joinedSelection {
@@ -221,6 +258,50 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
 
     func closeIfUnpinned() {
         if model?.isPinned != true { close() }
+    }
+
+    @discardableResult
+    func handleEscape() -> Bool {
+        guard let model else { return false }
+        if hasAttachedSheet || model.isClearConfirmationVisible {
+            dismissAttachedSheets(in: panel)
+            model.isClearConfirmationVisible = false
+            return true
+        }
+        if model.errorMessage != nil {
+            model.errorMessage = nil
+            return true
+        }
+        if model.isCommandPaletteVisible {
+            model.isCommandPaletteVisible = false
+            return true
+        }
+        if !model.query.isEmpty {
+            model.query = ""
+            return true
+        }
+        close()
+        return true
+    }
+
+    static func waitForTargetActivation(
+        targetProcessIdentifier: pid_t,
+        timeoutNanoseconds: UInt64 = 1_000_000_000,
+        pollIntervalNanoseconds: UInt64 = 25_000_000,
+        isTargetTerminated: @MainActor () -> Bool,
+        frontmostProcessIdentifier: @MainActor () -> pid_t?
+    ) async throws -> Bool {
+        if isTargetTerminated() { return false }
+        if frontmostProcessIdentifier() == targetProcessIdentifier { return true }
+        var elapsed: UInt64 = 0
+        while elapsed < timeoutNanoseconds {
+            let step = min(pollIntervalNanoseconds, timeoutNanoseconds - elapsed)
+            try await Task.sleep(nanoseconds: step)
+            elapsed += step
+            if isTargetTerminated() { return false }
+            if frontmostProcessIdentifier() == targetProcessIdentifier { return true }
+        }
+        return false
     }
 
     private func position(_ panel: ClipboardHistoryPanel) {
@@ -405,17 +486,9 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
             }
 
             if event.keyCode == 53 {
-                if model.isCommandPaletteVisible {
-                    model.isCommandPaletteVisible = false
-                    return nil
-                }
-                if !model.query.isEmpty {
-                    model.query = ""
-                    return nil
-                }
-                self.close()
-                return nil
+                if self.handleEscape() { return nil }
             }
+            if model.errorMessage != nil { model.errorMessage = nil }
             if command, event.charactersIgnoringModifiers?.lowercased() == "w" {
                 self.close()
                 return nil
@@ -532,7 +605,7 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
 
     func windowDidResignKey(_ notification: Notification) {
         panel?.level = .floating
-        if !isShowingQuickLook && !isPasting && model?.isTextEditorVisible != true { closeIfUnpinned() }
+        if !shouldKeepOpenOnResignKey { closeIfUnpinned() }
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -561,7 +634,7 @@ extension ClipboardHistoryPanelController: @preconcurrency QLPreviewPanelDataSou
         isShowingQuickLook = false
         if let quickLookTemporaryURL { try? FileManager.default.removeItem(at: quickLookTemporaryURL) }
         quickLookTemporaryURL = nil
-        if self.panel?.isKeyWindow != true, !isPasting, model?.isTextEditorVisible != true { closeIfUnpinned() }
+        if self.panel?.isKeyWindow != true, !shouldKeepOpenOnResignKey { closeIfUnpinned() }
     }
 }
 
@@ -592,4 +665,28 @@ final class ClipboardHistoryPanel: NSPanel {
         isMovableByWindowBackground = false
         minSize = Self.minimumContentSize
     }
+
+    #if DEBUG
+        var testAttachedSheet: NSWindow?
+        private(set) var endedSheets: [NSWindow] = []
+        private(set) var orderOutCount = 0
+
+        override var attachedSheet: NSWindow? {
+            testAttachedSheet ?? super.attachedSheet
+        }
+
+        override func endSheet(_ sheetWindow: NSWindow, returnCode: NSApplication.ModalResponse) {
+            endedSheets.append(sheetWindow)
+            if testAttachedSheet === sheetWindow {
+                testAttachedSheet = nil
+                return
+            }
+            super.endSheet(sheetWindow, returnCode: returnCode)
+        }
+
+        override func orderOut(_ sender: Any?) {
+            orderOutCount += 1
+            super.orderOut(sender)
+        }
+    #endif
 }
