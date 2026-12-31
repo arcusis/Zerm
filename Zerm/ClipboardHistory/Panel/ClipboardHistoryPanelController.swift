@@ -30,6 +30,10 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
     }
 
     func toggle() {
+        if model?.isTextEditorVisible == true, let panel {
+            panel.makeKeyAndOrderFront(nil)
+            return
+        }
         if panel?.isVisible == true { close() } else { show() }
     }
 
@@ -43,7 +47,9 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
             self.storeFeedStoreID = nil
         }
         if let panel, panel.isVisible {
-            dismissTransientPresentations(in: panel)
+            if model?.isTextEditorVisible != true {
+                dismissTransientPresentations(in: panel)
+            }
             panel.makeKeyAndOrderFront(nil)
             return
         }
@@ -57,7 +63,9 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
             storeFeedStoreID = store.feedStoreID
         }
         if panel?.isVisible == true {
-            dismissTransientPresentations(in: panel)
+            if model?.isTextEditorVisible != true {
+                dismissTransientPresentations(in: panel)
+            }
             if present { panel?.makeKeyAndOrderFront(nil) }
             return
         }
@@ -668,8 +676,10 @@ final class ClipboardHistoryPanel: NSPanel {
 
     #if DEBUG
         var testAttachedSheet: NSWindow?
+        var suppressOrderFrontForTesting = false
         private(set) var endedSheets: [NSWindow] = []
         private(set) var orderOutCount = 0
+        private(set) var orderFrontCount = 0
 
         override var attachedSheet: NSWindow? {
             testAttachedSheet ?? super.attachedSheet
@@ -687,6 +697,12 @@ final class ClipboardHistoryPanel: NSPanel {
         override func orderOut(_ sender: Any?) {
             orderOutCount += 1
             super.orderOut(sender)
+        }
+
+        override func makeKeyAndOrderFront(_ sender: Any?) {
+            orderFrontCount += 1
+            if suppressOrderFrontForTesting { return }
+            super.makeKeyAndOrderFront(sender)
         }
     #endif
 }

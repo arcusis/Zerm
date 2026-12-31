@@ -382,4 +382,81 @@ final class ClipboardPanelWindowRegressionTests: XCTestCase {
         XCTAssertFalse(activated)
         XCTAssertEqual(polls, 1)
     }
+
+    func testToggleWhileTextEditorVisibleBringsPanelToFrontWithoutDiscardingEdits() async throws {
+        let (defaults, suiteName, directory, store) = try makeTestStore()
+        defer {
+            defaults.removePersistentDomain(forName: suiteName)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let controller = ClipboardHistoryPanelController(defaults: defaults)
+        controller.show(store: store, frontmostApplication: nil, present: false)
+        let panel = try XCTUnwrap(controller.panel)
+        let model = try XCTUnwrap(controller.model)
+        panel.suppressOrderFrontForTesting = true
+
+        let editorSheet = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 320, height: 220),
+            styleMask: [.titled],
+            backing: .buffered,
+            defer: true
+        )
+        model.isTextEditorVisible = true
+        model.textBeingEdited = "Unsaved clipboard edit draft"
+        panel.testAttachedSheet = editorSheet
+
+        controller.toggle()
+        XCTAssertEqual(panel.orderFrontCount, 1, "Shortcut toggle while editing should bring panel to front")
+        XCTAssertEqual(panel.orderOutCount, 0, "Shortcut toggle while editing must not close the panel")
+        XCTAssertTrue(model.isTextEditorVisible)
+        XCTAssertEqual(model.textBeingEdited, "Unsaved clipboard edit draft")
+        XCTAssertTrue(panel.attachedSheet === editorSheet)
+
+        controller.close()
+    }
+
+    func testRenderInlineErrorStripSnapshotsWhenEnabled() async throws {
+        try XCTSkipUnless(RenderSnapshots.isEnabled, "Set ZERM_RENDER_SNAPSHOTS=1 to capture offscreen PNGs")
+        let (defaults, suiteName, directory, store) = try makeTestStore()
+        defer {
+            defaults.removePersistentDomain(forName: suiteName)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let sampleItems = try [
+            "Release checklist for Friday",
+            "https://zerm.arcusis.com",
+            "Inline error strip regression sample",
+        ].map { text -> ClipboardItem in
+            try XCTUnwrap(
+                ClipboardItem.capture(
+                    representations: [
+                        ClipboardRepresentation(type: "public.utf8-plain-text", data: Data(text.utf8))
+                    ],
+                    sourceApp: ClipboardSourceApp(bundleIdentifier: "test.editor", name: "Notes")
+                ))
+        }
+        _ = try await store.captureBatch(sampleItems)
+        let model = ClipboardHistoryPanelModel(store: store, defaults: defaults)
+        await model.loadItems()
+        model.errorMessage = "Could not paste into target application."
+
+        let outputDir = URL(fileURLWithPath: "/tmp/zerm-456-screenshots", isDirectory: true)
+        let size = NSSize(width: 820, height: 444)
+        try await ClipboardHistoryRenderSupport.render(
+            ClipboardHistoryPanelView(model: model),
+            name: "clipboard-error-strip-light.png",
+            size: size,
+            appearance: .aqua,
+            locale: Locale(identifier: "en"),
+            in: outputDir
+        )
+        try await ClipboardHistoryRenderSupport.render(
+            ClipboardHistoryPanelView(model: model),
+            name: "clipboard-error-strip-dark.png",
+            size: size,
+            appearance: .darkAqua,
+            locale: Locale(identifier: "en"),
+            in: outputDir
+        )
+    }
 }
