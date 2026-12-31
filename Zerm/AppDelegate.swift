@@ -34,6 +34,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             menuBarManager?.applyActivationPolicy()
             MetricKitReporter.shared.start()
             PowerModeAgentPort.shared.configure(enabled: UserDefaults.standard.bool(forKey: PowerModeAgentPort.key))
+            ShaarLinkClient.shared.startMonitoring()
         }
         let serviceProvider = ReadAloudServiceProvider { [weak self] text in
             guard let controller = self?.ttsController else {
