@@ -13,7 +13,11 @@ class ZermEngine: NSObject, ObservableObject {
         }
     }
     @Published var shouldCancelRecording = false
-    @Published private(set) var isVoiceCommandSession = false
+    let sessionKindStore = ZermRecordingSessionKindStore()
+
+    var activeSessionKind: ZermRecordingSessionKind {
+        sessionKindStore.activeSessionKind
+    }
     var partialTranscript: String = ""
     var currentSession: TranscriptionSession?
     /// The configuration of the recording in progress, resolved when it started, and the choices
@@ -99,8 +103,7 @@ class ZermEngine: NSObject, ObservableObject {
         case .recording:
             await stopRecordingAndTranscribe()
         case .idle:
-            isVoiceCommandSession = false
-            await startRecording(powerModeId: powerModeId)
+            await startRecording(powerModeId: powerModeId, sessionKind: .dictation)
         default:
             logger.notice(
                 "toggleRecord ignored while lifecycle is busy (state=\(String(describing: self.recordingState), privacy: .public))"
@@ -112,28 +115,23 @@ class ZermEngine: NSObject, ObservableObject {
     /// Normal dictation never enters this mode, and voice command sessions never paste or save to history.
     func toggleVoiceCommand() async {
         logger.notice(
-            "toggleVoiceCommand called – state=\(String(describing: self.recordingState), privacy: .public), voiceCmd=\(self.isVoiceCommandSession, privacy: .public)"
+            "toggleVoiceCommand called – state=\(String(describing: self.recordingState), privacy: .public), sessionKind=\(String(describing: self.activeSessionKind), privacy: .public)"
         )
 
         switch recordingState {
         case .recording:
-            guard isVoiceCommandSession else {
+            guard activeSessionKind == .shaarVoiceCommand else {
                 logger.notice("toggleVoiceCommand ignored while normal dictation is active")
                 return
             }
             await stopRecordingAndTranscribe()
         case .idle:
-            isVoiceCommandSession = true
-            await startRecording(powerModeId: nil)
+            await startRecording(powerModeId: nil, sessionKind: .shaarVoiceCommand)
         default:
             logger.notice(
                 "toggleVoiceCommand ignored while lifecycle is busy (state=\(String(describing: self.recordingState), privacy: .public))"
             )
         }
-    }
-
-    func resetVoiceCommandSession() {
-        isVoiceCommandSession = false
     }
 
     /// Stops capture, then transcribes and pastes, or keeps the audio in History when the
@@ -145,15 +143,15 @@ class ZermEngine: NSObject, ObservableObject {
         setState(.transcribing)
         await recorder.stopRecordingAndWaitUntilFinalized()
 
+        let sessionKind = sessionKindStore.takeKind(for: activeShaarSessionGeneration)
+
         if let recordedFile {
             let inspection = RecordingAudioStore.inspect(recordedFile)
             if shouldCancelRecording {
-                let wasVoiceCommand = isVoiceCommandSession
-                isVoiceCommandSession = false
                 invalidatePipelineRun()
                 currentSession?.cancel()
                 currentSession = nil
-                if wasVoiceCommand {
+                if sessionKind == .shaarVoiceCommand {
                     try? FileManager.default.removeItem(at: recordedFile)
                     setState(.idle)
                     await cleanupResources()
@@ -169,8 +167,7 @@ class ZermEngine: NSObject, ObservableObject {
                 setState(.idle)
                 await cleanupResources()
             } else if let inspection, inspection.hasAudio {
-                if isVoiceCommandSession {
-                    isVoiceCommandSession = false
+                if sessionKind == .shaarVoiceCommand {
                     await runVoiceCommandPipeline(audioURL: recordedFile)
                 } else {
                     let transcription = Transcription(
@@ -212,7 +209,7 @@ class ZermEngine: NSObject, ObservableObject {
 
     /// Starts capture once a model can transcribe it; the Power Mode and its model resolve
     /// after the audio hardware is running.
-    private func startRecording(powerModeId: UUID?) async {
+    private func startRecording(powerModeId: UUID?, sessionKind: ZermRecordingSessionKind = .dictation) async {
         logger.notice("toggleRecord: entering start-recording branch")
         // The Power Mode, and with it the model, is only known once the recording has started, so
         // this only rules out recordings no model could transcribe. A Power Mode's own model can
@@ -236,6 +233,7 @@ class ZermEngine: NSObject, ObservableObject {
         invalidatePipelineRun()
         let sessionGeneration = dictationSession.begin(powerModeId: powerModeId)
         activeShaarSessionGeneration = sessionGeneration
+        sessionKindStore.bind(generation: sessionGeneration, kind: sessionKind)
         shaarStartTarget = nil
         setState(.starting)
 
@@ -325,8 +323,9 @@ class ZermEngine: NSObject, ObservableObject {
                             // Resolving can wait on a browser. A recording that stopped or was
                             // replaced meanwhile must not be configured, given a streaming
                             // session, or have context captured for it.
+                            let boundKind = self.sessionKindStore.kind(for: sessionGeneration)
                             let powerMode: PowerModeConfig?
-                            if self.isVoiceCommandSession {
+                            if boundKind == .shaarVoiceCommand {
                                 powerMode = nil
                             } else {
                                 let capturedShaarStart = await ShaarDictationTargetGuard.captureStartTarget()
@@ -357,8 +356,10 @@ class ZermEngine: NSObject, ObservableObject {
                                     return
                                 }
                                 powerMode = resolvedPowerMode
+                                if boundKind.modifiesActivePowerMode {
+                                    PowerModeManager.shared.setActiveConfiguration(powerMode)
+                                }
                             }
-                            PowerModeManager.shared.setActiveConfiguration(powerMode)
                             guard
                                 let dictationSession = self.startDictationSession(
                                     powerMode: powerMode, generation: sessionGeneration)

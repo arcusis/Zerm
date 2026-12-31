@@ -255,20 +255,21 @@ final class ShaarVoiceCommandExecutor: Sendable {
                 ? .executed(.openedURL(url))
                 : .failed(.commandExecutionFailed(understood: trimmed))
 
-        case .switchSpace(let query):
-            return await executeSwitchSpace(query: query, understood: trimmed)
+        case .switchSpace(let query, let allowFuzzy):
+            return await executeSwitchSpace(query: query, allowFuzzy: allowFuzzy, understood: trimmed)
         }
     }
 
     private func executeSwitchSpace(
         query: String,
+        allowFuzzy: Bool,
         understood: String
     ) async -> ShaarVoiceCommandOutcome {
         guard let spaces = await transport.listSpaces(timeout: commandTimeout) else {
             return .failed(.shaarUnavailable)
         }
 
-        switch ShaarVoiceCommandMatcher.matchSpace(query: query, in: spaces) {
+        switch ShaarVoiceCommandMatcher.matchSpace(query: query, in: spaces, allowFuzzy: allowFuzzy) {
         case .matched(let space):
             let ok = await transport.switchSpace(id: space.id, timeout: commandTimeout)
             return ok

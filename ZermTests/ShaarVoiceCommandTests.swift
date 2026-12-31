@@ -378,4 +378,220 @@ struct ShaarVoiceCommandTests {
         #expect(voiceCommand != clipboardOpen)
         #expect(voiceCommand != clipboardPaste)
     }
+
+    // MARK: - Fix #1: Normal Dictation Never Cancelled by Voice Command Shortcut
+
+    @Test func voiceCommandShortcutDoesNothingDuringNormalDictationInAnyState() {
+        // Normal dictation recording -> ignore
+        #expect(
+            ZermRecordingSessionKindStore.toggleDecision(
+                isReadAloudActive: false,
+                isMiniRecorderVisible: true,
+                isRecording: true,
+                isIdle: false,
+                activeSessionKind: .dictation
+            ) == .ignore
+        )
+        // Normal dictation transcribing/enhancing/starting/busy (not recording) -> ignore (never cancel!)
+        #expect(
+            ZermRecordingSessionKindStore.toggleDecision(
+                isReadAloudActive: false,
+                isMiniRecorderVisible: true,
+                isRecording: false,
+                isIdle: false,
+                activeSessionKind: .dictation
+            ) == .ignore
+        )
+        // Voice command recording -> stop
+        #expect(
+            ZermRecordingSessionKindStore.toggleDecision(
+                isReadAloudActive: false,
+                isMiniRecorderVisible: true,
+                isRecording: true,
+                isIdle: false,
+                activeSessionKind: .shaarVoiceCommand
+            ) == .stopVoiceCommand
+        )
+        // Voice command non-recording (e.g. starting/transcribing) -> cancel voice command only
+        #expect(
+            ZermRecordingSessionKindStore.toggleDecision(
+                isReadAloudActive: false,
+                isMiniRecorderVisible: true,
+                isRecording: false,
+                isIdle: false,
+                activeSessionKind: .shaarVoiceCommand
+            ) == .cancelVoiceCommand
+        )
+        // Idle & hidden -> start voice command
+        #expect(
+            ZermRecordingSessionKindStore.toggleDecision(
+                isReadAloudActive: false,
+                isMiniRecorderVisible: false,
+                isRecording: false,
+                isIdle: true,
+                activeSessionKind: .dictation
+            ) == .startVoiceCommand
+        )
+    }
+
+    // MARK: - Fix #2: Immutable Generation-Bound Session Kind Survives Dismiss
+
+    @Test func generationBoundSessionKindSurvivesDismissForVoiceCommandAndDictation() {
+        let store = ZermRecordingSessionKindStore()
+
+        // (a) Voice command bound to generation 1; reading kind during dismiss does not mutate it,
+        // and stopRecordingAndTranscribe still routes generation 1 as .shaarVoiceCommand.
+        store.bind(generation: 1, kind: .shaarVoiceCommand)
+        let kindObservedAtDismiss = store.activeSessionKind
+        #expect(kindObservedAtDismiss == .shaarVoiceCommand)
+        // Even if UI dismissed before stop finalized, generation 1 remains bound to .shaarVoiceCommand.
+        #expect(store.kind(for: 1) == .shaarVoiceCommand)
+        #expect(store.takeKind(for: 1) == .shaarVoiceCommand)
+
+        // (b) Normal dictation bound to generation 2 stays .dictation through dismiss.
+        store.bind(generation: 2, kind: .dictation)
+        #expect(store.activeSessionKind == .dictation)
+        #expect(store.kind(for: 2) == .dictation)
+        #expect(store.takeKind(for: 2) == .dictation)
+    }
+
+    // MARK: - Fix #3: Natural Space Phrases (Exact/Word-Start Only, No Fuzzy)
+
+    @Test func naturalSpacePhrasesMatchExactAndWordStartInEnglishAndHebrewWithoutFuzzy() async {
+        // Parses as natural space (allowFuzzy: false) when website lookup finds nothing
+        #expect(
+            ShaarVoiceCommandMatcher.parse("Switch to Work")
+                == .command(.switchSpace(query: "work", allowFuzzy: false))
+        )
+        #expect(
+            ShaarVoiceCommandMatcher.parse("Go to Engineering")
+                == .command(.switchSpace(query: "engineering", allowFuzzy: false))
+        )
+        #expect(
+            ShaarVoiceCommandMatcher.parse("תעבור לעבודה")
+                == .command(.switchSpace(query: "עבודה", allowFuzzy: false))
+        )
+        // Website still wins before natural space fallback
+        #expect(
+            ShaarVoiceCommandMatcher.parse("Go to github.com")
+                == .command(.openURL(url: "https://github.com"))
+        )
+        #expect(
+            ShaarVoiceCommandMatcher.parse("Switch to google")
+                == .command(.openURL(url: "https://www.google.com"))
+        )
+
+        // Exact unique match succeeds for EN & HE
+        let singleWorkSpaces: [ShaarLinkClient.SpaceInfo] = [
+            .init(id: "w1", name: "Work", profileName: "Personal", isSelected: false),
+            .init(id: "e1", name: "Engineering", profileName: "Company", isSelected: true),
+            .init(id: "h1", name: "עבודה", profileName: "ראשי", isSelected: false),
+        ]
+        let transport = MockShaarTransport(connectSucceedsOnAttempt: 1, spaces: singleWorkSpaces)
+        let executor = ShaarVoiceCommandExecutor(
+            transport: transport,
+            isShaarInstalled: { true },
+            isShaarRunning: { true },
+            launchShaar: { false },
+            sleep: { _ in },
+            connectRetryDelays: [0.01]
+        )
+
+        #expect(
+            await executor.execute(transcript: "switch to Work")
+                == .executed(.switchedSpace(name: "Work", profileName: "Personal"))
+        )
+        #expect(
+            await executor.execute(transcript: "go to Eng")
+                == .executed(.switchedSpace(name: "Engineering", profileName: "Company"))
+        )
+        #expect(
+            await executor.execute(transcript: "תעבור לעבודה")
+                == .executed(.switchedSpace(name: "עבודה", profileName: "ראשי"))
+        )
+
+        // Natural phrase rejects fuzzy-only typo (no fuzzy matching allowed!)
+        let fuzzyOutcome = await executor.execute(transcript: "switch to Engineern")
+        #expect(fuzzyOutcome == .failed(.spaceNotFound(understood: "switch to Engineern", query: "engineern")))
+
+        // Natural phrase rejects ambiguous match (two "Work" spaces)
+        let ambiguousTransport = MockShaarTransport(connectSucceedsOnAttempt: 1, spaces: Self.sampleSpaces)
+        let ambiguousExecutor = ShaarVoiceCommandExecutor(
+            transport: ambiguousTransport,
+            isShaarInstalled: { true },
+            isShaarRunning: { true },
+            launchShaar: { false },
+            sleep: { _ in },
+            connectRetryDelays: [0.01]
+        )
+        let ambiguousOutcome = await ambiguousExecutor.execute(transcript: "switch to Work")
+        #expect(
+            ambiguousOutcome
+                == .failed(
+                    .ambiguousSpace(
+                        understood: "switch to Work",
+                        query: "work",
+                        candidates: ["Work (Personal)", "Work (Company)"]
+                    )
+                )
+        )
+        #expect(ambiguousTransport.state.withLock { $0.switchedSpaceIDs }.isEmpty)
+    }
+
+    // MARK: - Fix #4: Disallowed Matching Uses Whole Words, Not Raw Prefixes
+
+    @Test func disallowedMatchingRejectsWholeWordsButAllowsSharedPrefixWords() {
+        // Whole words rejected
+        #expect(ShaarVoiceCommandMatcher.parse("close") == .disallowed(understood: "close"))
+        #expect(ShaarVoiceCommandMatcher.parse("delete all") == .disallowed(understood: "delete all"))
+        #expect(ShaarVoiceCommandMatcher.parse("send") == .disallowed(understood: "send"))
+        #expect(ShaarVoiceCommandMatcher.parse("שלח") == .disallowed(understood: "שלח"))
+
+        // Shared-prefix words are NOT falsely rejected as disallowed
+        #expect(ShaarVoiceCommandMatcher.parse("closer") == .noMatch(understood: "closer"))
+        #expect(ShaarVoiceCommandMatcher.parse("sendgrid") == .noMatch(understood: "sendgrid"))
+        #expect(ShaarVoiceCommandMatcher.parse("שלחן") == .noMatch(understood: "שלחן"))
+        #expect(
+            ShaarVoiceCommandMatcher.parse("open closeout.com")
+                == .command(.openURL(url: "https://closeout.com"))
+        )
+        #expect(
+            ShaarVoiceCommandMatcher.parse("switch to space Closer")
+                == .command(.switchSpace(query: "closer", allowFuzzy: true))
+        )
+        #expect(
+            ShaarVoiceCommandMatcher.parse("עבור לספייס שלחן")
+                == .command(.switchSpace(query: "שלחן", allowFuzzy: true))
+        )
+    }
+
+    // MARK: - Fix #5: Active Power Mode Preserved Across Voice Commands
+
+    @Test @MainActor func voiceCommandSessionPreservesActivePowerMode() {
+        let manager = PowerModeManager.shared
+        let previous = manager.activeConfiguration
+        defer { manager.setActiveConfiguration(previous) }
+
+        let activeConfig = PowerModeConfig(name: "Coding Mode", emoji: "💻")
+        manager.setActiveConfiguration(activeConfig)
+
+        let store = ZermRecordingSessionKindStore()
+        store.bind(generation: 42, kind: .shaarVoiceCommand)
+
+        // Start + dismiss paths check `modifiesActivePowerMode` before touching PowerModeManager.
+        let kindAtStart = store.kind(for: 42)
+        if kindAtStart.modifiesActivePowerMode {
+            manager.setActiveConfiguration(nil)
+        }
+        let kindAtDismiss = store.activeSessionKind
+        if kindAtDismiss.modifiesActivePowerMode {
+            manager.setActiveConfiguration(nil)
+        }
+        _ = store.takeKind(for: 42)
+
+        #expect(kindAtStart.modifiesActivePowerMode == false)
+        #expect(ZermRecordingSessionKind.dictation.modifiesActivePowerMode == true)
+        #expect(manager.activeConfiguration?.id == activeConfig.id)
+        #expect(manager.activeConfiguration?.name == "Coding Mode")
+    }
 }

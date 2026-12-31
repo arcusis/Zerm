@@ -2,7 +2,7 @@ import Foundation
 
 /// Parsed intent for a local, deterministic Shaar voice command.
 enum ShaarVoiceCommandIntent: Equatable, Sendable {
-    case switchSpace(query: String)
+    case switchSpace(query: String, allowFuzzy: Bool = true)
     case openURL(url: String)
     case newTab
 }
@@ -25,18 +25,24 @@ enum ShaarSpaceMatchResult: Equatable, Sendable {
 /// Pure, local, deterministic English + Hebrew parser and Space matcher for Shaar voice commands.
 /// Uses no language model and never permits destructive or settings-changing commands.
 enum ShaarVoiceCommandMatcher {
-    private static let disallowedPrefixes: [String] = [
+    /// Whole first words that are always disallowed (destructive or settings-changing actions).
+    private static let disallowedFirstWords: Set<String> = [
         // English
-        "close ", "close", "delete ", "delete", "remove ", "remove",
-        "quit ", "quit", "kill ", "kill", "send ", "send",
-        "change settings", "open settings", "settings", "preferences",
-        "clear history", "clear ", "erase ", "reset ",
+        "close", "delete", "remove", "quit", "kill", "send",
+        "settings", "preferences", "clear", "erase", "reset",
         // Hebrew
-        "סגור ", "סגור", "תסגור ", "תסגור", "לסגור ", "לסגור",
-        "מחק ", "מחק", "תמחק ", "תמחק", "למחוק ", "למחוק",
-        "הסר ", "הסר", "שלח ", "שלח", "תשלח ", "תשלח", "לשלוח ", "לשלוח",
-        "הגדרות", "שנה הגדרות", "פתח הגדרות", "תפתח הגדרות",
-        "נקה היסטוריה", "אפס ",
+        "סגור", "תסגור", "לסגור",
+        "מחק", "תמחק", "למחוק",
+        "הסר", "שלח", "תשלח", "לשלוח",
+        "הגדרות", "אפס",
+    ]
+
+    /// Whole two-word prefixes that are always disallowed.
+    private static let disallowedTwoWordPhrases: Set<String> = [
+        // English
+        "change settings", "open settings", "clear history",
+        // Hebrew
+        "שנה הגדרות", "פתח הגדרות", "תפתח הגדרות", "נקה היסטוריה",
     ]
 
     private static let newTabPhrases: Set<String> = [
@@ -63,7 +69,7 @@ enum ShaarVoiceCommandMatcher {
         "תפתח כרטיסייה חדשה",
     ]
 
-    private static let spacePrefixes: [String] = [
+    private static let explicitSpacePrefixes: [String] = [
         // English (longest first)
         "switch to the space ",
         "switch to space ",
@@ -121,6 +127,7 @@ enum ShaarVoiceCommandMatcher {
         "navigate to ",
         "visit website ",
         "visit ",
+        "switch to ",
         "open ",
         "go to ",
         // Hebrew (longest first)
@@ -142,10 +149,28 @@ enum ShaarVoiceCommandMatcher {
         "תפתח ",
         "פתח ",
         "לפתוח ",
+        "תעבור ל",
+        "עבור ל",
+        "לעבור ל",
         "תיכנס ל",
         "כנס ל",
         "היכנס ל",
         "גלוש ל",
+    ]
+
+    /// Natural space-switching phrases without the word "space"/"ספייס" (e.g. "switch to Work",
+    /// "go to Work", "תעבור לעבודה"). Only tried AFTER website resolution finds nothing, and
+    /// matched strictly with exact or word-start matching (no fuzzy matching).
+    private static let naturalSpacePrefixes: [String] = [
+        "switch to the ",
+        "switch to ",
+        "go to the ",
+        "go to ",
+        "תעבור ל",
+        "עבור ל",
+        "לעבור ל",
+        "תחליף ל",
+        "החלף ל",
     ]
 
     private static let politePrefixes: [String] = [
@@ -229,8 +254,8 @@ enum ShaarVoiceCommandMatcher {
             return .command(.newTab)
         }
 
-        if let spaceQuery = extractSpaceQuery(from: normalized) {
-            return .command(.switchSpace(query: spaceQuery))
+        if let spaceQuery = extractExplicitSpaceQuery(from: normalized) {
+            return .command(.switchSpace(query: spaceQuery, allowFuzzy: true))
         }
 
         if let websiteTarget = extractWebsiteTarget(from: normalized),
@@ -239,13 +264,20 @@ enum ShaarVoiceCommandMatcher {
             return .command(.openURL(url: resolvedURL))
         }
 
+        // Natural space-switching fallback (e.g. "switch to Work", "go to Work", "תעבור לעבודה")
+        // after website lookup finds nothing: exact or word-start matches ONLY (no fuzzy).
+        if let naturalSpaceQuery = extractNaturalSpaceQuery(from: normalized) {
+            return .command(.switchSpace(query: naturalSpaceQuery, allowFuzzy: false))
+        }
+
         return .noMatch(understood: understood)
     }
 
     /// Matches a Space query against Shaar's Spaces with strict exact-1-match semantics.
     static func matchSpace(
         query: String,
-        in spaces: [ShaarLinkClient.SpaceInfo]
+        in spaces: [ShaarLinkClient.SpaceInfo],
+        allowFuzzy: Bool = true
     ) -> ShaarSpaceMatchResult {
         let normalizedQuery = normalizeForSpaceComparison(query)
         guard !normalizedQuery.isEmpty, !spaces.isEmpty else {
@@ -278,6 +310,10 @@ enum ShaarVoiceCommandMatcher {
             if !prefixMatches.isEmpty {
                 return disambiguate(prefixMatches)
             }
+        }
+
+        guard allowFuzzy else {
+            return .noMatch
         }
 
         // Tier 3: bounded Levenshtein distance for unclear speech / ASR typos.
@@ -408,14 +444,25 @@ enum ShaarVoiceCommandMatcher {
         return current
     }
 
+    /// Whole-word tokenized check so words that merely share a prefix (e.g. "closer", "sendgrid",
+    /// "שלחן") are never falsely rejected.
     private static func isDisallowedCommand(_ normalized: String) -> Bool {
-        disallowedPrefixes.contains { prefix in
-            normalized == prefix || normalized.hasPrefix(prefix)
+        let words = normalized.split(separator: " ").map(String.init)
+        guard let first = words.first else { return false }
+        if disallowedFirstWords.contains(first) {
+            return true
         }
+        if words.count >= 2 {
+            let firstTwo = "\(first) \(words[1])"
+            if disallowedTwoWordPhrases.contains(firstTwo) {
+                return true
+            }
+        }
+        return false
     }
 
-    private static func extractSpaceQuery(from normalized: String) -> String? {
-        for prefix in spacePrefixes where normalized.hasPrefix(prefix) {
+    private static func extractExplicitSpaceQuery(from normalized: String) -> String? {
+        for prefix in explicitSpacePrefixes where normalized.hasPrefix(prefix) {
             var remainder = String(normalized.dropFirst(prefix.count))
                 .trimmingCharacters(in: .whitespaces)
             if remainder.hasSuffix(" space") {
@@ -441,6 +488,15 @@ enum ShaarVoiceCommandMatcher {
 
     private static func extractWebsiteTarget(from normalized: String) -> String? {
         for prefix in openWebsitePrefixes where normalized.hasPrefix(prefix) {
+            let remainder = String(normalized.dropFirst(prefix.count))
+                .trimmingCharacters(in: .whitespaces)
+            return remainder.isEmpty ? nil : remainder
+        }
+        return nil
+    }
+
+    private static func extractNaturalSpaceQuery(from normalized: String) -> String? {
+        for prefix in naturalSpacePrefixes where normalized.hasPrefix(prefix) {
             let remainder = String(normalized.dropFirst(prefix.count))
                 .trimmingCharacters(in: .whitespaces)
             return remainder.isEmpty ? nil : remainder
