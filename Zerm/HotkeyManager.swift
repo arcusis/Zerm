@@ -250,6 +250,17 @@ class HotkeyManager: ObservableObject {
             }
         }
 
+        KeyboardShortcuts.onKeyUp(for: .shaarVoiceCommand) { [weak self] in
+            guard let self else { return }
+            Task { @MainActor in
+                guard !self.isRecordingShortcut,
+                    UserSessionInputPolicy.allowsShortcutHandling,
+                    ShaarInstallation.isInstalled()
+                else { return }
+                await self.recorderUIManager.toggleVoiceCommandRecorder()
+            }
+        }
+
         // While the user is recording a shortcut, every one of our own triggers must stand
         // down. Otherwise pressing the modifier they want to bind (⌥, right ⌘, …) fires
         // dictation or Read Aloud instead: the recorder widget pops up, Read Aloud injects a

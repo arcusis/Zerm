@@ -420,6 +420,46 @@ class TranscriptionPipeline {
         }
     }
 
+    /// Transcribes a voice command audio file without persisting history, enhancing with AI,
+    /// modifying the clipboard, or pasting into any application.
+    func transcribeForVoiceCommand(
+        audioURL: URL,
+        dictationSession: DictationSessionConfiguration,
+        transcriptionSession: TranscriptionSession?,
+        shouldCancel: @escaping @MainActor @Sendable () -> Bool,
+        isRunStillValid: @escaping @MainActor @Sendable () -> Bool = { true }
+    ) async -> Result<String, Error> {
+        if shouldCancel() || !isRunStillValid() {
+            return .failure(CancellationError())
+        }
+
+        let model = dictationSession.transcriptionModel
+        do {
+            let transcript: String = try await LanguagePreference.$operationOverrideCode.withValue(
+                dictationSession.languageCode
+            ) {
+                try await withTranscriptionTimeout(seconds: 60) { [serviceRegistry = self.serviceRegistry] in
+                    if let transcriptionSession {
+                        return try await transcriptionSession.transcribe(audioURL: audioURL)
+                    } else {
+                        return try await serviceRegistry.transcribe(audioURL: audioURL, model: model)
+                    }
+                }
+            }
+
+            guard isRunStillValid(), !shouldCancel() else {
+                return .failure(CancellationError())
+            }
+
+            let cleaned = DictationTextProcessing.clean(transcript, formatsText: false) { text in
+                text
+            }
+            return .success(cleaned.trimmingCharacters(in: .whitespacesAndNewlines))
+        } catch {
+            return .failure(error)
+        }
+    }
+
     private func markPreservedFailure(_ transcription: Transcription, message: String) {
         // English as well, for failures stored before the message was localized.
         if transcription.text.isEmpty

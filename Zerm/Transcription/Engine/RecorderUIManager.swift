@@ -177,6 +177,37 @@ class RecorderUIManager: ObservableObject {
         }
     }
 
+    /// Starts or stops a Shaar Voice Command recording session using the mini recorder UI.
+    /// Never cancels or interrupts a normal dictation in any state.
+    func toggleVoiceCommandRecorder() async {
+        guard let engine = engine else { return }
+        logger.notice(
+            "toggleVoiceCommandRecorder called – visible=\(self.isMiniRecorderVisible, privacy: .public), state=\(String(describing: engine.recordingState), privacy: .public), sessionKind=\(String(describing: engine.activeSessionKind), privacy: .public)"
+        )
+
+        let decision = ZermRecordingSessionKindStore.toggleDecision(
+            isReadAloudActive: isReadAloudActive,
+            isMiniRecorderVisible: isMiniRecorderVisible,
+            isRecording: engine.recordingState == .recording,
+            isIdle: engine.recordingState == .idle,
+            activeSessionKind: engine.activeSessionKind
+        )
+
+        switch decision {
+        case .ignore:
+            return
+        case .cancelReadAloud:
+            onCancelSpeaking?()
+        case .startVoiceCommand:
+            await MainActor.run { isMiniRecorderVisible = true }
+            await engine.toggleVoiceCommand()
+        case .stopVoiceCommand:
+            await engine.toggleVoiceCommand()
+        case .cancelVoiceCommand:
+            await cancelRecording()
+        }
+    }
+
     func dismissMiniRecorder() async {
         guard let engine = engine, recorder != nil else { return }
         logger.notice(
@@ -204,11 +235,12 @@ class RecorderUIManager: ObservableObject {
             }
         }
 
+        let sessionKindAtDismiss = engine.activeSessionKind
         let wasRecording = engine.recordingState == .recording
 
         if wasRecording {
-            // Stop through the engine so the WAV is finalized and kept in History
-            // even if this dismiss is a cancel. Never close the file and walk away.
+            // Stop through the engine so the WAV is finalized and routed according to its
+            // immutable generation-bound session kind. Never close the file and walk away.
             await engine.toggleRecord()
         }
 
@@ -226,10 +258,12 @@ class RecorderUIManager: ObservableObject {
 
         hideRecorderPanel()
 
-        // A Power Mode only ever configured the recording that just ended; there are no global
-        // settings to restore.
+        // A Power Mode only ever configured a normal dictation; voice commands leave the
+        // user's active Power Mode untouched.
         engine.dictationSession.end()
-        PowerModeManager.shared.setActiveConfiguration(nil)
+        if sessionKindAtDismiss.modifiesActivePowerMode {
+            PowerModeManager.shared.setActiveConfiguration(nil)
+        }
 
         await MainActor.run {
             isMiniRecorderVisible = false
