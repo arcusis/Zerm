@@ -270,7 +270,6 @@ final class MediaController: ObservableObject, @unchecked Sendable {
                 // If another app starts playing mid-dictation, fall back to muting the Mac.
                 if self.audioProcessInspector.classifyActiveOutput() == .otherApps {
                     self.fallbackToSystemMuteMidDictation(generation: generation)
-                    _ = await client.endDictationDucking(timeout: 0.5)
                     return
                 }
 
@@ -322,6 +321,8 @@ final class MediaController: ObservableObject, @unchecked Sendable {
                     state.didMuteAudio = false
                 }
             }
+            let client = shaarDuckingClient
+            Task { _ = await client.endDictationDucking(timeout: 0.5) }
             return
         }
 
@@ -336,6 +337,10 @@ final class MediaController: ObservableObject, @unchecked Sendable {
         if raced {
             _ = setSystemMuted(false, on: deviceID)
         }
+        // Best-effort dictation_end after system mute takes hold so Shaar restores from 10%
+        // immediately instead of waiting out the 5-second failsafe.
+        let client = shaarDuckingClient
+        Task { _ = await client.endDictationDucking(timeout: 0.5) }
     }
 
     func unmuteSystemAudio() async {

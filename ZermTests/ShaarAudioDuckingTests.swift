@@ -287,8 +287,8 @@ struct ShaarAudioDuckingTests {
         #expect(await controller.muteSystemAudio())
         #expect(muteSpy.muteCalls.isEmpty)
 
-        try await waitUntil { muteSpy.muteCalls == [true] }
-        #expect(fakeClient.events == ["start", "ping", "start"])
+        try await waitUntil { muteSpy.muteCalls == [true] && fakeClient.events.contains("end") }
+        #expect(fakeClient.events == ["start", "ping", "start", "end"])
 
         await controller.unmuteSystemAudio()
         #expect(muteSpy.muteCalls == [true, false])
@@ -336,9 +336,10 @@ struct ShaarAudioDuckingTests {
         #expect(await controller.muteSystemAudio())
         #expect(muteSpy.muteCalls.isEmpty)
 
-        // Another app starts playing mid-dictation -> next keepalive tick mutes the Mac.
+        // Another app starts playing mid-dictation -> next keepalive tick mutes the Mac
+        // and sends best-effort dictation_end so Shaar restores immediately.
         inspector.set(.otherApps)
-        try await waitUntil { muteSpy.muteCalls == [true] }
+        try await waitUntil { muteSpy.muteCalls == [true] && fakeClient.events.contains("end") }
 
         await controller.unmuteSystemAudio()
         #expect(muteSpy.muteCalls == [true, false])
