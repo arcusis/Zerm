@@ -254,7 +254,7 @@ class HotkeyManager: ObservableObject {
             guard let self else { return }
             Task { @MainActor in
                 guard !self.isRecordingShortcut,
-                    self.sessionAllowsShortcuts(),
+                    UserSessionInputPolicy.allowsShortcutHandling,
                     ShaarInstallation.isInstalled()
                 else { return }
                 await self.recorderUIManager.toggleVoiceCommandRecorder()
